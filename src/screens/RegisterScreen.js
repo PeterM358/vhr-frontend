@@ -305,7 +305,6 @@ export default function RegisterScreen({ navigation }) {
               onChangePrefix={setPhonePrefix}
               onChangeNational={setPhoneNational}
               inputTheme={authInputTheme}
-              helperText={t('auth.phoneRegisterHelper')}
               style={styles.phoneField}
             />
           )}

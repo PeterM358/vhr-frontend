@@ -356,7 +356,6 @@ export default function LoginScreen({ navigation, route }) {
               onChangePrefix={setPhonePrefix}
               onChangeNational={setPhoneNational}
               inputTheme={authInputTheme}
-              helperText={t('auth.phoneLoginHelper')}
               style={styles.phoneField}
             />
           )}

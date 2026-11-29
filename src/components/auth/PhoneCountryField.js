@@ -121,7 +121,9 @@ export default function PhoneCountryField({
           {t('auth.phoneWillSaveAs', { phone: composedE164 })}
         </Text>
       ) : null}
-      {helperText ? <Text style={styles.helperText}>{helperText}</Text> : null}
+      {helperText && String(helperText).trim() ? (
+        <Text style={styles.helperText}>{helperText}</Text>
+      ) : null}
 
       <Modal
         visible={pickerOpen}
