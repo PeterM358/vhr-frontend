@@ -18,6 +18,7 @@ import {
   findDialCountryByPrefix,
 } from '../../constants/dialCountries';
 import { useTranslation } from '../../i18n';
+import { buildE164Phone } from '../../utils/phoneE164';
 
 /**
  * Stripe-style compound phone field: country dial select + national number.
@@ -40,6 +41,7 @@ export default function PhoneCountryField({
   const [focused, setFocused] = useState(false);
 
   const selected = useMemo(() => findDialCountryByPrefix(prefix), [prefix]);
+  const composedE164 = useMemo(() => buildE164Phone(prefix, national), [prefix, national]);
   const authTheme = inputTheme || theme;
 
   const filtered = useMemo(() => {
@@ -114,6 +116,11 @@ export default function PhoneCountryField({
           dense
         />
       </View>
+      {composedE164 ? (
+        <Text style={styles.previewText}>
+          {t('auth.phoneWillSaveAs', { phone: composedE164 })}
+        </Text>
+      ) : null}
       {helperText ? <Text style={styles.helperText}>{helperText}</Text> : null}
 
       <Modal
@@ -219,6 +226,12 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: 'transparent',
     height: 56,
+  },
+  previewText: {
+    marginTop: 8,
+    color: '#93c5fd',
+    fontSize: 13,
+    fontWeight: '600',
   },
   helperText: {
     marginTop: 6,

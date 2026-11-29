@@ -3,7 +3,7 @@ import { Platform, ScrollView, StyleSheet, View, Pressable } from 'react-native'
 import { Text, TextInput, Button, Portal, Dialog, ActivityIndicator, useTheme } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { composeAuthPhone, register } from '../api/auth';
+import { composeAuthPhone, register, googleLogin, appleLogin } from '../api/auth';
 import { AuthContext } from '../context/AuthManager';
 import BaseStyles from '../styles/base';
 import ScreenBackground from '../components/ScreenBackground';
@@ -17,6 +17,7 @@ import DashboardCard from '../components/dashboard/DashboardCard';
 import AuthPublicEscape from '../components/auth/AuthPublicEscape';
 import AuthLegalLinks from '../components/auth/AuthLegalLinks';
 import PhoneCountryField from '../components/auth/PhoneCountryField';
+import SocialAuthButtons from '../components/auth/SocialAuthButtons';
 import { useTranslation } from '../i18n';
 import { applyAuthSession } from '../utils/authSession';
 
@@ -56,6 +57,63 @@ export default function RegisterScreen({ navigation }) {
       setIsAuthenticated,
       setUserEmailOrPhone,
     });
+  };
+
+  const finishSocialSignup = async (data) => {
+    const identifier =
+      (data.email && String(data.email).trim()) ||
+      (data.phone && String(data.phone).trim()) ||
+      '';
+    await applyLocalAuthSession(data, identifier);
+    await AsyncStorage.setItem(STORAGE_KEYS.SIGNUP_ACCOUNT_KIND, accountKind);
+    const returnPath = await consumeAuthReturnUrl();
+    if (returnPath && resetNavigationToCanonicalPath(navigation, returnPath)) {
+      return;
+    }
+    if (accountKind === 'company') {
+      navigation.reset(buildShopAuthReset({ name: 'OrgOnboarding' }));
+      return;
+    }
+    if (data.is_client) {
+      resetToClientDashboard(navigation);
+      return;
+    }
+    const route = await resolveShopEntryRoute({
+      wizardWhenIncomplete: true,
+      authData: data,
+    });
+    navigation.reset(buildShopAuthReset(route));
+  };
+
+  const handleGoogleIdToken = async (idToken) => {
+    setSaving(true);
+    try {
+      const data = await googleLogin(idToken);
+      await finishSocialSignup(data);
+    } catch (err) {
+      safeError('Google signup failed', err);
+      setDialogMessage(t('auth.googleLoginFailed'));
+      setDialogVisible(true);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleAppleCredential = async (credential) => {
+    setSaving(true);
+    try {
+      const data = await appleLogin({
+        identityToken: credential.identityToken,
+        email: credential.email,
+      });
+      await finishSocialSignup(data);
+    } catch (err) {
+      safeError('Apple signup failed', err);
+      setDialogMessage(t('auth.appleLoginFailed'));
+      setDialogVisible(true);
+    } finally {
+      setSaving(false);
+    }
   };
 
   const saveRegistration = async () => {
@@ -149,6 +207,16 @@ export default function RegisterScreen({ navigation }) {
         <DashboardCard style={styles.authPanel}>
           <Text style={styles.kicker}>{t('auth.signUp')}</Text>
           <Text style={styles.subtitle}>{t('auth.signUpSubtitle')}</Text>
+
+          <SocialAuthButtons
+            disabled={saving}
+            onGoogleIdToken={handleGoogleIdToken}
+            onAppleCredential={handleAppleCredential}
+            onError={(msg) => {
+              setDialogMessage(msg);
+              setDialogVisible(true);
+            }}
+          />
 
           <Text style={styles.rolePrompt}>{t('auth.accountKind')}</Text>
 

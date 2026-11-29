@@ -547,7 +547,27 @@ export const googleLogin = async (idToken) => {
     id_token: idToken,
   });
 
-  await storeLoginData(response.data, response.data.email);
+  const identifier =
+    (response.data.email && String(response.data.email).trim()) ||
+    (response.data.phone && String(response.data.phone).trim()) ||
+    '';
+  await storeLoginData(response.data, identifier);
+  await syncPushDeviceToken(response.data.access);
+  return response.data;
+};
+
+export const appleLogin = async ({ identityToken, email } = {}) => {
+  const response = await axios.post('/users/apple-login/', {
+    id_token: identityToken,
+    email: email || undefined,
+  });
+
+  const identifier =
+    (response.data.email && String(response.data.email).trim()) ||
+    (response.data.phone && String(response.data.phone).trim()) ||
+    (email && String(email).trim()) ||
+    '';
+  await storeLoginData(response.data, identifier);
   await syncPushDeviceToken(response.data.access);
   return response.data;
 };

@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput, Button, ActivityIndicator, useTheme } from 'react-native-paper';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { composeAuthPhone, login, googleLogin } from '../api/auth';
+import { composeAuthPhone, login, googleLogin, appleLogin } from '../api/auth';
 import { buildShopAuthReset, resolveShopEntryRoute } from '../utils/shopAuthNavigation';
 import {
   resetToClientDashboard,
@@ -18,8 +18,8 @@ import ScreenBackground from '../components/ScreenBackground';
 import { COLORS } from '../constants/colors';
 import { shouldEnableGoogleOAuth } from '../components/auth/googleOAuthConfig';
 import { safeError } from '../utils/logger';
-import LoginGoogleOAuthBridge from '../components/auth/LoginGoogleOAuthBridge';
 import PhoneCountryField from '../components/auth/PhoneCountryField';
+import SocialAuthButtons from '../components/auth/SocialAuthButtons';
 import DashboardCard from '../components/dashboard/DashboardCard';
 import { useTranslation } from '../i18n';
 import AuthPublicEscape from '../components/auth/AuthPublicEscape';
@@ -89,69 +89,81 @@ export default function LoginScreen({ navigation, route }) {
     resetToClientDashboard(navigationRef);
   }, []);
 
-  const handleGoogleOAuthResponse = useCallback(
-    async (googleResponse, redirectUri) => {
-      if (googleResponse?.type !== 'success') {
-        return;
+  const applySocialSession = useCallback(
+    async (data) => {
+      const identifier =
+        (data.email && String(data.email).trim()) ||
+        (data.phone && String(data.phone).trim()) ||
+        '';
+      setAuthToken(data.access);
+      setIsAuthenticated(true);
+      setUserEmailOrPhone(identifier);
+
+      await AsyncStorage.setItem(STORAGE_KEYS.ACCESS_TOKEN, data.access);
+      await AsyncStorage.setItem(STORAGE_KEYS.REFRESH_TOKEN, data.refresh);
+      if (data.user_id != null) {
+        await AsyncStorage.setItem(STORAGE_KEYS.USER_ID, String(data.user_id));
+      }
+      const shopMode =
+        Boolean(data.is_shop) ||
+        (Array.isArray(data.shop_profiles) && data.shop_profiles.length > 0) ||
+        (Array.isArray(data.shop_memberships) && data.shop_memberships.length > 0);
+      await AsyncStorage.setItem(STORAGE_KEYS.IS_SHOP, shopMode ? 'true' : 'false');
+      await AsyncStorage.setItem(STORAGE_KEYS.IS_CLIENT, data.is_client ? 'true' : 'false');
+      await AsyncStorage.setItem(
+        STORAGE_KEYS.EMAIL_VERIFIED,
+        data.email_verified ? 'true' : 'false',
+      );
+      if (identifier) {
+        await AsyncStorage.setItem('@last_login_email', identifier);
       }
 
-      try {
-        const { code } = googleResponse.params || {};
-        if (!code) {
-          setError(t('auth.googleNoCode'));
-          return;
-        }
-
-        const tokenResponse = await fetch('https://oauth2.googleapis.com/token', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: new URLSearchParams({
-            code,
-            client_id: process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID || '',
-            client_secret: process.env.EXPO_PUBLIC_GOOGLE_CLIENT_SECRET || '',
-            redirect_uri: redirectUri,
-            grant_type: 'authorization_code',
-          }).toString(),
-        });
-
-        const tokenData = await tokenResponse.json();
-        if (!tokenData.id_token) {
-          setError(t('auth.googleNoToken'));
-          return;
-        }
-
-        const data = await googleLogin(tokenData.id_token);
-
-        setAuthToken(data.access);
-        setIsAuthenticated(true);
-        setUserEmailOrPhone(data.email);
-
-        await AsyncStorage.setItem(STORAGE_KEYS.ACCESS_TOKEN, data.access);
-        await AsyncStorage.setItem(STORAGE_KEYS.REFRESH_TOKEN, data.refresh);
-        const googleShopMode =
-          Boolean(data.is_shop) ||
-          (Array.isArray(data.shop_profiles) && data.shop_profiles.length > 0) ||
-          (Array.isArray(data.shop_memberships) && data.shop_memberships.length > 0);
-        await AsyncStorage.setItem(STORAGE_KEYS.IS_SHOP, googleShopMode ? 'true' : 'false');
-        await AsyncStorage.setItem(STORAGE_KEYS.IS_CLIENT, data.is_client ? 'true' : 'false');
-        await AsyncStorage.setItem(
-          STORAGE_KEYS.EMAIL_VERIFIED,
-          data.email_verified ? 'true' : 'false',
-        );
-
-        if (googleShopMode) {
-          const shopRoute = await resolveShopEntryRoute();
-          await waitForAuthContextCommit();
-          navigation.reset(buildShopAuthReset(shopRoute));
-        } else {
-          await finishClientLogin(navigation);
-        }
-      } catch (oauthError) {
-        safeError('Google login failed', oauthError);
-        setError(t('auth.googleLoginFailed'));
+      if (shopMode) {
+        const shopRoute = await resolveShopEntryRoute();
+        await waitForAuthContextCommit();
+        navigation.reset(buildShopAuthReset(shopRoute));
+      } else {
+        await finishClientLogin(navigation);
       }
     },
     [navigation, setAuthToken, setIsAuthenticated, setUserEmailOrPhone, finishClientLogin]
+  );
+
+  const handleGoogleIdToken = useCallback(
+    async (idToken) => {
+      setError('');
+      setLoading(true);
+      try {
+        const data = await googleLogin(idToken);
+        await applySocialSession(data);
+      } catch (oauthError) {
+        safeError('Google login failed', oauthError);
+        setError(t('auth.googleLoginFailed'));
+      } finally {
+        setLoading(false);
+      }
+    },
+    [applySocialSession, t]
+  );
+
+  const handleAppleCredential = useCallback(
+    async (credential) => {
+      setError('');
+      setLoading(true);
+      try {
+        const data = await appleLogin({
+          identityToken: credential.identityToken,
+          email: credential.email,
+        });
+        await applySocialSession(data);
+      } catch (oauthError) {
+        safeError('Apple login failed', oauthError);
+        setError(t('auth.appleLoginFailed'));
+      } finally {
+        setLoading(false);
+      }
+    },
+    [applySocialSession, t]
   );
 
   const handleLogin = async () => {
@@ -273,9 +285,6 @@ export default function LoginScreen({ navigation, route }) {
 
   return (
     <ScreenBackground safeArea={false}>
-      {googleOAuthEnabled ? (
-        <LoginGoogleOAuthBridge onOAuthResponse={handleGoogleOAuthResponse} />
-      ) : null}
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
@@ -294,6 +303,13 @@ export default function LoginScreen({ navigation, route }) {
               ? t('auth.loginSubtitleOAuth')
               : t('auth.loginSubtitle')}
           </Text>
+
+          <SocialAuthButtons
+            disabled={loading}
+            onGoogleIdToken={handleGoogleIdToken}
+            onAppleCredential={handleAppleCredential}
+            onError={setError}
+          />
 
           {error ? (
             <Text style={[styles.errorText, { color: theme.colors.error }]}>{error}</Text>

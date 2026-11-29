@@ -31,6 +31,7 @@ export default {
     platforms: ["ios", "android", "web"],
     plugins: [
       "expo-notifications",
+      "expo-apple-authentication",
       [
         "expo-build-properties",
         {
@@ -55,6 +56,7 @@ export default {
       supportsTablet: true,
       bundleIdentifier: "com.mihailovv.vhrfrontend",
       buildNumber: "3",
+      usesAppleSignIn: true,
       // Exempt encryption (HTTPS only) — skips App Store Connect compliance prompt each build.
       infoPlist: {
         ITSAppUsesNonExemptEncryption: false,
