@@ -16,6 +16,7 @@ import { safeError } from '../utils/logger';
 import DashboardCard from '../components/dashboard/DashboardCard';
 import AuthPublicEscape from '../components/auth/AuthPublicEscape';
 import AuthLegalLinks from '../components/auth/AuthLegalLinks';
+import PhoneCountryField from '../components/auth/PhoneCountryField';
 import { useTranslation } from '../i18n';
 import { applyAuthSession } from '../utils/authSession';
 
@@ -230,37 +231,15 @@ export default function RegisterScreen({ navigation }) {
               style={styles.input}
             />
           ) : (
-            <>
-              <View style={styles.phoneRow}>
-                <TextInput
-                  label={t('auth.phonePrefix')}
-                  mode="outlined"
-                  theme={authInputTheme}
-                  outlineColor="rgba(148,163,184,0.45)"
-                  activeOutlineColor={COLORS.ACCENT}
-                  textColor="#ffffff"
-                  outlineStyle={styles.inputOutline}
-                  value={phonePrefix}
-                  onChangeText={setPhonePrefix}
-                  keyboardType="phone-pad"
-                  style={[styles.input, styles.prefixInput]}
-                />
-                <TextInput
-                  label={t('auth.phoneNumber')}
-                  mode="outlined"
-                  theme={authInputTheme}
-                  outlineColor="rgba(148,163,184,0.45)"
-                  activeOutlineColor={COLORS.ACCENT}
-                  textColor="#ffffff"
-                  outlineStyle={styles.inputOutline}
-                  value={phoneNational}
-                  onChangeText={setPhoneNational}
-                  keyboardType="phone-pad"
-                  style={[styles.input, styles.phoneInput]}
-                />
-              </View>
-              <Text style={styles.helperText}>{t('auth.phoneRegisterHelper')}</Text>
-            </>
+            <PhoneCountryField
+              prefix={phonePrefix}
+              national={phoneNational}
+              onChangePrefix={setPhonePrefix}
+              onChangeNational={setPhoneNational}
+              inputTheme={authInputTheme}
+              helperText={t('auth.phoneRegisterHelper')}
+              style={styles.phoneField}
+            />
           )}
 
           <TextInput
@@ -368,21 +347,8 @@ const styles = StyleSheet.create({
   methodBtn: {
     flex: 1,
   },
-  phoneRow: {
-    flexDirection: 'row',
-    gap: 10,
-  },
-  prefixInput: {
-    flex: 0.7,
-  },
-  phoneInput: {
-    flex: 1.3,
-  },
-  helperText: {
-    fontSize: 12,
-    color: 'rgba(255,255,255,0.65)',
+  phoneField: {
     marginBottom: 8,
-    marginTop: -2,
   },
   rolePrompt: {
     fontSize: 14,
