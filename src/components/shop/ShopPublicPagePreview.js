@@ -65,6 +65,7 @@ export default function ShopPublicPagePreview({
   latitude = null,
   longitude = null,
   phone = '',
+  email = '',
   generatedSummary = '',
   userDescription = '',
   workingHours = {},
@@ -155,6 +156,13 @@ export default function ShopPublicPagePreview({
           <View style={styles.heroIconRow}>
             <MaterialCommunityIcons name="phone-outline" size={22} color="rgba(255,255,255,0.92)" />
             <Text style={styles.heroRowText}>{phone}</Text>
+          </View>
+        ) : null}
+
+        {email ? (
+          <View style={styles.heroIconRow}>
+            <MaterialCommunityIcons name="email-outline" size={22} color="rgba(255,255,255,0.92)" />
+            <Text style={styles.heroRowText}>{email}</Text>
           </View>
         ) : null}
       </AppCard>

@@ -73,7 +73,6 @@ import {
 import OccupancyMonthBoard from '../components/calendar/OccupancyMonthBoard';
 import {
   currentMonthIso,
-  daysInMonth,
   shiftMonth,
 } from '../utils/occupancyCalendar';
 import { WebSocketContext } from '../context/WebSocketManager';
@@ -668,8 +667,6 @@ export default function ShopCalendarScreen() {
     navigation.navigate(returnTo);
   };
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()));
-  /** Measured month-board column width (web column can be narrower than the window). */
-  const [boardViewportWidth, setBoardViewportWidth] = useState(0);
   /** Same Expo screen (web + apps): Month occupancy board default; Days/timeline is alternate. */
   const [layoutMode, setLayoutMode] = useState('month');
   const [monthIso, setMonthIso] = useState(() => currentMonthIso());
@@ -756,24 +753,9 @@ export default function ShopCalendarScreen() {
       }),
     [calendar.scheduled, t],
   );
-  /**
-   * Fit all days of the month in the board column when possible.
-   * Web uses a wider content shell + measured width (not full window — DevTools/gutters matter).
-   * Native keeps a compact strip with scroll-to-today.
-   */
-  const occupancyDayWidth = useMemo(() => {
-    const dayCount = daysInMonth(monthIso).length || 31;
-    const labelWidth = 96;
-    if (Platform.OS === 'web') {
-      const fallback = Math.min(windowWidth, WEB_CONTENT_MAX_WIDTH_WIDE) - 24;
-      const container = boardViewportWidth > 0 ? boardViewportWidth : fallback;
-      const usable = Math.max(240, container - labelWidth);
-      // Prefer fitting the full month; allow a bit denser than 28px on wide desks.
-      return Math.max(22, Math.min(40, Math.floor(usable / dayCount)));
-    }
-    return 28;
-  }, [boardViewportWidth, monthIso, windowWidth]);
-  const occupancyLabelWidth = Platform.OS === 'web' ? 96 : 108;
+  /** Week grid uses flex columns; dayWidth is unused (kept for OccupancyMonthBoard API). */
+  const occupancyDayWidth = 40;
+  const occupancyLabelWidth = Platform.OS === 'web' ? 88 : 64;
   const isWideWeb = Platform.OS === 'web' && windowWidth >= 720;
   const dailyLoadMap = useMemo(
     () => buildDailyLoadMap(calendar.daily_load),
@@ -1451,21 +1433,16 @@ export default function ShopCalendarScreen() {
               ))}
             </View>
           ) : null}
-          <View
-            style={[styles.section, styles.occupancySection]}
-            onLayout={(e) => {
-              const w = Math.round(e?.nativeEvent?.layout?.width || 0);
-              if (w > 0 && w !== boardViewportWidth) setBoardViewportWidth(w);
-            }}
-          >
+          <View style={[styles.section, styles.occupancySection]}>
             <OccupancyMonthBoard
               month={monthIso}
               rows={occupancyBoard.rows}
               dayWidth={occupancyDayWidth}
               labelWidth={occupancyLabelWidth}
-              rowHeight={Platform.OS === 'web' ? 28 : 36}
+              rowHeight={Platform.OS === 'web' ? 28 : 40}
               canEdit
-              scrollToToday={Platform.OS !== 'web'}
+              weekStartsOn={1}
+              locale={locale}
               rowColLabel={t('partnerDashboard.calendar.occupancy.bayCol', null, 'Bay')}
               createHint={t('partnerDashboard.calendar.occupancy.selected', null, 'Selected')}
               moveHint={t(

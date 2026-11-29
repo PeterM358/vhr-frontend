@@ -34,6 +34,13 @@ const DEFAULT_STOPS = [
   { offset: '1', color: '#000', opacity: '0.75' },
 ];
 
+/** Dark underlay while scene images load / remount — matches App.js / web ScreenBackground. */
+const SCENE_UNDERLAY = '#0b1220';
+
+// Hoisted: creating Animated.createAnimatedComponent inside render remounts the
+// image on every parent setState (e.g. typing) and flashes white on iOS.
+const AnimatedImageBackground = Animated.createAnimatedComponent(ImageBackground);
+
 function SceneGradientOverlay({ stops }) {
   return (
     <Svg
@@ -59,8 +66,6 @@ function SceneGradientOverlay({ stops }) {
 }
 
 function NativeSceneLayer({ scene, opacity, blurRadius, style }) {
-  const AnimatedImageBackground = Animated.createAnimatedComponent(ImageBackground);
-
   return (
     <AnimatedImageBackground
       source={getSceneImageSource(scene)}
@@ -165,6 +170,7 @@ export default function ScreenBackground({
 const styles = StyleSheet.create({
   image: {
     flex: 1,
+    backgroundColor: SCENE_UNDERLAY,
   },
   content: {
     flex: 1,

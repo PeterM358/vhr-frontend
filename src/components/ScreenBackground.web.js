@@ -51,7 +51,7 @@ function WebSceneImage({ scene, opacity = 1 }) {
   );
 }
 
-function GarageSceneBackgroundLayers() {
+const GarageSceneBackgroundLayers = React.memo(function GarageSceneBackgroundLayers() {
   const { selectedSceneId, isReady } = useGarageScene();
   const { activeScene, outgoingScene, incomingOpacity, outgoingOpacity } =
     useGarageSceneCrossfade(selectedSceneId, { enabled: isReady });
@@ -67,7 +67,7 @@ function GarageSceneBackgroundLayers() {
       />
     </>
   );
-}
+});
 
 export default function ScreenBackground({
   source,

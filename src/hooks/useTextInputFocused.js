@@ -9,7 +9,9 @@ import { Platform, TextInput as RNTextInput } from 'react-native';
 function isEditableTarget(target) {
   if (!target || typeof target !== 'object') return false;
   const tag = String(target.tagName || '').toUpperCase();
-  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+  // SELECT/Picker must not count as "typing" — collapsing wizard chrome (Next/footer)
+  // when changing vehicle/center made the whole wizard look gone on mobile web.
+  if (tag === 'INPUT' || tag === 'TEXTAREA') return true;
   if (target.isContentEditable) return true;
   const role = target.getAttribute?.('role');
   if (role === 'textbox' || role === 'searchbox') return true;

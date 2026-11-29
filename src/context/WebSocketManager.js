@@ -179,7 +179,7 @@ export const WebSocketProvider = ({ children }) => {
       }
     };
 
-    /** Optimistic WS badge bump is enough for UX; REST confirm is debounced. */
+    /** Legacy fallback when WS payload lacks unread_count (debounced REST). */
     const scheduleUnreadConfirm = () => {
       clearUnreadConfirmTimer();
       unreadConfirmTimer.current = setTimeout(() => {
@@ -263,11 +263,15 @@ export const WebSocketProvider = ({ children }) => {
             devLog('[notification] websocket inbox update', normalized.id);
           }
           setNotifications((prev) => mergeNotificationLists(prev, [normalized]));
-          // Optimistic badge bump so OrgAppHeader updates on every screen immediately.
-          if (normalized && normalized.is_read !== true) {
+          // Pro path: server sends authoritative unread_count on the WS event —
+          // no REST confirm needed. Fallback: optimistic +1 then debounced confirm.
+          const serverUnread = Number(data?.unread_count);
+          if (Number.isFinite(serverUnread) && serverUnread >= 0) {
+            setUnreadCount(serverUnread);
+          } else if (normalized && normalized.is_read !== true) {
             setUnreadCount((prev) => Math.max(0, (prev || 0) + 1));
+            scheduleUnreadConfirm();
           }
-          scheduleUnreadConfirm();
         } catch (error) {
           safeError('WebSocket message parse failed', error);
         }

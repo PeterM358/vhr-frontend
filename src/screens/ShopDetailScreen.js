@@ -1661,13 +1661,15 @@ const styles = StyleSheet.create({
   },
   authorizeScrollCard: {
     marginTop: 10,
-    borderColor: 'rgba(15,76,129,0.2)',
-    backgroundColor: 'rgba(15,76,129,0.04)',
+    borderWidth: 1,
+    borderColor: 'rgba(15,76,129,0.22)',
+    backgroundColor: '#f8fafc',
   },
   authorizeScrollHint: {
     color: COLORS.TEXT_DARK,
     fontSize: 14,
     lineHeight: 20,
+    fontWeight: '500',
     marginBottom: 12,
   },
   authorizeScrollSummary: {

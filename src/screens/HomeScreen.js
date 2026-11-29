@@ -63,9 +63,15 @@ import { COLORS } from '../constants/colors';
 import { useTranslation } from '../i18n';
 
 
+function isPhoneIdentity(rawValue) {
+  const raw = String(rawValue || '').trim();
+  return raw.startsWith('+') || (/^\d{6,}$/.test(raw) && !raw.includes('@'));
+}
+
 function toDisplayName(rawValue) {
   const raw = String(rawValue || '').trim();
   if (!raw) return 'there';
+  if (isPhoneIdentity(raw)) return 'there';
   if (raw.includes('@')) {
     return raw.split('@')[0] || raw;
   }
@@ -74,13 +80,13 @@ function toDisplayName(rawValue) {
 
 function extractFirstName(rawValue) {
   const raw = String(rawValue || '').trim();
-  if (!raw) return '';
+  if (!raw || isPhoneIdentity(raw)) return '';
   const fromEmail = raw.includes('@') ? raw.split('@')[0] : raw;
   const normalized = fromEmail.replace(/[._-]+/g, ' ').trim();
   if (!normalized) return '';
   const firstToken = normalized.split(/\s+/)[0] || '';
   const lettersOnly = firstToken.replace(/[0-9]+/g, '');
-  if (!lettersOnly) return '';
+  if (!lettersOnly || lettersOnly === '+') return '';
   return lettersOnly.charAt(0).toUpperCase() + lettersOnly.slice(1);
 }
 

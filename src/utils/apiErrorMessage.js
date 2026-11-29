@@ -12,7 +12,12 @@ const FIELD_LABELS = {
   client_preferred_end: 'Preferred visit end',
   preferred_service_centers: 'Service centers',
   non_field_errors: 'Request',
+  password: 'Password',
+  email: 'Email',
+  phone: 'Phone',
 };
+
+const BLANK_FIELD_RE = /may not be blank|is required|this field is required/i;
 
 function labelForField(key) {
   if (key === 'non_field_errors') return FIELD_LABELS.non_field_errors;
@@ -83,8 +88,8 @@ export function formatDrfErrorMessage(parsed, fallback = 'Request failed') {
           ) {
             return text;
           }
-          if (text.toLowerCase().includes('this field is required')) {
-            return `${label} is required.`;
+          if (BLANK_FIELD_RE.test(text)) {
+            return `${label} cannot be empty.`;
           }
           return `${label}: ${text}`;
         }).filter(Boolean);
@@ -92,8 +97,8 @@ export function formatDrfErrorMessage(parsed, fallback = 'Request failed') {
       if (typeof val === 'string') {
         const text = cleanOverlapFieldMessage(val);
         if (!text || isGenericHttpStatusMessage(text)) return [];
-        if (text.toLowerCase().includes('this field is required')) {
-          return [`${label} is required.`];
+        if (BLANK_FIELD_RE.test(text)) {
+          return [`${label} cannot be empty.`];
         }
         if (key === 'vehicle_ids' || key === 'assignee_user_ids' || key === 'assignee') {
           return [text];

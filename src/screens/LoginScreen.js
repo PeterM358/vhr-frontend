@@ -171,8 +171,16 @@ export default function LoginScreen({ navigation, route }) {
       loginMethod === 'phone'
         ? composeAuthPhone(phonePrefix, phoneNational)
         : (email || '').trim();
+    if (loginMethod === 'email' && !identifier) {
+      setError(t('auth.emailRequired'));
+      return;
+    }
     if (loginMethod === 'phone' && (!identifier || !identifier.startsWith('+'))) {
-      setError(t('auth.phoneRegisterInvalid'));
+      setError(t('auth.phoneRequired'));
+      return;
+    }
+    if (!(password || '').trim()) {
+      setError(t('auth.passwordRequired'));
       return;
     }
     setError('');

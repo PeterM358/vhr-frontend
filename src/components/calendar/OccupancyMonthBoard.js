@@ -1,22 +1,22 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import React, { useCallback, useMemo, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
 
 import {
   addDaysIso,
   clampRange,
   dayOverlapsSpan,
-  daysInMonth,
   defaultStatusColor,
-  isoDay,
   spanDurationDays,
+  weekdayLabelsShort,
+  weeksInMonth,
 } from '../../utils/occupancyCalendar';
 
 const ON_CARD = '#0F172A';
 const ON_CARD_MUTED = '#475569';
 
 /**
- * Base occupancy month board (shared shell).
+ * Base occupancy month board (shared shell) — week rows (Mon–Sun), not one long day strip.
  * @see vhr/docs/unified-occupancy-board-vision.md
  *
  * Gestures (reliable on web + native):
@@ -28,11 +28,15 @@ const ON_CARD_MUTED = '#475569';
 export default function OccupancyMonthBoard({
   month,
   rows = [],
-  dayWidth = 28,
-  labelWidth = 108,
+  labelWidth = 72,
   rowHeight = 36,
   canEdit = false,
-  scrollToToday = false,
+  /** @deprecated Kept for callers; week grid fits width — no horizontal scroll. */
+  dayWidth: _dayWidth,
+  /** @deprecated Week grid shows the full month; scroll-to-today no longer applies. */
+  scrollToToday: _scrollToToday,
+  weekStartsOn = 1,
+  locale = 'en',
   statusColor = defaultStatusColor,
   rowColLabel = 'Row',
   moveHint,
@@ -42,41 +46,13 @@ export default function OccupancyMonthBoard({
   onRescheduleSpan,
   emptyHint,
 }) {
-  const days = useMemo(() => daysInMonth(month), [month]);
+  const weeks = useMemo(() => weeksInMonth(month, weekStartsOn), [month, weekStartsOn]);
+  const weekdayLabels = useMemo(
+    () => weekdayLabelsShort(locale, weekStartsOn),
+    [locale, weekStartsOn],
+  );
   const [selection, setSelection] = useState(null);
   const [moving, setMoving] = useState(null);
-  const hScrollRef = useRef(null);
-
-  useEffect(() => {
-    if (!scrollToToday || !hScrollRef.current || !days.length) return;
-    const today = new Date();
-    const monthKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
-    let targetDay = null;
-    if (String(month) === monthKey) {
-      targetDay = today.getDate();
-    } else {
-      // Past/future month: land near the first busy day so users do not hunt left→right.
-      let minDay = null;
-      (rows || []).forEach((row) => {
-        (row.spans || []).forEach((span) => {
-          const start = String(span?.start || span?.scheduled_date || '');
-          if (!start.startsWith(String(month))) return;
-          const d = Number(start.slice(8, 10));
-          if (!Number.isFinite(d)) return;
-          if (minDay == null || d < minDay) minDay = d;
-        });
-      });
-      targetDay = minDay;
-    }
-    if (!targetDay) return;
-    // Keep a few days of context to the left of the target.
-    const offsetDays = Math.max(0, targetDay - 4);
-    const x = offsetDays * dayWidth;
-    const timer = setTimeout(() => {
-      hScrollRef.current?.scrollTo?.({ x, animated: false });
-    }, 50);
-    return () => clearTimeout(timer);
-  }, [dayWidth, days.length, month, rows, scrollToToday]);
 
   const clearModes = useCallback(() => {
     setSelection(null);
@@ -94,9 +70,8 @@ export default function OccupancyMonthBoard({
   }, [clearModes, onCreateRange, selection]);
 
   const onEmptyPress = useCallback(
-    (row, day) => {
-      if (!canEdit) return;
-      const dayIso = isoDay(month, day);
+    (row, dayIso) => {
+      if (!canEdit || !dayIso) return;
 
       if (moving && String(moving.rowId) === String(row.id) && onRescheduleSpan) {
         const duration = Math.max(1, moving.durationDays || 1);
@@ -131,7 +106,7 @@ export default function OccupancyMonthBoard({
       setMoving(null);
       setSelection({ rowId: row.id, start: dayIso, end: dayIso });
     },
-    [canEdit, clearModes, month, moving, onCreateRange, onRescheduleSpan, selection],
+    [canEdit, clearModes, moving, onCreateRange, onRescheduleSpan, selection],
   );
 
   if (!rows.length) {
@@ -142,7 +117,68 @@ export default function OccupancyMonthBoard({
     );
   }
 
-  const gridMinWidth = labelWidth + days.length * dayWidth;
+  const renderDayCell = (row, cell) => {
+    const { day, iso: dayIso } = cell;
+    const spans = (row.spans || []).filter((s) => dayOverlapsSpan(dayIso, s));
+    const selected =
+      selection &&
+      !moving &&
+      String(selection.rowId) === String(row.id) &&
+      dayIso >= selection.start &&
+      dayIso <= (selection.end || selection.start);
+    const dropTarget = moving && String(moving.rowId) === String(row.id) && !spans.length;
+
+    if (spans.length) {
+      const primary = spans[0];
+      const activeMove =
+        moving &&
+        String(moving.span?.id || moving.span?.work_order_id) ===
+          String(primary.id || primary.work_order_id);
+      return (
+        <Pressable
+          key={`${row.id}-${day}`}
+          onPress={() => {
+            if (moving) return;
+            onOpenSpan?.(primary, row);
+          }}
+          onLongPress={() => {
+            if (!canEdit || !onRescheduleSpan) return;
+            setSelection(null);
+            setMoving({
+              rowId: row.id,
+              span: primary,
+              durationDays: spanDurationDays(primary),
+            });
+          }}
+          delayLongPress={250}
+          style={[
+            styles.dayCell,
+            styles.busyCell,
+            { minHeight: rowHeight, backgroundColor: statusColor(primary.status) },
+            activeMove && styles.activeMoveCell,
+          ]}
+        >
+          <Text style={styles.busyDayNum}>{day}</Text>
+        </Pressable>
+      );
+    }
+
+    return (
+      <Pressable
+        key={`${row.id}-${day}`}
+        onPress={() => onEmptyPress(row, dayIso)}
+        style={[
+          styles.dayCell,
+          styles.emptyCell,
+          { minHeight: rowHeight },
+          selected && styles.selectedCell,
+          dropTarget && styles.dropCell,
+        ]}
+      >
+        <Text style={styles.emptyDayNum}>{day}</Text>
+      </Pressable>
+    );
+  };
 
   return (
     <View>
@@ -164,104 +200,61 @@ export default function OccupancyMonthBoard({
           </Text>
         </Pressable>
       ) : null}
-      <ScrollView ref={hScrollRef} horizontal showsHorizontalScrollIndicator>
-        <View style={{ minWidth: gridMinWidth }}>
-          <View style={styles.headerRow}>
-            <View style={[styles.labelCell, { width: labelWidth, minHeight: 28 }]}>
-              <Text style={styles.headerText}>{rowColLabel}</Text>
+
+      <View style={styles.headerRow}>
+        <View style={[styles.labelCell, { width: labelWidth, minHeight: 28 }]}>
+          <Text style={styles.headerText}>{rowColLabel}</Text>
+        </View>
+        {weekdayLabels.map((label, i) => (
+          <View key={`wd-${i}`} style={styles.dayCell}>
+            <Text style={styles.dayHeader}>{label}</Text>
+          </View>
+        ))}
+      </View>
+
+      {weeks.map((week, weekIndex) => {
+        const first = week.find((c) => c.day != null);
+        const last = [...week].reverse().find((c) => c.day != null);
+        const weekHint =
+          first && last
+            ? first.day === last.day
+              ? String(first.day)
+              : `${first.day}–${last.day}`
+            : '';
+        return (
+          <View key={`week-${weekIndex}`} style={styles.weekBlock}>
+            <View style={styles.weekBand}>
+              <Text style={styles.weekBandText}>{weekHint}</Text>
             </View>
-            {days.map((d) => (
-              <View key={`h-${d}`} style={[styles.dayCell, { width: dayWidth }]}>
-                <Text style={styles.dayHeader}>{d}</Text>
+            {rows.map((row) => (
+              <View key={`${row.id}-w${weekIndex}`} style={[styles.row, { minHeight: rowHeight }]}>
+                <View style={[styles.labelCell, { width: labelWidth }]}>
+                  <Text style={styles.rowLabel} numberOfLines={2}>
+                    {row.label}
+                  </Text>
+                  {row.subtitle && weekIndex === 0 ? (
+                    <Text style={styles.rowSub} numberOfLines={1}>
+                      {row.subtitle}
+                    </Text>
+                  ) : null}
+                </View>
+                {week.map((cell, cellIndex) => {
+                  // Stable key without Math.random (pad cells)
+                  if (cell.day == null) {
+                    return (
+                      <View
+                        key={`${row.id}-w${weekIndex}-p${cellIndex}`}
+                        style={[styles.dayCell, styles.padCell, { minHeight: rowHeight }]}
+                      />
+                    );
+                  }
+                  return renderDayCell(row, cell);
+                })}
               </View>
             ))}
           </View>
-          {rows.map((row) => (
-            <View key={String(row.id)} style={[styles.row, { minHeight: rowHeight }]}>
-              <View style={[styles.labelCell, { width: labelWidth }]}>
-                <Text style={styles.rowLabel} numberOfLines={2}>
-                  {row.label}
-                </Text>
-                {row.subtitle ? (
-                  <Text style={styles.rowSub} numberOfLines={1}>
-                    {row.subtitle}
-                  </Text>
-                ) : null}
-              </View>
-              {days.map((d) => {
-                const dayIso = isoDay(month, d);
-                const spans = (row.spans || []).filter((s) => dayOverlapsSpan(dayIso, s));
-                const selected =
-                  selection &&
-                  !moving &&
-                  String(selection.rowId) === String(row.id) &&
-                  dayIso >= selection.start &&
-                  dayIso <= (selection.end || selection.start);
-                const dropTarget =
-                  moving &&
-                  String(moving.rowId) === String(row.id) &&
-                  !spans.length;
-
-                if (spans.length) {
-                  const primary = spans[0];
-                  const activeMove =
-                    moving &&
-                    String(moving.span?.id || moving.span?.work_order_id) ===
-                      String(primary.id || primary.work_order_id);
-                  return (
-                    <Pressable
-                      key={`${row.id}-${d}`}
-                      onPress={() => {
-                        if (moving) return;
-                        onOpenSpan?.(primary, row);
-                      }}
-                      onLongPress={() => {
-                        if (!canEdit || !onRescheduleSpan) return;
-                        setSelection(null);
-                        setMoving({
-                          rowId: row.id,
-                          span: primary,
-                          durationDays: spanDurationDays(primary),
-                        });
-                      }}
-                      delayLongPress={250}
-                      style={[
-                        styles.dayCell,
-                        styles.busyCell,
-                        {
-                          width: dayWidth,
-                          minHeight: rowHeight,
-                          backgroundColor: statusColor(primary.status),
-                        },
-                        activeMove && styles.activeMoveCell,
-                      ]}
-                    >
-                      <Text style={styles.busyMark}>•</Text>
-                    </Pressable>
-                  );
-                }
-
-                return (
-                  <Pressable
-                    key={`${row.id}-${d}`}
-                    onPress={() => onEmptyPress(row, d)}
-                    style={[
-                      styles.dayCell,
-                      styles.emptyCell,
-                      {
-                        width: dayWidth,
-                        minHeight: rowHeight,
-                      },
-                      selected && styles.selectedCell,
-                      dropTarget && styles.dropCell,
-                    ]}
-                  />
-                );
-              })}
-            </View>
-          ))}
-        </View>
-      </ScrollView>
+        );
+      })}
     </View>
   );
 }
@@ -289,6 +282,24 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: '#CBD5E1',
+    backgroundColor: '#F1F5F9',
+  },
+  weekBlock: {
+    marginBottom: 6,
+    borderRadius: 8,
+    overflow: 'hidden',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: '#CBD5E1',
+  },
+  weekBand: {
+    paddingVertical: 3,
+    paddingHorizontal: 8,
+    backgroundColor: '#E2E8F0',
+  },
+  weekBandText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: ON_CARD_MUTED,
   },
   row: {
     flexDirection: 'row',
@@ -296,25 +307,28 @@ const styles = StyleSheet.create({
     borderBottomColor: '#E2E8F0',
   },
   labelCell: {
-    paddingHorizontal: 6,
+    paddingHorizontal: 4,
     paddingVertical: 4,
     justifyContent: 'center',
     backgroundColor: '#F8FAFC',
   },
   headerText: { fontSize: 11, fontWeight: '700', color: ON_CARD_MUTED },
-  rowLabel: { fontSize: 11, fontWeight: '600', color: ON_CARD },
-  rowSub: { fontSize: 10, color: ON_CARD_MUTED },
+  rowLabel: { fontSize: 10, fontWeight: '600', color: ON_CARD },
+  rowSub: { fontSize: 9, color: ON_CARD_MUTED },
   dayCell: {
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     borderLeftWidth: StyleSheet.hairlineWidth,
     borderLeftColor: '#E2E8F0',
   },
-  dayHeader: { fontSize: 10, color: ON_CARD_MUTED, fontWeight: '600' },
+  dayHeader: { fontSize: 10, color: ON_CARD_MUTED, fontWeight: '700' },
   emptyCell: { backgroundColor: '#FFFFFF' },
+  padCell: { backgroundColor: '#F1F5F9' },
   selectedCell: { backgroundColor: '#DBEAFE' },
   dropCell: { backgroundColor: '#FDE68A' },
-  busyCell: { opacity: 0.92 },
+  busyCell: { opacity: 0.95 },
   activeMoveCell: { borderWidth: 2, borderColor: '#F59E0B' },
-  busyMark: { color: '#fff', fontSize: 14, fontWeight: '700' },
+  emptyDayNum: { color: ON_CARD_MUTED, fontSize: 11, fontWeight: '600' },
+  busyDayNum: { color: '#fff', fontSize: 11, fontWeight: '700' },
 });

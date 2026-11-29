@@ -128,10 +128,15 @@ export default function RegisterScreen({ navigation }) {
     } else {
       identifier = composeAuthPhone(phonePrefix, phoneNational);
       if (!identifier || !identifier.startsWith('+')) {
-        setDialogMessage(t('auth.phoneRegisterInvalid'));
+        setDialogMessage(t('auth.phoneRequired'));
         setDialogVisible(true);
         return;
       }
+    }
+    if (!(password || '').trim()) {
+      setDialogMessage(t('auth.passwordRequired'));
+      setDialogVisible(true);
+      return;
     }
 
     setSaving(true);

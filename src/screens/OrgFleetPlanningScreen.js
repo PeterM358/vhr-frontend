@@ -40,7 +40,7 @@ const ON_CARD_MUTED = '#475569';
  * @see vhr/docs/org-fleet-planning-vision.md
  */
 export default function OrgFleetPlanningScreen({ navigation, route }) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const routeOrgId = route?.params?.organizationId || route?.params?.orgId;
   const scrollBottomPadding = useScrollContentBottomPadding(40);
 
@@ -280,7 +280,9 @@ export default function OrgFleetPlanningScreen({ navigation, route }) {
               month={month}
               rows={rows}
               canEdit={Boolean(payload?.can_create_task)}
-              scrollToToday
+              weekStartsOn={1}
+              locale={locale}
+              labelWidth={72}
               rowColLabel={t('org.fleetPlanning.vehicleCol', null, 'Vehicle')}
               createHint={t('org.fleetPlanning.selected', null, 'Selected')}
               moveHint={t(

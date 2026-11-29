@@ -21,6 +21,53 @@ export function daysInMonth(monthIso) {
   return Array.from({ length: last }, (_, i) => i + 1);
 }
 
+/**
+ * Month days grouped into calendar weeks (Mon-first by default, EU/BG).
+ * Each cell: `{ day: 1..31|null, iso: 'YYYY-MM-DD'|null }` — null = padding outside month.
+ * @param {string} monthIso YYYY-MM
+ * @param {0|1} weekStartsOn 0 = Sunday, 1 = Monday
+ * @returns {Array<Array<{ day: number|null, iso: string|null }>>}
+ */
+export function weeksInMonth(monthIso, weekStartsOn = 1) {
+  const [y, m] = String(monthIso).split('-').map(Number);
+  if (!y || !m) return [];
+  const last = new Date(y, m, 0).getDate();
+  const firstDow = new Date(y, m - 1, 1).getDay(); // 0=Sun … 6=Sat
+  const padStart =
+    weekStartsOn === 0 ? firstDow : firstDow === 0 ? 6 : firstDow - 1;
+
+  const cells = [];
+  for (let i = 0; i < padStart; i += 1) {
+    cells.push({ day: null, iso: null });
+  }
+  for (let d = 1; d <= last; d += 1) {
+    cells.push({ day: d, iso: isoDay(monthIso, d) });
+  }
+  while (cells.length % 7 !== 0) {
+    cells.push({ day: null, iso: null });
+  }
+
+  const weeks = [];
+  for (let i = 0; i < cells.length; i += 7) {
+    weeks.push(cells.slice(i, i + 7));
+  }
+  return weeks;
+}
+
+/** Short weekday labels for a week row (length 7), starting at weekStartsOn. */
+export function weekdayLabelsShort(locale = 'en', weekStartsOn = 1) {
+  // 2024-01-01 was Monday — use a fixed week for stable labels.
+  const monday = new Date(2024, 0, 1, 12, 0, 0, 0);
+  const start = new Date(monday);
+  if (weekStartsOn === 0) start.setDate(monday.getDate() - 1);
+  const tag = String(locale || 'en').toLowerCase().startsWith('bg') ? 'bg-BG' : 'en-GB';
+  return Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(start);
+    d.setDate(start.getDate() + i);
+    return d.toLocaleDateString(tag, { weekday: 'short' });
+  });
+}
+
 export function isoDay(monthIso, day) {
   const [y, m] = String(monthIso).split('-');
   return `${y}-${m}-${String(day).padStart(2, '0')}`;
