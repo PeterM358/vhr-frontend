@@ -94,8 +94,12 @@ export async function updateShopPart(token, shopPartId, data) {
 
   const text = await response.text();
 
-  if (!response.ok) throw new Error('Failed to update shop part');
-  return JSON.parse(text);
+  if (!response.ok) {
+    const error = new Error(text || 'Failed to update shop part');
+    error.responseText = text;
+    throw error;
+  }
+  return text ? JSON.parse(text) : {};
 }
 
 // ✅ Delete ShopPart listing
