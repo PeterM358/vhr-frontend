@@ -4,7 +4,7 @@
 
 import { useCallback, useContext, useState } from 'react';
 import { Platform } from 'react-native';
-import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { DrawerActions, useFocusEffect, useNavigation } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { getShopCalendar } from '../api/repairs';
@@ -85,7 +85,17 @@ export default function usePartnerHeaderChrome({
   }, [navigation]);
 
   const openMenu = useCallback(() => {
-    navigation.openDrawer?.();
+    // Nested screens (Warehouse, Repair wizard, …) sit in a stack under the
+    // drawer — openDrawer only exists on a parent navigator.
+    let current = navigation;
+    while (current) {
+      if (typeof current.openDrawer === 'function') {
+        current.openDrawer();
+        return;
+      }
+      current = current.getParent?.();
+    }
+    navigation.dispatch?.(DrawerActions.openDrawer());
   }, [navigation]);
 
   return {

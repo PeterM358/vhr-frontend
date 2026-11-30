@@ -3,7 +3,7 @@
  */
 
 import { useCallback, useContext, useState } from 'react';
-import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { DrawerActions, useFocusEffect, useNavigation } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { listOrgFleet } from '../api/fleet';
@@ -106,12 +106,15 @@ export default function useOrgHeaderChrome({ loadCalendarBadge = true } = {}) {
   }, [activeOrgId, navigation]);
 
   const openMenu = useCallback(() => {
-    const drawer = navigation.getParent?.() || navigation;
-    if (typeof drawer.openDrawer === 'function') {
-      drawer.openDrawer();
-      return;
+    let current = navigation;
+    while (current) {
+      if (typeof current.openDrawer === 'function') {
+        current.openDrawer();
+        return;
+      }
+      current = current.getParent?.();
     }
-    navigation.openDrawer?.();
+    navigation.dispatch?.(DrawerActions.openDrawer());
   }, [navigation]);
 
   const unread = unreadCount || 0;
