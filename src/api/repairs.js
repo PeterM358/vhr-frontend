@@ -261,6 +261,28 @@ export async function issueRepairPartFromStock(token, repairId, repairPartId) {
   return response.json();
 }
 
+/** Issue every unissued stock-backed line in one request (no N+1 for 20 materials). */
+export async function issueAllRepairPartsFromStock(token, repairId) {
+  const response = await fetch(
+    `${API_BASE_URL}/api/repairs/repair/${repairId}/parts/issue-from-stock/`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({}),
+    }
+  );
+  if (!response.ok) {
+    const errorText = await response.text();
+    const error = new Error('Failed to issue parts from stock');
+    error.responseText = errorText;
+    throw error;
+  }
+  return response.json();
+}
+
 export async function reverseRepairPartStockIssue(token, repairId, repairPartId, notes = '') {
   const response = await fetch(
     `${API_BASE_URL}/api/repairs/repair/${repairId}/parts/${repairPartId}/reverse-stock-issue/`,

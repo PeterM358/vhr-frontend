@@ -39,6 +39,7 @@ import {
   deleteRepairPart,
   updateRepairPart,
   issueRepairPartFromStock,
+  issueAllRepairPartsFromStock,
   reverseRepairPartStockIssue,
   repairPartSourceLabel,
   updateRepair,
@@ -901,8 +902,14 @@ export default function RepairDetailScreen({ route, navigation }) {
           // Repair first — done jobs skip catalog/shop-parts/offers fan-out.
           repairData = await getRepairById(token, repairId);
           const isDoneRepair = String(repairData?.status || '').toLowerCase() === 'done';
+          const embeddedParts = Array.isArray(repairData?.repair_parts)
+            ? repairData.repair_parts
+            : null;
           const [partsData, shopPartsData, repairTypesRes, serviceMenuRes] = await Promise.all([
-            getRepairParts(token, repairId).catch(() => []),
+            // Detail already embeds repair_parts — avoid a second parts/ round-trip (+ CORS).
+            embeddedParts
+              ? Promise.resolve(embeddedParts)
+              : getRepairParts(token, repairId).catch(() => []),
             isDoneRepair ? Promise.resolve([]) : getShopParts(token),
             isDoneRepair
               ? Promise.resolve({ ok: false })
@@ -2910,31 +2917,34 @@ export default function RepairDetailScreen({ route, navigation }) {
     await Linking.openURL(phoneUrl);
   };
 
-  /** Deduct warehouse for stock-backed lines that are not issued yet. */
+  /** Deduct warehouse for stock-backed lines that are not issued yet (one API call). */
   const autoIssueUnissuedStockParts = async (token) => {
     if (!shopUsesInventory || !canIssueStock) {
       return { issued: 0, failed: 0, errors: [] };
     }
-    const partsNow = await getRepairParts(token, repairId).catch(() => []);
-    let issued = 0;
-    const errors = [];
-    for (const part of partsNow || []) {
-      if (part?.stock_issued) continue;
-      const source = String(part?.source_type || '');
-      if (!['inventory', 'catalog', 'catalog_pick'].includes(source)) continue;
-      if (!(part?.shop_part_id || part?.shop_part_detail || part?.shop_part)) continue;
-      try {
-        await issueRepairPartFromStock(token, repairId, part.id);
-        issued += 1;
-      } catch (err) {
-        errors.push(
+    try {
+      const payload = await issueAllRepairPartsFromStock(token, repairId);
+      const errors = (payload?.errors || []).map((row) =>
+        typeof row?.error === 'string'
+          ? row.error
+          : JSON.stringify(row?.error || row)
+      );
+      return {
+        issued: Number(payload?.issued) || 0,
+        failed: Number(payload?.failed) || errors.length,
+        errors,
+      };
+    } catch (err) {
+      return {
+        issued: 0,
+        failed: 1,
+        errors: [
           err.responseText ||
             err.message ||
-            t('repairs.detail.stockIssueFailedBody', null, 'Could not issue from stock.')
-        );
-      }
+            t('repairs.detail.stockIssueFailedBody', null, 'Could not issue from stock.'),
+        ],
+      };
     }
-    return { issued, failed: errors.length, errors };
   };
 
   const handleIssuePartFromStock = async (partId) => {
@@ -6371,7 +6381,7 @@ export default function RepairDetailScreen({ route, navigation }) {
                     line.unit_price_ex_vat_minor ?? line.unit_price_minor ?? 0
                   );
                   try {
-                    const created = await addRepairPart(token, repairId, {
+                    await addRepairPart(token, repairId, {
                       shop_part_id: shopPartId,
                       quantity: qty,
                       price_per_item_at_use: Number.isFinite(minor)
@@ -6382,16 +6392,16 @@ export default function RepairDetailScreen({ route, navigation }) {
                         : '',
                     });
                     added += 1;
-                    if (created?.id) {
-                      try {
-                        await issueRepairPartFromStock(token, repairId, created.id);
-                      } catch (issueErr) {
-                        // Part stays on the repair — staff can issue/remove from Manage parts.
-                        console.warn('Auto stock issue skipped', issueErr);
-                      }
-                    }
                   } catch (addErr) {
                     console.warn('Auto-add repair part failed', addErr);
+                  }
+                }
+                if (added > 0) {
+                  try {
+                    await issueAllRepairPartsFromStock(token, repairId);
+                  } catch (issueErr) {
+                    // Parts stay on the repair — staff can issue from Manage parts.
+                    console.warn('Auto stock issue skipped', issueErr);
                   }
                 }
                 await refreshRepair();

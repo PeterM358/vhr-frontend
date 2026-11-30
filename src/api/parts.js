@@ -201,12 +201,10 @@ export async function prepareRepairPartsData(token, shopProfileId, selectedParts
       newShopParts.find((sp) => Number(sp?.part?.id) === partsMasterId) ||
       newShopParts.find((sp) => Number(sp?.id) === Number(resolveShopPartId(part)));
 
-    if (shopPart) {
-      await updateShopPart(token, shopPart.id, {
-        price,
-        default_labor_cost: labor,
-      });
-    } else {
+    // Do not PATCH org-materials per line on every save/finalize — sell price
+    // lives on the job line. That N+1 (× CORS preflight) blew up Network for
+    // multi-material repairs. Only create a listing when the shop has none.
+    if (!shopPart) {
       const url = `${API_BASE_URL}/api/materials/org-materials/?part=${partsMasterId}&shop_profile=${shopProfileId}`;
       const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
       if (res.ok) {
@@ -214,10 +212,6 @@ export async function prepareRepairPartsData(token, shopProfileId, selectedParts
         const rows = Array.isArray(data) ? data : data?.results || [];
         if (rows.length > 0) {
           shopPart = rows[0];
-          await updateShopPart(token, shopPart.id, {
-            price,
-            default_labor_cost: labor,
-          });
         }
       }
 
