@@ -160,15 +160,30 @@ export async function prepareRepairPartsData(token, shopProfileId, selectedParts
 
   for (const part of selectedParts || []) {
     const partsMasterId = resolvePartMasterId(part);
-    if (!partsMasterId) {
-      skippedMissingMaster += 1;
-      continue;
-    }
-
+    const existingShopPartId = resolveShopPartId(part);
     const quantity = resolvePartQuantity(part);
     const price = resolvePartSellPrice(part);
     const labor = resolvePartLabor(part);
     const note = part.note || '';
+
+    // Inventory lines from warehouse receive often have shop_part_id only.
+    // Skipping them produced empty repair_parts_data → finalize wiped rows while
+    // parts_price (sum) stayed — "summary only, no material rows".
+    if (!partsMasterId && existingShopPartId) {
+      repairPartsData.push({
+        shop_part_id: existingShopPartId,
+        quantity,
+        price_per_item_at_use: price,
+        labor_cost: labor,
+        note,
+      });
+      continue;
+    }
+
+    if (!partsMasterId) {
+      skippedMissingMaster += 1;
+      continue;
+    }
 
     if (!isShop) {
       // Client user → just append directly, no ShopPart creation

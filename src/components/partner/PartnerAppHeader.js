@@ -46,10 +46,10 @@ export default function PartnerAppHeader({
 }) {
   const isDashboard = mode === 'dashboard';
   const isCompactChrome = useIsCompactChrome();
-  // Dashboard: no shop name in the chrome — long names truncate badly; intro card +
-  // storefront icon open Center details instead.
-  const chromeTitle = isDashboard ? undefined : title;
-  const chromeSubtitle = isDashboard ? undefined : isCompactChrome ? undefined : subtitle;
+  // Compact (phones / native): no chrome title — long BG strings truncate against
+  // language + calendar + bell. Screen body already carries the section heading.
+  const chromeTitle = isDashboard || isCompactChrome ? undefined : title;
+  const chromeSubtitle = isDashboard || isCompactChrome ? undefined : subtitle;
   const chrome = usePartnerHeaderChrome({
     loadCalendarBadge: showCalendar && loadCalendarBadge && calendarBadgeProp == null,
     refreshCalendarBadge: isDashboard,

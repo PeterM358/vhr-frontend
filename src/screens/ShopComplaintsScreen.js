@@ -6,13 +6,15 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import ScreenBackground from '../components/ScreenBackground';
 import AppCard from '../components/ui/AppCard';
-import AppNavigationBar from '../components/common/AppNavigationBar';
+import EmptyStateCard from '../components/ui/EmptyStateCard';
+import PartnerAppHeader from '../components/partner/PartnerAppHeader';
 import ErpAccessGate from '../components/erp/ErpAccessGate';
 import useShopErpContext from '../hooks/useShopErpContext';
 import { usePartnerDashboardBack } from '../navigation/appNavBarBack';
 import { listShopComplaints, updateShopComplaint } from '../api/erp';
 import { complaintStatusLabelKey } from '../utils/shopErpAccess';
 import { useTranslation } from '../i18n';
+import { COLORS } from '../constants/colors';
 
 export default function ShopComplaintsScreen() {
   const navigation = useNavigation();
@@ -58,16 +60,28 @@ export default function ShopComplaintsScreen() {
       title={t('erp.complaints.title')}
     >
       <ScreenBackground>
-        <AppNavigationBar title={t('erp.complaints.title')} onBack={onBack} />
+        <PartnerAppHeader
+          title={t('erp.complaints.title')}
+          mode="nested"
+          onBack={onBack}
+        />
         <ScrollView contentContainerStyle={styles.content}>
-          {loading ? <ActivityIndicator /> : null}
+          {loading ? <ActivityIndicator color={COLORS.PRIMARY} /> : null}
           {loadError ? <Text style={styles.error}>{loadError}</Text> : null}
-          {!loading && !rows.length ? <Text>{t('erp.common.empty')}</Text> : null}
+          {!loading && !rows.length && !loadError ? (
+            <EmptyStateCard
+              icon="message-alert-outline"
+              title={t('erp.complaints.emptyTitle')}
+              subtitle={t('erp.complaints.emptySubtitle')}
+            />
+          ) : null}
           {rows.map((row) => (
             <AppCard key={row.id}>
-              <Text variant="titleMedium">{row.subject}</Text>
-              <Text>{row.description}</Text>
-              <Text>
+              <Text variant="titleMedium" style={styles.cardTitle}>
+                {row.subject || t('erp.complaints.untitled')}
+              </Text>
+              {row.description ? <Text style={styles.cardBody}>{row.description}</Text> : null}
+              <Text style={styles.cardMeta}>
                 {t('erp.documentImports.status')}: {t(complaintStatusLabelKey(row.status))}
               </Text>
               {row.status !== 'resolved' ? (
@@ -76,6 +90,7 @@ export default function ShopComplaintsScreen() {
                     label={t('erp.complaints.resolutionNotes')}
                     value={notes[row.id] || ''}
                     onChangeText={(value) => setNotes((prev) => ({ ...prev, [row.id]: value }))}
+                    style={styles.notesInput}
                   />
                   <Button mode="outlined" onPress={() => resolve(row.id)}>
                     {t('erp.complaints.markResolved')}
@@ -91,6 +106,10 @@ export default function ShopComplaintsScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 16, gap: 12 },
-  error: { color: '#b00020' },
+  content: { padding: 16, gap: 12, paddingBottom: 40 },
+  error: { color: '#b00020', fontSize: 14, fontWeight: '600' },
+  cardTitle: { color: COLORS.TEXT_DARK, fontWeight: '700' },
+  cardBody: { color: COLORS.TEXT_DARK, marginTop: 4, lineHeight: 20 },
+  cardMeta: { color: COLORS.TEXT_MUTED, marginTop: 8, marginBottom: 8 },
+  notesInput: { marginBottom: 8, backgroundColor: '#fff' },
 });

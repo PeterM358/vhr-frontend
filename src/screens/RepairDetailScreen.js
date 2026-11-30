@@ -639,8 +639,13 @@ export default function RepairDetailScreen({ route, navigation }) {
       const body = {
         description: editDescription,
         shop_description: shopDescription,
-        repair_parts_data: repairPartsData,
       };
+      // On finalize, never send an empty parts array — that deletes JobMaterialLine
+      // rows when the FE list failed to remap (parts_price sum can remain orphaned).
+      // Omit the field so the backend leaves existing lines untouched.
+      if (!(finalize && (!repairPartsData || repairPartsData.length === 0))) {
+        body.repair_parts_data = repairPartsData;
+      }
       const noteText = String(odometerNote || odometerDiscrepancyNote || '').trim();
       if (noteText) {
         const noteLine = `Odometer note: ${noteText}`;
@@ -722,7 +727,31 @@ export default function RepairDetailScreen({ route, navigation }) {
         setPendingOdometerPhoto(null);
       }
 
-      await updateRepair(token, repairId, body);
+      // Add ≠ stock deduct. Issue warehouse BEFORE status=done (issue is blocked on done).
+      if (finalize) {
+        const { status: _doneStatus, ...preFinalizeBody } = body;
+        await updateRepair(token, repairId, preFinalizeBody);
+        const stockResult = await autoIssueUnissuedStockParts(token);
+        if (stockResult.failed > 0) {
+          await refreshRepair();
+          await refreshParts();
+          showMessage(
+            t('repairs.detail.stockIssueFailedTitle', null, 'Stock issue failed'),
+            t(
+              'repairs.detail.finalizeBlockedStockIssue',
+              {
+                detail: stockResult.errors[0] || '',
+              },
+              `Parts are on the repair but warehouse stock could not be deducted (${stockResult.errors[0] || 'error'}). Fix Issue from stock, then finalize again.`
+            )
+          );
+          return false;
+        }
+        await updateRepair(token, repairId, body);
+      } else {
+        await updateRepair(token, repairId, body);
+        await autoIssueUnissuedStockParts(token);
+      }
       await refreshRepair();
       await refreshParts();
       if (showSuccessAlert) {
@@ -2881,6 +2910,33 @@ export default function RepairDetailScreen({ route, navigation }) {
     await Linking.openURL(phoneUrl);
   };
 
+  /** Deduct warehouse for stock-backed lines that are not issued yet. */
+  const autoIssueUnissuedStockParts = async (token) => {
+    if (!shopUsesInventory || !canIssueStock) {
+      return { issued: 0, failed: 0, errors: [] };
+    }
+    const partsNow = await getRepairParts(token, repairId).catch(() => []);
+    let issued = 0;
+    const errors = [];
+    for (const part of partsNow || []) {
+      if (part?.stock_issued) continue;
+      const source = String(part?.source_type || '');
+      if (!['inventory', 'catalog', 'catalog_pick'].includes(source)) continue;
+      if (!(part?.shop_part_id || part?.shop_part_detail || part?.shop_part)) continue;
+      try {
+        await issueRepairPartFromStock(token, repairId, part.id);
+        issued += 1;
+      } catch (err) {
+        errors.push(
+          err.responseText ||
+            err.message ||
+            t('repairs.detail.stockIssueFailedBody', null, 'Could not issue from stock.')
+        );
+      }
+    }
+    return { issued, failed: errors.length, errors };
+  };
+
   const handleIssuePartFromStock = async (partId) => {
     try {
       setIssuingPartId(partId);
@@ -2967,7 +3023,11 @@ export default function RepairDetailScreen({ route, navigation }) {
       </View>
       <Text style={{ fontSize: 12, color: '#666', marginTop: 2 }}>
         {repairPartSourceLabel(item.source_type)}
-        {item.stock_issued ? ' · Issued from stock' : stockBacked ? ' · Not issued' : ''}
+        {item.stock_issued
+          ? ` · ${t('repairs.detail.stockIssuedLabel', null, 'Issued from stock')}`
+          : stockBacked
+            ? ` · ${t('repairs.detail.stockNotIssuedLabel', null, 'Not issued — warehouse qty unchanged')}`
+            : ''}
       </Text>
       {canIssueThisPart ? (
         <Button
@@ -2978,7 +3038,7 @@ export default function RepairDetailScreen({ route, navigation }) {
           onPress={() => handleIssuePartFromStock(item.id)}
           style={{ alignSelf: 'flex-start', marginTop: 4 }}
         >
-          Issue from stock
+          {t('repairs.detail.issueFromStock', null, 'Issue from stock')}
         </Button>
       ) : null}
       {canReverseStockIssue ? (

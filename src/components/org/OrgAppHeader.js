@@ -44,8 +44,9 @@ export default function OrgAppHeader({
   const { setAuthToken, setIsAuthenticated, setUserEmailOrPhone } = useContext(AuthContext);
   const isDashboard = mode === 'dashboard';
   const isCompactChrome = useIsCompactChrome();
-  const chromeTitle = isDashboard && isCompactChrome ? undefined : title;
-  const chromeSubtitle = isDashboard && isCompactChrome ? undefined : subtitle;
+  // Same rule as PartnerAppHeader: hide truncated titles on compact / native.
+  const chromeTitle = isCompactChrome ? undefined : title;
+  const chromeSubtitle = isCompactChrome ? undefined : subtitle;
   const chrome = useOrgHeaderChrome({
     loadCalendarBadge: showCalendar && loadCalendarBadge,
   });

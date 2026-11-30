@@ -29,6 +29,8 @@ const STATE_COLORS = {
   recommended_incomplete: '#F97316',
   optional_untouched: '#94A3B8',
   current: '#FFFFFF',
+  // Revisited a step already continued past — stay green, not plain white.
+  current_completed: '#22C55E',
 };
 
 const STATE_FILLS = {
@@ -38,17 +40,30 @@ const STATE_FILLS = {
   recommended_incomplete: 'rgba(249,115,22,0.28)',
   optional_untouched: 'rgba(148,163,184,0.28)',
   current: '#FFFFFF',
+  current_completed: 'rgba(34,197,94,0.55)',
 };
 
 const KNOWN_STATES = new Set(Object.keys(STATE_COLORS));
 
 function resolveStepVisualState(step, index, currentIndex, completedStepIds, stepStatesById) {
-  if (index === currentIndex) return 'current';
   const fromBackend = stepStatesById[step.id];
-  if (fromBackend && KNOWN_STATES.has(fromBackend)) return fromBackend;
-  if (completedStepIds.includes(step.id)) return 'completed';
-  // Already walked past this step in the session — don't keep it red.
-  if (index < currentIndex) return 'completed';
+  const backendState =
+    fromBackend && KNOWN_STATES.has(fromBackend) && fromBackend !== 'current'
+      ? fromBackend
+      : null;
+  const completedByIds = completedStepIds.includes(step.id);
+  const completedByPosition = index < currentIndex;
+  const isCompleted =
+    completedByIds ||
+    completedByPosition ||
+    backendState === 'completed';
+  const isCurrent = index === currentIndex;
+
+  // After Continue, coming back must still read green — not reset to white/red.
+  if (isCurrent && isCompleted) return 'current_completed';
+  if (isCurrent) return 'current';
+  if (backendState && backendState !== 'required_incomplete') return backendState;
+  if (isCompleted) return 'completed';
   if (step.optional) return 'optional_untouched';
   return 'required_incomplete';
 }
