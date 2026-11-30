@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { View, FlatList, StyleSheet, Pressable, Platform } from 'react-native';
+import { View, FlatList, StyleSheet, Pressable, Modal } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect } from '@react-navigation/native';
-import { Text, ActivityIndicator, Searchbar, Chip } from 'react-native-paper';
+import { Text, ActivityIndicator, Searchbar, Chip, TextInput, Button } from 'react-native-paper';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 
 import FloatingCard from '../ui/FloatingCard';
@@ -10,6 +10,7 @@ import EmptyStateCard from '../ui/EmptyStateCard';
 import ProTabBar from '../ui/ProTabBar';
 import { PRIMARY, TEXT_DARK, TEXT_MUTED } from '../../constants/colors';
 import { listStockInventory, listStockMovements } from '../../api/warehouse';
+import { updateShopPart } from '../../api/parts';
 import { showMessage } from '../../utils/crossPlatformAlert';
 import { useTranslation } from '../../i18n';
 
@@ -58,6 +59,7 @@ function StockRow({ row, onSelect }) {
               {row.stock_quantity}
               {row.stock_unit ? ` ${row.stock_unit}` : ''}
             </Text>
+            <MaterialCommunityIcons name="pencil-outline" size={16} color={TEXT_MUTED} />
           </View>
         </View>
       </FloatingCard>
@@ -128,6 +130,8 @@ export default function ShopWarehouseStockPanel() {
       repair_usage: t('partnerDashboard.warehouse.movementRepairUsage', null, 'Used on repair'),
       adjustment: t('partnerDashboard.warehouse.movementAdjustment', null, 'Adjustment'),
       supplier_return: t('partnerDashboard.warehouse.movementSupplierReturn', null, 'Return to supplier'),
+      issue: t('partnerDashboard.warehouse.movementIssue', null, 'Issue'),
+      reversal: t('partnerDashboard.warehouse.movementReversal', null, 'Reversal'),
     }),
     [t]
   );
@@ -140,6 +144,9 @@ export default function ShopWarehouseStockPanel() {
   const [inStockOnly, setInStockOnly] = useState(false);
   const [showCatalogZeros, setShowCatalogZeros] = useState(false);
   const [selectedPartId, setSelectedPartId] = useState(null);
+  const [editRow, setEditRow] = useState(null);
+  const [editSku, setEditSku] = useState('');
+  const [savingSku, setSavingSku] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -183,9 +190,47 @@ export default function ShopWarehouseStockPanel() {
     [inventory, selectedPartId]
   );
 
-  const handleSelectPart = (row) => {
+  const openEdit = (row) => {
+    setEditRow(row);
+    setEditSku(row.shop_sku || '');
+  };
+
+  const closeEdit = () => {
+    if (savingSku) return;
+    setEditRow(null);
+    setEditSku('');
+  };
+
+  const saveSku = async () => {
+    if (!editRow?.shop_part_id) return;
+    setSavingSku(true);
+    try {
+      const token = await AsyncStorage.getItem('@access_token');
+      await updateShopPart(token, editRow.shop_part_id, {
+        shop_sku: String(editSku || '').trim(),
+      });
+      showMessage(
+        t('partnerDashboard.warehouse.skuSavedTitle', null, 'SKU updated'),
+        t('partnerDashboard.warehouse.skuSavedBody', null, 'Shop SKU saved for this material.'),
+        { variant: 'success' }
+      );
+      setEditRow(null);
+      setEditSku('');
+      await load();
+    } catch (err) {
+      showMessage(
+        t('partnerDashboard.warehouse.skuSaveFailedTitle', null, 'Could not save SKU'),
+        err.message || t('partnerDashboard.warehouse.skuSaveFailedBody', null, 'Try again.')
+      );
+    } finally {
+      setSavingSku(false);
+    }
+  };
+
+  const openMovementsFor = (row) => {
     setSelectedPartId(row.shop_part_id);
     setView('movements');
+    closeEdit();
   };
 
   if (loading && !inventory.length && !movements.length) {
@@ -204,7 +249,11 @@ export default function ShopWarehouseStockPanel() {
         <>
           <View style={styles.filters}>
             <Searchbar
-              placeholder="Search part, number, SKU…"
+              placeholder={t(
+                'partnerDashboard.warehouse.searchPlaceholder',
+                null,
+                'Search part, number, SKU…'
+              )}
               value={search}
               onChangeText={setSearch}
               onSubmitEditing={load}
@@ -230,7 +279,7 @@ export default function ShopWarehouseStockPanel() {
                 onPress={() => setInStockOnly((v) => !v)}
                 style={styles.sortChip}
               >
-                In stock only
+                {t('partnerDashboard.warehouse.inStockOnly', null, 'In stock only')}
               </Chip>
               <Chip
                 compact
@@ -238,7 +287,7 @@ export default function ShopWarehouseStockPanel() {
                 onPress={() => setShowCatalogZeros((v) => !v)}
                 style={styles.sortChip}
               >
-                Show 0-qty catalog
+                {t('partnerDashboard.warehouse.showZeroCatalog', null, 'Show 0-qty catalog')}
               </Chip>
             </View>
           </View>
@@ -255,7 +304,7 @@ export default function ShopWarehouseStockPanel() {
                 subtitle={t('partnerDashboard.warehouse.inventoryEmptySubtitle')}
               />
             }
-            renderItem={({ item }) => <StockRow row={item} onSelect={handleSelectPart} />}
+            renderItem={({ item }) => <StockRow row={item} onSelect={openEdit} />}
           />
         </>
       ) : (
@@ -279,14 +328,32 @@ export default function ShopWarehouseStockPanel() {
                     {selectedPart.part_name}
                   </Text>
                   <Text style={styles.filterText}>
-                    Purchase docs and repair usage for this part — tap to show all movements
+                    {t(
+                      'partnerDashboard.warehouse.movementsFilterHint',
+                      null,
+                      'Purchase docs and repair usage for this part — tap to show all movements'
+                    )}
                   </Text>
+                  <Button
+                    mode="text"
+                    compact
+                    onPress={() => openEdit(selectedPart)}
+                    style={styles.editFromMovements}
+                  >
+                    {t('partnerDashboard.warehouse.editSku', null, 'Edit SKU')}
+                  </Button>
                 </Pressable>
               ) : (
                 <>
-                  <Text style={styles.sectionTitle}>Stock movements</Text>
+                  <Text style={styles.sectionTitle}>
+                    {t('partnerDashboard.warehouse.movementsSectionTitle', null, 'Stock movements')}
+                  </Text>
                   <Text style={styles.sectionHint}>
-                    Goods in from supplier invoices, returns, and repair usage
+                    {t(
+                      'partnerDashboard.warehouse.movementsSectionHint',
+                      null,
+                      'Goods in from supplier invoices, returns, and repair usage'
+                    )}
                   </Text>
                 </>
               )}
@@ -298,14 +365,73 @@ export default function ShopWarehouseStockPanel() {
               title={t('partnerDashboard.warehouse.noMovementsTitle')}
               subtitle={
                 selectedPart
-                  ? 'No ledger entries for this part — if you deleted documents from the database, movements may have been removed too.'
-                  : 'Movements appear when you complete receiving (goods in) or use parts on repairs.'
+                  ? t(
+                      'partnerDashboard.warehouse.noMovementsForPart',
+                      null,
+                      'No ledger entries for this part — if you deleted documents from the database, movements may have been removed too.'
+                    )
+                  : t(
+                      'partnerDashboard.warehouse.noMovementsHint',
+                      null,
+                      'Movements appear when you complete receiving (goods in) or use parts on repairs.'
+                    )
               }
             />
           }
           renderItem={({ item }) => <MovementRow mv={item} movementLabels={movementLabels} />}
         />
       )}
+
+      <Modal
+        visible={Boolean(editRow)}
+        transparent
+        animationType="fade"
+        onRequestClose={closeEdit}
+      >
+        <View style={styles.modalBackdrop}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={closeEdit} />
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>
+              {t('partnerDashboard.warehouse.editMaterialTitle', null, 'Edit material')}
+            </Text>
+            <Text style={styles.modalPartName} numberOfLines={2}>
+              {editRow?.part_name || '—'}
+            </Text>
+            <Text style={styles.modalMeta}>
+              {editRow?.part_number || '—'}
+              {editRow?.brand ? ` · ${editRow.brand}` : ''}
+              {editRow?.stock_unit ? ` · ${editRow.stock_unit}` : ''}
+            </Text>
+            <TextInput
+              label={t('partnerDashboard.warehouse.shopSkuLabel', null, 'Shop SKU')}
+              value={editSku}
+              onChangeText={setEditSku}
+              mode="outlined"
+              style={styles.skuInput}
+              autoCapitalize="characters"
+              disabled={savingSku}
+            />
+            <Text style={styles.modalHint}>
+              {t(
+                'partnerDashboard.warehouse.shopSkuHint',
+                null,
+                'Your internal code / barcode for this listing. Catalog material # stays the same.'
+              )}
+            </Text>
+            <View style={styles.modalActions}>
+              <Button mode="text" onPress={closeEdit} disabled={savingSku}>
+                {t('common.cancel', null, 'Cancel')}
+              </Button>
+              <Button mode="outlined" onPress={() => openMovementsFor(editRow)} disabled={savingSku}>
+                {t('partnerDashboard.warehouse.viewMovements', null, 'Movements')}
+              </Button>
+              <Button mode="contained" onPress={saveSku} loading={savingSku} disabled={savingSku}>
+                {t('common.save', null, 'Save')}
+              </Button>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -358,4 +484,30 @@ const styles = StyleSheet.create({
   },
   filterTitle: { fontSize: 14, fontWeight: '700', color: '#fff', marginBottom: 4 },
   filterText: { fontSize: 12, color: 'rgba(255,255,255,0.85)', lineHeight: 17 },
+  editFromMovements: { alignSelf: 'flex-start', marginTop: 4 },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(15,23,42,0.55)',
+    justifyContent: 'center',
+    padding: 20,
+  },
+  modalCard: {
+    backgroundColor: '#fff',
+    borderRadius: 14,
+    padding: 16,
+    gap: 8,
+    zIndex: 1,
+  },
+  modalTitle: { fontSize: 17, fontWeight: '700', color: TEXT_DARK },
+  modalPartName: { fontSize: 15, fontWeight: '600', color: TEXT_DARK },
+  modalMeta: { fontSize: 13, color: TEXT_MUTED, marginBottom: 4 },
+  skuInput: { backgroundColor: '#fff' },
+  modalHint: { fontSize: 12, color: TEXT_MUTED, lineHeight: 17 },
+  modalActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'flex-end',
+    gap: 8,
+    marginTop: 8,
+  },
 });

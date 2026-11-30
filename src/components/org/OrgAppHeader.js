@@ -14,6 +14,10 @@ import { useNavigation } from '@react-navigation/native';
 
 import AppNavigationBar from '../common/AppNavigationBar';
 import CompactLanguageSelector from '../common/CompactLanguageSelector';
+import BackHeaderButton, {
+  backControlAccessibilityLabel,
+  useEffectiveIconOnlyBack,
+} from '../navigation/BackHeaderButton';
 import GlassNavIconButton from '../navigation/GlassNavIconButton';
 import { AuthContext } from '../../context/AuthManager';
 import { logout } from '../../api/auth';
@@ -44,12 +48,14 @@ export default function OrgAppHeader({
   const { setAuthToken, setIsAuthenticated, setUserEmailOrPhone } = useContext(AuthContext);
   const isDashboard = mode === 'dashboard';
   const isCompactChrome = useIsCompactChrome();
+  const effectiveIconOnlyBack = useEffectiveIconOnlyBack(iconOnlyBack);
   // Same rule as PartnerAppHeader: hide truncated titles on compact / native.
   const chromeTitle = isCompactChrome ? undefined : title;
   const chromeSubtitle = isCompactChrome ? undefined : subtitle;
   const chrome = useOrgHeaderChrome({
     loadCalendarBadge: showCalendar && loadCalendarBadge,
   });
+  const nestedShowBack = showBack != null ? showBack : Boolean(onBack);
 
   const handleLogout = useCallback(async () => {
     await logout(navigation, setAuthToken, setIsAuthenticated, setUserEmailOrPhone);
@@ -137,7 +143,7 @@ export default function OrgAppHeader({
     <AppNavigationBar
       title={title}
       subtitle={subtitle}
-      showBack={showBack != null ? showBack : Boolean(onBack)}
+      showBack={false}
       onBack={onBack}
       onTitlePress={onTitlePress}
       backLabel={backLabel}
@@ -146,6 +152,29 @@ export default function OrgAppHeader({
       compact={compact}
       showLanguageSelector={false}
       style={style}
+      leftAction={
+        <View style={styles.leftRow}>
+          {nestedShowBack && onBack ? (
+            <BackHeaderButton
+              onPress={onBack}
+              label={backLabel || t('common.back', null, 'Back')}
+              variant="glass"
+              iconOnly={effectiveIconOnlyBack}
+              accessibilityLabel={backControlAccessibilityLabel(
+                backLabel || t('common.back', null, 'Back')
+              )}
+            />
+          ) : null}
+          <View style={styles.iconWrap}>
+            <GlassNavIconButton
+              icon="menu"
+              onPress={chrome.openMenu}
+              accessibilityLabel={t('common.menu', null, 'Open menu')}
+            />
+            {chrome.menuBadge > 0 ? <Badge style={styles.badge}>{chrome.menuBadge}</Badge> : null}
+          </View>
+        </View>
+      }
       rightAction={
         <View style={styles.rightRow}>
           {languageSelector}

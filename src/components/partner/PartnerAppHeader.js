@@ -13,6 +13,10 @@ import { Badge } from 'react-native-paper';
 
 import AppNavigationBar from '../common/AppNavigationBar';
 import CompactLanguageSelector from '../common/CompactLanguageSelector';
+import BackHeaderButton, {
+  backControlAccessibilityLabel,
+  useEffectiveIconOnlyBack,
+} from '../navigation/BackHeaderButton';
 import GlassNavIconButton from '../navigation/GlassNavIconButton';
 import { useIsCompactChrome } from '../../hooks/useCompactChrome';
 import usePartnerHeaderChrome from '../../hooks/usePartnerHeaderChrome';
@@ -30,7 +34,8 @@ export default function PartnerAppHeader({
   showCalendar = true,
   showNotifications = true,
   showLogout = mode === 'dashboard',
-  showMenu = mode === 'dashboard',
+  // Sandwich on nested screens too (repair wizard step 3 → Home via drawer).
+  showMenu = true,
   calendarBadgeCount: calendarBadgeProp,
   unreadCount: unreadProp,
   onCalendarPress,
@@ -46,6 +51,7 @@ export default function PartnerAppHeader({
 }) {
   const isDashboard = mode === 'dashboard';
   const isCompactChrome = useIsCompactChrome();
+  const effectiveIconOnlyBack = useEffectiveIconOnlyBack(iconOnlyBack);
   // Compact (phones / native): no chrome title — long BG strings truncate against
   // language + calendar + bell. Screen body already carries the section heading.
   const chromeTitle = isDashboard || isCompactChrome ? undefined : title;
@@ -61,6 +67,7 @@ export default function PartnerAppHeader({
   const handleCalendar = onCalendarPress || chrome.openCalendar;
   const handleNotifications = onNotificationsPress || chrome.openNotifications;
   const handleMenu = onMenuPress || chrome.openMenu;
+  const nestedShowBack = showBack != null ? showBack : Boolean(onBack);
 
   const languageSelector = (
     <CompactLanguageSelector
@@ -150,13 +157,33 @@ export default function PartnerAppHeader({
     <AppNavigationBar
       title={title}
       subtitle={subtitle}
-      showBack={showBack != null ? showBack : Boolean(onBack)}
+      showBack={false}
       backLabel={backLabel}
       onBack={onBack}
       iconOnlyBack={iconOnlyBack}
       scrolled={scrolled}
       compact={compact}
       showLanguageSelector={false}
+      leftAction={
+        <View style={styles.leftRow}>
+          {nestedShowBack && onBack ? (
+            <BackHeaderButton
+              onPress={onBack}
+              label={backLabel}
+              variant="glass"
+              iconOnly={effectiveIconOnlyBack}
+              accessibilityLabel={backControlAccessibilityLabel(backLabel)}
+            />
+          ) : null}
+          {showMenu ? (
+            <GlassNavIconButton
+              icon="menu"
+              onPress={handleMenu}
+              accessibilityLabel="Open menu"
+            />
+          ) : null}
+        </View>
+      }
       rightAction={
         <View style={styles.rightRow}>
           {languageSelector}
