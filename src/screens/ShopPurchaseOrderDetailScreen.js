@@ -6,7 +6,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import ScreenBackground from '../components/ScreenBackground';
 import AppCard from '../components/ui/AppCard';
-import AppNavigationBar from '../components/common/AppNavigationBar';
+import PartnerAppHeader from '../components/partner/PartnerAppHeader';
 import ErpAccessGate from '../components/erp/ErpAccessGate';
 import useShopErpContext from '../hooks/useShopErpContext';
 import { usePartnerDashboardBack } from '../navigation/appNavBarBack';
@@ -111,8 +111,9 @@ export default function ShopPurchaseOrderDetailScreen({ navigation, route }) {
       title={isNew ? t('erp.procurement.createPo') : t('erp.procurement.poDetail')}
     >
       <ScreenBackground>
-        <AppNavigationBar
+        <PartnerAppHeader
           title={isNew ? t('erp.procurement.createPo') : po?.po_number || t('erp.procurement.poDetail')}
+          mode="nested"
           onBack={onBack}
         />
         <ScrollView contentContainerStyle={styles.content}>

@@ -14,7 +14,7 @@ import {
   Pressable,
 } from 'react-native';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
-import { useNavigation, useFocusEffect } from '@react-navigation/native';
+import { useNavigation, useFocusEffect, useRoute } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { logout } from '../api/auth';
 import { getRepairs, getShopCalendar } from '../api/repairs';
@@ -98,9 +98,28 @@ function openPartnerPublicPreview(navigation, params = {}) {
 
 export default function ShopHomeScreen() {
   const navigation = useNavigation();
+  const route = useRoute();
   const { t } = useTranslation();
   const { setAuthToken, setIsAuthenticated, setUserEmailOrPhone } = useContext(AuthContext);
   const { notifications, unreadCount } = useContext(WebSocketContext);
+
+  // Sandwich from root-stack screens (Complaints/Payments/Warehouse) lands here
+  // with openDrawer — open the ShopDrawer now that it exists in the tree.
+  useFocusEffect(
+    useCallback(() => {
+      if (!route.params?.openDrawer) return undefined;
+      const timer = setTimeout(() => {
+        const drawerNav = navigation.getParent?.();
+        if (typeof drawerNav?.openDrawer === 'function') {
+          drawerNav.openDrawer();
+        } else if (typeof navigation.openDrawer === 'function') {
+          navigation.openDrawer();
+        }
+        navigation.setParams?.({ openDrawer: undefined });
+      }, 50);
+      return () => clearTimeout(timer);
+    }, [navigation, route.params?.openDrawer])
+  );
 
   const [loading, setLoading] = useState(true);
   const [shopProfile, setShopProfile] = useState(null);

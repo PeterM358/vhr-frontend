@@ -6,14 +6,12 @@ import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useRef,
 import { View, FlatList, StyleSheet, Pressable, Platform, ScrollView } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect } from '@react-navigation/native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Text, ActivityIndicator, Button, Appbar, Chip, Switch } from 'react-native-paper';
+import { Text, ActivityIndicator, Button, Chip, Switch } from 'react-native-paper';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 
 import ScreenBackground from '../components/ScreenBackground';
-import AppNavigationBar from '../components/common/AppNavigationBar';
+import PartnerAppHeader from '../components/partner/PartnerAppHeader';
 import { usePartnerDashboardBack } from '../navigation/appNavBarBack';
-import { navigateToShopDashboard } from '../navigation/drawerNavigation';
 import { useTranslation } from '../i18n';
 import FloatingCard from '../components/ui/FloatingCard';
 import EmptyStateCard from '../components/ui/EmptyStateCard';
@@ -54,8 +52,6 @@ import {
   updateReceivingSession,
   uploadReceivingInvoice,
 } from '../api/warehouse';
-
-const SHOP_TOP_BAR = 'rgba(11,18,32,0.92)';
 
 function WarehouseStockToggle({ enabled, toggling, onToggle }) {
   const { t } = useTranslation();
@@ -184,10 +180,8 @@ const ShopWarehouseReceiveScreen = forwardRef(function ShopWarehouseReceiveScree
   stayOpenAfterCommit = false,
 }, ref) {
   const { t } = useTranslation();
-  const inDrawer = typeof navigation.openDrawer === 'function';
-  const insets = useSafeAreaInsets();
   const handleBack = usePartnerDashboardBack(navigation);
-  const showAppNav = !embedded && !inDrawer;
+  const showAppNav = !embedded;
 
   const [loading, setLoading] = useState(true);
   const [warehouseEnabled, setWarehouseEnabled] = useState(false);
@@ -1010,10 +1004,11 @@ const ShopWarehouseReceiveScreen = forwardRef(function ShopWarehouseReceiveScree
     return (
       <Wrapper style={embedded ? styles.embeddedRoot : undefined}>
         {showAppNav ? (
-          <AppNavigationBar
+          <PartnerAppHeader
             title={t('drawer.partner.warehouse')}
             backLabel={t('navigation.backToDashboard')}
             onBack={handleBack}
+            mode="nested"
           />
         ) : null}
         <ScrollView
@@ -1384,22 +1379,12 @@ const ShopWarehouseReceiveScreen = forwardRef(function ShopWarehouseReceiveScree
   return (
     <Wrapper style={embedded ? styles.embeddedRoot : undefined}>
       {showAppNav ? (
-        <AppNavigationBar
+        <PartnerAppHeader
           title={t('drawer.partner.warehouse')}
           backLabel={t('navigation.backToDashboard')}
           onBack={handleBack}
+          mode="nested"
         />
-      ) : null}
-      {!embedded && inDrawer ? (
-        <Appbar.Header style={{ backgroundColor: SHOP_TOP_BAR, paddingTop: insets.top }}>
-          <Appbar.Action
-            icon="chevron-left"
-            color="#fff"
-            onPress={() => navigateToShopDashboard(navigation)}
-          />
-          <Appbar.Action icon="menu" onPress={() => navigation.openDrawer()} color="#fff" />
-          <Appbar.Content title={t('drawer.partner.warehouse')} titleStyle={{ color: '#fff' }} />
-        </Appbar.Header>
       ) : null}
 
       <FlatList

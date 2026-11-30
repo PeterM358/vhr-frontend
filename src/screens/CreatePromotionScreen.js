@@ -19,7 +19,7 @@ import {
 } from 'react-native-paper';
 
 import { API_BASE_URL } from '../api/config';
-import AppNavigationBar from '../components/common/AppNavigationBar';
+import PartnerAppHeader from '../components/partner/PartnerAppHeader';
 import ScreenBackground from '../components/ScreenBackground';
 import FloatingCard from '../components/ui/FloatingCard';
 import { COLORS } from '../constants/colors';
@@ -338,10 +338,11 @@ export default function CreatePromotionScreen({ navigation }) {
   return (
     <ScreenBackground safeArea={false}>
       <View style={styles.root}>
-        <AppNavigationBar
+        <PartnerAppHeader
           title={t('promotions.create.screenTitle')}
           backLabel={t('common.back')}
           onBack={handleBack}
+          mode="nested"
         />
         <WizardEngine
           steps={wizardSteps}

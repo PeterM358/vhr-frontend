@@ -12,7 +12,7 @@ import {
 } from 'react-native-paper';
 
 import ScreenBackground from '../components/ScreenBackground';
-import AppNavigationBar from '../components/common/AppNavigationBar';
+import PartnerAppHeader from '../components/partner/PartnerAppHeader';
 import FloatingCard from '../components/ui/FloatingCard';
 import AppCard from '../components/ui/AppCard';
 import { COLORS } from '../constants/colors';
@@ -524,10 +524,11 @@ export default function ShopServiceMenuScreen() {
 
   return (
     <ScreenBackground safeArea={false}>
-      <AppNavigationBar
+      <PartnerAppHeader
         title={t('drawer.partner.priceList')}
         backLabel={t('navigation.backToDashboard')}
         onBack={handleBack}
+        mode="nested"
         scrolled={scrolled}
       />
       <ScrollView

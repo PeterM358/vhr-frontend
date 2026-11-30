@@ -22,7 +22,7 @@ import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityI
 
 import { API_BASE_URL } from '../../api/config';
 import ScreenBackground from '../ScreenBackground';
-import AppNavigationBar from '../common/AppNavigationBar';
+import PartnerAppHeader from '../partner/PartnerAppHeader';
 import { usePartnerDashboardBack } from '../../navigation/appNavBarBack';
 import { useTranslation } from '../../i18n';
 import FloatingCard from '../ui/FloatingCard';
@@ -294,10 +294,11 @@ export default function AuthorizedClients({ navigation }) {
 
   return (
     <ScreenBackground safeArea={false}>
-      <AppNavigationBar
+      <PartnerAppHeader
         title={t('drawer.partner.clients')}
         backLabel={t('navigation.backToDashboard')}
         onBack={handleBack}
+        mode="nested"
       />
       <View style={styles.container}>
         <AppCard variant="dark" accent={false} style={styles.heroCard}>

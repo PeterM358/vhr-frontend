@@ -6,7 +6,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import ScreenBackground from '../components/ScreenBackground';
 import AppCard from '../components/ui/AppCard';
-import AppNavigationBar from '../components/common/AppNavigationBar';
+import PartnerAppHeader from '../components/partner/PartnerAppHeader';
 import ErpAccessGate from '../components/erp/ErpAccessGate';
 import useShopErpContext from '../hooks/useShopErpContext';
 import { usePartnerDashboardBack } from '../navigation/appNavBarBack';
@@ -156,7 +156,7 @@ export default function ShopGoodsReceiptScreen({ navigation, route }) {
       title={t('erp.procurement.goodsReceipt')}
     >
       <ScreenBackground>
-        <AppNavigationBar title={t('erp.procurement.goodsReceipt')} onBack={onBack} />
+        <PartnerAppHeader title={t('erp.procurement.goodsReceipt')} mode="nested" onBack={onBack} />
         <ScrollView contentContainerStyle={styles.content}>
           <Text>{t('erp.procurement.step')}: {t(`erp.procurement.steps.${currentStep}`)}</Text>
           {loading || submitting ? <ActivityIndicator /> : null}

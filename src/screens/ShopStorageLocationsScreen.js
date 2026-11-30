@@ -6,7 +6,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import ScreenBackground from '../components/ScreenBackground';
 import AppCard from '../components/ui/AppCard';
-import AppNavigationBar from '../components/common/AppNavigationBar';
+import PartnerAppHeader from '../components/partner/PartnerAppHeader';
 import ErpAccessGate from '../components/erp/ErpAccessGate';
 import useShopErpContext from '../hooks/useShopErpContext';
 import { usePartnerDashboardBack } from '../navigation/appNavBarBack';
@@ -185,7 +185,7 @@ export default function ShopStorageLocationsScreen({ embedded = false } = {}) {
       title={t('erp.procurement.storageLocations')}
     >
       <ScreenBackground>
-        <AppNavigationBar title={t('erp.procurement.storageLocations')} onBack={onBack} />
+        <PartnerAppHeader title={t('erp.procurement.storageLocations')} mode="nested" onBack={onBack} />
         {body}
       </ScreenBackground>
     </ErpAccessGate>

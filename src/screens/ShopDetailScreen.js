@@ -24,6 +24,7 @@ import { loadShopDetailWithOptionalSeo, syncShopDetailWebUrl } from '../api/seo'
 import { Text, Button, ActivityIndicator, useTheme, Chip, Divider } from 'react-native-paper';
 import ScreenBackground from '../components/ScreenBackground';
 import AppNavigationBar from '../components/common/AppNavigationBar';
+import PartnerAppHeader from '../components/partner/PartnerAppHeader';
 import { useScrollShadow } from '../hooks/useScrollShadow';
 import AppCard from '../components/ui/AppCard';
 import FloatingCard from '../components/ui/FloatingCard';
@@ -768,16 +769,29 @@ export default function ShopDetailScreen({ route, navigation }) {
     );
   }
 
+  const usePartnerChrome = Boolean(isOwner || isShopAccount || publicPreview);
+
   return (
     <ScreenBackground safeArea={false}>
-      <AppNavigationBar
-        title={navTitle}
-        backLabel={backLabel}
-        onBack={handleBack}
-        iconOnlyBack={canGoBack || Boolean(returnTo)}
-        variant="transparent"
-        scrolled={scrolled}
-      />
+      {usePartnerChrome ? (
+        <PartnerAppHeader
+          title={navTitle}
+          backLabel={backLabel}
+          onBack={handleBack}
+          mode="nested"
+          iconOnlyBack={canGoBack || Boolean(returnTo)}
+          scrolled={scrolled}
+        />
+      ) : (
+        <AppNavigationBar
+          title={navTitle}
+          backLabel={backLabel}
+          onBack={handleBack}
+          iconOnlyBack={canGoBack || Boolean(returnTo)}
+          variant="transparent"
+          scrolled={scrolled}
+        />
+      )}
       <ScrollView
         ref={scrollRef}
         onScroll={onScroll}

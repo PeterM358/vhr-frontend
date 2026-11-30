@@ -18,7 +18,7 @@ import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityI
 import { deletePromotion, getPromotions } from '../../api/promotions';
 import { getOperationIcon } from '../../icons/operationIconRegistry';
 import ScreenBackground from '../ScreenBackground';
-import AppNavigationBar from '../common/AppNavigationBar';
+import PartnerAppHeader from '../partner/PartnerAppHeader';
 import { usePartnerDashboardBack } from '../../navigation/appNavBarBack';
 import { useTranslation } from '../../i18n';
 import FloatingCard from '../ui/FloatingCard';
@@ -173,10 +173,11 @@ export default function ShopPromotions() {
 
   return (
     <ScreenBackground safeArea={false}>
-      <AppNavigationBar
+      <PartnerAppHeader
         title={t('drawer.partner.promotions')}
         backLabel={t('navigation.backToDashboard')}
         onBack={handleBack}
+        mode="nested"
       />
       <View style={styles.container}>
         <Button

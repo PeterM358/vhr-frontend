@@ -4,7 +4,7 @@ import { ActivityIndicator, Button, Text } from 'react-native-paper';
 import { useNavigation } from '@react-navigation/native';
 
 import ScreenBackground from '../ScreenBackground';
-import AppNavigationBar from '../common/AppNavigationBar';
+import PartnerAppHeader from '../partner/PartnerAppHeader';
 import AppCard from '../ui/AppCard';
 import { useTranslation } from '../../i18n';
 import { getPartnerRouteDeniedReason } from '../../utils/shopErpAccess';
@@ -30,7 +30,7 @@ export default function ErpAccessGate({
     }
     return (
       <ScreenBackground>
-        <AppNavigationBar title={title} onBack={onBack} />
+        <PartnerAppHeader title={title} mode="nested" onBack={onBack} />
         {inner}
       </ScreenBackground>
     );

@@ -70,6 +70,52 @@ export function navigateToShopDashboard(navigation) {
   root.navigate('ShopHome', { screen: 'ShopDashboard' });
 }
 
+/**
+ * Open the partner hamburger drawer from any screen.
+ *
+ * Complaints / Payments / Warehouse / etc. live on the root stack (outside
+ * ShopDrawer) on web — there is no drawer ancestor. In that case jump to
+ * ShopDashboard with openDrawer so ShopHomeScreen opens the menu.
+ */
+export function openPartnerDrawerMenu(navigation) {
+  let current = navigation;
+  while (current) {
+    if (typeof current.openDrawer === 'function') {
+      current.openDrawer();
+      return;
+    }
+    if (typeof current.dispatch === 'function' && current.getState?.()?.type === 'drawer') {
+      current.dispatch(DrawerActions.openDrawer());
+      return;
+    }
+    current = current.getParent?.();
+  }
+
+  const root = getRootNavigation(navigation);
+  const dashboardWithDrawer = {
+    name: 'ShopHome',
+    state: {
+      routes: [{ name: 'ShopDashboard', params: { openDrawer: true } }],
+      index: 0,
+    },
+  };
+  if (Platform.OS === 'web') {
+    root.dispatch(
+      CommonActions.reset({
+        index: 0,
+        routes: [dashboardWithDrawer],
+      })
+    );
+    syncWebPath(partnerDashboard());
+    requestAnimationFrame(() => syncWebPath(partnerDashboard()));
+    return;
+  }
+  root.navigate('ShopHome', {
+    screen: 'ShopDashboard',
+    params: { openDrawer: true },
+  });
+}
+
 const WEB_PATH_BY_SCREEN = {
   ClientVehicles: vehicles(),
   CreateVehicle: vehicleAdd(),
