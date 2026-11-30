@@ -6,6 +6,7 @@
 import { Platform } from 'react-native';
 import { CommonActions, DrawerActions } from '@react-navigation/native';
 import { syncWebPath } from './authNavigation';
+import { togglePartnerMenuOverlay } from './partnerMenuOverlayBridge';
 import {
   notifications,
   partnerDashboard,
@@ -71,49 +72,28 @@ export function navigateToShopDashboard(navigation) {
 }
 
 /**
- * Open the partner hamburger drawer from any screen.
+ * Toggle the partner hamburger menu in place.
+ * Never navigates away — selecting a drawer item is what redirects.
  *
- * Complaints / Payments / Warehouse / etc. live on the root stack (outside
- * ShopDrawer) on web — there is no drawer ancestor. In that case jump to
- * ShopDashboard with openDrawer so ShopHomeScreen opens the menu.
+ * Inside ShopDrawer: toggle the native drawer.
+ * Outside (Complaints / Payments / Warehouse / public preview / …): toggle
+ * the global PartnerMenuOverlayHost overlay.
  */
 export function openPartnerDrawerMenu(navigation) {
   let current = navigation;
   while (current) {
-    if (typeof current.openDrawer === 'function') {
-      current.openDrawer();
+    if (typeof current.toggleDrawer === 'function') {
+      current.toggleDrawer();
       return;
     }
     if (typeof current.dispatch === 'function' && current.getState?.()?.type === 'drawer') {
-      current.dispatch(DrawerActions.openDrawer());
+      current.dispatch(DrawerActions.toggleDrawer());
       return;
     }
     current = current.getParent?.();
   }
 
-  const root = getRootNavigation(navigation);
-  const dashboardWithDrawer = {
-    name: 'ShopHome',
-    state: {
-      routes: [{ name: 'ShopDashboard', params: { openDrawer: true } }],
-      index: 0,
-    },
-  };
-  if (Platform.OS === 'web') {
-    root.dispatch(
-      CommonActions.reset({
-        index: 0,
-        routes: [dashboardWithDrawer],
-      })
-    );
-    syncWebPath(partnerDashboard());
-    requestAnimationFrame(() => syncWebPath(partnerDashboard()));
-    return;
-  }
-  root.navigate('ShopHome', {
-    screen: 'ShopDashboard',
-    params: { openDrawer: true },
-  });
+  togglePartnerMenuOverlay();
 }
 
 const WEB_PATH_BY_SCREEN = {

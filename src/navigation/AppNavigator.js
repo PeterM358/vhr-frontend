@@ -117,6 +117,7 @@ import { resetToPublicHome } from './authNavigation';
 
 import ShopDrawer from './ShopDrawer';
 import HomeDrawer from './HomeDrawer';
+import PartnerMenuOverlayHost from './PartnerMenuOverlayHost';
 
 import {
   buildAppLinking,
@@ -357,6 +358,7 @@ export default function AppNavigator() {
       onStateChange={handleNavigationStateChange}
     >
       <SessionResumeBridge navigationRef={navigationRef} />
+      <PartnerMenuOverlayHost navigationRef={navigationRef} />
       <Stack.Navigator
         initialRouteName="AuthLoading"
         screenOptions={{
