@@ -303,6 +303,14 @@ export default function ShopWarehouseStockPanel() {
           message = Array.isArray(parsed.stock_on_hand)
             ? parsed.stock_on_hand.join(' ')
             : String(parsed.stock_on_hand);
+        } else if (parsed?.part_number) {
+          message = Array.isArray(parsed.part_number)
+            ? parsed.part_number.join(' ')
+            : String(parsed.part_number);
+        } else if (parsed?.detail) {
+          message = Array.isArray(parsed.detail)
+            ? parsed.detail.join(' ')
+            : String(parsed.detail);
         } else if (typeof parsed === 'object' && parsed) {
           message = Object.values(parsed).flat().join(' ');
         }
