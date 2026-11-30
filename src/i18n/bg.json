@@ -2646,6 +2646,8 @@
         "stockTrackingTitle": "Проследяване на склад",
         "stockTrackingOn": "Количествата се обновяват при завършване на документи за приемане.",
         "stockTrackingOff": "Изкл. — можете да градите каталога. Включете, за да следите наличности.",
+        "defaultWarehouseReady": "Готов е склад по подразбиране: {{name}}",
+
         "lineReady": "Готово",
         "partLineFallback": "Ред с част",
         "qtyShort": "Кол.",
@@ -5300,6 +5302,11 @@
       "locationName": "Име на адрес",
       "addLocation": "Добави адрес",
       "printLabel": "Печат на етикет",
+      "warehouses": "Складове",
+      "defaultWarehouse": "По подразбиране",
+      "setDefaultWarehouse": "Направи по подразбиране",
+      "defaultWarehouseHint": "Издаването от склад ползва склада по подразбиране.",
+
       "steps": {
         "po": "Поръчка",
         "part": "Част",

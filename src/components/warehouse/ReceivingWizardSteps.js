@@ -98,8 +98,14 @@ export function ReceivingCreditNoteStartStep({ onBack, onPick }) {
 
 const styles = StyleSheet.create({
   wrap: { gap: 12, paddingBottom: 8 },
-  heading: { fontSize: 20, fontWeight: '700', color: TEXT_DARK },
-  lead: { fontSize: 14, color: TEXT_MUTED, marginBottom: 4, lineHeight: 20 },
+  // ScreenBackground is dark — title/lead sit outside light cards.
+  heading: { fontSize: 20, fontWeight: '700', color: '#f8fafc' },
+  lead: {
+    fontSize: 14,
+    color: 'rgba(248,250,252,0.78)',
+    marginBottom: 4,
+    lineHeight: 20,
+  },
   optionCard: { marginBottom: 4 },
   optionPrimary: { borderColor: PRIMARY, borderWidth: 1 },
   optionRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },

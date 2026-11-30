@@ -25,6 +25,7 @@ import ReceivingTotalsCard from '../components/warehouse/ReceivingTotalsCard';
 import { ReceivingInvoiceStartStep, ReceivingCreditNoteStartStep } from '../components/warehouse/ReceivingWizardSteps';
 import { PRIMARY, TEXT_DARK, TEXT_MUTED } from '../constants/colors';
 import { getMyShopProfiles, updateShopProfile } from '../api/profiles';
+import { listWarehouses } from '../api/erp';
 import { fetchUnits } from '../api/partCatalog';
 import { pickReceiptOrInvoiceAttachment } from '../utils/pickDocumentFile';
 import { showMessage, confirmMessage } from '../utils/crossPlatformAlert';
@@ -340,9 +341,28 @@ const ShopWarehouseReceiveScreen = forwardRef(function ShopWarehouseReceiveScree
     try {
       // warehouse_enabled is read-only on the API; uses_inventory is the source of truth.
       const updated = await updateShopProfile(shopId, { uses_inventory: enabled });
-      setWarehouseEnabled(
-        Boolean(updated?.uses_inventory || updated?.warehouse_enabled || enabled),
-      );
+      const on = Boolean(updated?.uses_inventory || updated?.warehouse_enabled || enabled);
+      setWarehouseEnabled(on);
+      if (on) {
+        // GET warehouses runs ensure_default_warehouse (MAIN) if none exists yet.
+        try {
+          const token = await AsyncStorage.getItem('@access_token');
+          const whs = await listWarehouses(token);
+          const def = (whs || []).find((w) => w.is_default) || whs?.[0];
+          if (def) {
+            showMessage(
+              t('partnerDashboard.warehouse.receiving.stockTrackingTitle', null, 'Stock tracking'),
+              t(
+                'partnerDashboard.warehouse.receiving.defaultWarehouseReady',
+                { name: def.name || def.code },
+                `Default warehouse ready: ${def.name || def.code}`
+              )
+            );
+          }
+        } catch (_) {
+          /* profile toggle succeeded; ensure may lag until Addresses / Issue */
+        }
+      }
     } catch (err) {
       showMessage('Warehouse', err.message || 'Could not update stock tracking');
     } finally {

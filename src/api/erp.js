@@ -283,6 +283,16 @@ export async function listWarehouses(token) {
   return response.json();
 }
 
+export async function setDefaultWarehouse(token, warehouseId) {
+  const response = await fetch(`${API_BASE_URL}/api/billing/warehouses/${warehouseId}/`, {
+    method: 'PATCH',
+    headers: { ...(await shopScopedHeaders(token)), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ is_default: true }),
+  });
+  if (!response.ok) throw new Error(await parseError(response, 'Failed to set default warehouse'));
+  return response.json();
+}
+
 export async function listStorageLocations(token, warehouseId) {
   const qs = new URLSearchParams({ warehouse_id: String(warehouseId) }).toString();
   const response = await fetch(`${API_BASE_URL}/api/billing/storage-locations/?${qs}`, {

@@ -2646,6 +2646,8 @@
         "stockTrackingTitle": "Stock tracking",
         "stockTrackingOn": "Quantities update when you complete receiving documents.",
         "stockTrackingOff": "Off — you can still build your parts catalog. Turn on to track on-hand stock.",
+        "defaultWarehouseReady": "Default warehouse ready: {{name}}",
+
         "lineReady": "Ready",
         "partLineFallback": "Part line",
         "qtyShort": "Qty",
@@ -5348,6 +5350,11 @@
       "locationName": "Location name",
       "addLocation": "Add location",
       "printLabel": "Print label",
+      "warehouses": "Warehouses",
+      "defaultWarehouse": "Default",
+      "setDefaultWarehouse": "Set as default",
+      "defaultWarehouseHint": "Issue from stock uses the default warehouse.",
+
       "steps": {
         "po": "Purchase order",
         "part": "Part",
