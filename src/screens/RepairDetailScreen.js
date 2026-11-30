@@ -2965,33 +2965,47 @@ export default function RepairDetailScreen({ route, navigation }) {
     }
   };
 
-  const handleReverseStockIssue = (partId, partLabel) => {
-    Alert.alert(
-      'Reverse stock issue?',
-      `Return "${partLabel}" to warehouse stock? The part line stays on this repair — only the stock deduction is undone.`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Reverse stock issue',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              setReversingPartId(partId);
-              const token = await AsyncStorage.getItem('@access_token');
-              await reverseRepairPartStockIssue(token, repairId, partId);
-              await refreshParts();
-            } catch (err) {
-              Alert.alert(
-                'Reverse failed',
-                err.message || err.responseText || 'Could not reverse stock issue.',
-              );
-            } finally {
-              setReversingPartId(null);
-            }
-          },
-        },
-      ],
+  const handleReverseStockIssue = async (partId, partLabel) => {
+    // confirmMessage (not Alert.alert) — shop repair wizard on web treats Alert as a no-op,
+    // so Reverse never POSTed reverse-stock-issue.
+    const confirmed = await confirmMessage(
+      t('repairs.detail.reverseStockTitle', null, 'Reverse stock issue?'),
+      t(
+        'repairs.detail.reverseStockBody',
+        { name: partLabel },
+        `Return "${partLabel}" to warehouse stock? The part line stays on this repair — only the stock deduction is undone.`
+      ),
+      {
+        confirmLabel: t('repairs.detail.reverseStockConfirm', null, 'Reverse stock issue'),
+        cancelLabel: t('common.cancel', null, 'Cancel'),
+        destructive: true,
+      }
     );
+    if (!confirmed) return;
+    try {
+      setReversingPartId(partId);
+      const token = await AsyncStorage.getItem('@access_token');
+      await reverseRepairPartStockIssue(token, repairId, partId);
+      await refreshParts();
+      showMessage(
+        t('repairs.detail.reverseStockDoneTitle', null, 'Stock returned'),
+        t(
+          'repairs.detail.reverseStockDoneBody',
+          { name: partLabel },
+          `"${partLabel}" was returned to warehouse stock.`
+        ),
+        { variant: 'success' }
+      );
+    } catch (err) {
+      showMessage(
+        t('repairs.detail.reverseStockFailedTitle', null, 'Reverse failed'),
+        err.message ||
+          err.responseText ||
+          t('repairs.detail.reverseStockFailedBody', null, 'Could not reverse stock issue.')
+      );
+    } finally {
+      setReversingPartId(null);
+    }
   };
 
   const renderRepairPartItem = ({ item, hideLabor = false }) => {
@@ -3061,7 +3075,7 @@ export default function RepairDetailScreen({ route, navigation }) {
           style={{ alignSelf: 'flex-start', marginTop: 4 }}
           textColor="#b45309"
         >
-          Reverse stock issue
+          {t('repairs.detail.reverseStockConfirm', null, 'Reverse stock issue')}
         </Button>
       ) : null}
       {item.note ? <Text style={{ fontStyle: 'italic', fontSize: 12, marginTop: 2 }}>Note: {item.note}</Text> : null}
