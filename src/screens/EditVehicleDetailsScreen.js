@@ -44,6 +44,7 @@ import MileageConfidenceSheet from '../components/vehicle/MileageConfidenceSheet
 import { resolveMileageFactorAction } from '../utils/mileageConfidence';
 import { useTranslation, translateMileageConfidenceCategory } from '../i18n';
 import { translateVehicleTypeLabel } from '../utils/translateShopTypeLabels';
+import { vehicleDisplayTitle } from '../utils/vehicleHealthStatus';
 
 export default function EditVehicleDetailsScreen({ navigation, route }) {
   const { t } = useTranslation();
@@ -347,13 +348,7 @@ export default function EditVehicleDetailsScreen({ navigation, route }) {
         setVehicleTypeCode(vehicle.vehicle_type_code || '');
         setIdentityPlate(vehicle.license_plate || '—');
         setIdentityTypeName(vehicle.vehicle_type_name || t('vehicles.detail.notSet'));
-        const line =
-          [vehicle.catalog_brand_name, vehicle.catalog_model_name, vehicle.catalog_generation_name]
-            .filter(Boolean)
-            .join(' ') ||
-          [vehicle.make_name, vehicle.model_name].filter(Boolean).join(' ') ||
-          'Unknown vehicle';
-        setIdentityBrandModel(line);
+        setIdentityBrandModel(vehicleDisplayTitle(vehicle, t));
         const existingVin = String(vehicle.vin || '').trim();
         setIdentityVin(existingVin || '—');
         setVinEditable(existingVin);

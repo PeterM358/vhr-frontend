@@ -57,6 +57,7 @@ import {
 import {
   applyActiveRepairHealthOverride,
   mapHealthFromApi,
+  vehicleDisplayTitle,
 } from '../utils/vehicleHealthStatus';
 import {
   clientReportedArrival,
@@ -970,19 +971,11 @@ export default function VehicleDetailScreen({ route, navigation }) {
     if (!vehicle) {
       return { line1: 'Unknown vehicle', line2: null };
     }
-    const catParts = [
-      vehicle.catalog_brand_name,
-      vehicle.catalog_model_name,
-      vehicle.catalog_generation_name,
-    ].filter(Boolean);
     const varParts = [vehicle.catalog_engine_name, vehicle.catalog_trim_name].filter(Boolean);
-    let line1 = catParts.join(' ');
-    if (!line1) {
-      line1 = [vehicle.make_name, vehicle.model_name].filter(Boolean).join(' ') || 'Unknown vehicle';
-    }
+    const line1 = vehicleDisplayTitle(vehicle, t);
     const line2 = varParts.length ? varParts.join(' · ') : null;
     return { line1, line2 };
-  }, [vehicle]);
+  }, [vehicle, t]);
 
   const heroTypeLabel = useMemo(() => {
     if (!vehicle) return null;

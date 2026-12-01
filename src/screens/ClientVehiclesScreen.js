@@ -13,6 +13,7 @@ import { useClientDashboardBack } from '../navigation/appNavBarBack';
 import { navigateToVehicleAdd, navigateToVehicleDetail } from '../navigation/webNavigation';
 import { useScrollContentBottomPaddingWithFab } from '../utils/mobileWebInsets';
 import { useTranslation } from '../i18n';
+import { vehicleDisplayTitle } from '../utils/vehicleHealthStatus';
 
 export default function ClientVehiclesScreen({ navigation }) {
   const { t } = useTranslation();
@@ -52,16 +53,7 @@ export default function ClientVehiclesScreen({ navigation }) {
 
   const renderVehicle = ({ item }) => {
     const displayYear = item.registration_year ?? item.year;
-    // Prefer catalog identity (same as VehicleDetailScreen); legacy make/model are often unset.
-    const catalogLabel = [
-      item.catalog_brand_name,
-      item.catalog_model_name,
-      item.catalog_generation_name,
-    ]
-      .filter(Boolean)
-      .join(' ');
-    const legacyLabel = [item.make_name, item.model_name].filter(Boolean).join(' ');
-    const makeModelLabel = catalogLabel || legacyLabel || t('vehicles.unknownVehicle');
+    const makeModelLabel = vehicleDisplayTitle(item, t);
     return (
     <TouchableRipple
       style={styles.card}

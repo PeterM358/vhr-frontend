@@ -29,6 +29,7 @@ import {
 } from '../navigation/webNavigation';
 import { useTranslation, translateMileageConfidenceCategory, translateVehicleFieldLabel, translateVehicleGroupTitle, translateFuelTypeLabel } from '../i18n';
 import { translateVehicleTypeLabel } from '../utils/translateShopTypeLabels';
+import { vehicleDisplayTitle } from '../utils/vehicleHealthStatus';
 
 function isoToDisplayDate(isoDate) {
   const raw = String(isoDate || '').trim();
@@ -50,17 +51,10 @@ function choiceLabel(choicesMap, fieldKey, rawValue) {
   return hit ? hit.label : String(rawValue);
 }
 
-function brandModelLine(vehicle) {
-  const cat = [
-    vehicle.catalog_brand_name,
-    vehicle.catalog_model_name,
-    vehicle.catalog_generation_name,
-  ]
-    .filter(Boolean)
-    .join(' ');
-  if (cat) return cat;
-  const legacy = [vehicle.make_name, vehicle.model_name].filter(Boolean).join(' ');
-  return legacy || null;
+function brandModelLine(vehicle, translateFn) {
+  const title = vehicleDisplayTitle(vehicle, translateFn);
+  if (!title || title === translateFn('vehicles.yourVehicle')) return null;
+  return title;
 }
 
 export default function VehicleSpecsScreen({ navigation, route }) {
@@ -194,7 +188,7 @@ export default function VehicleSpecsScreen({ navigation, route }) {
     if (vin) rows.push({ key: 'vin', label: 'VIN', value: vin });
     const vt = translateVehicleTypeLabel(vehicle, t);
     if (vt) rows.push({ key: 'type', label: t('vehicles.detail.vehicleType'), value: vt });
-    const bm = brandModelLine(vehicle);
+    const bm = brandModelLine(vehicle, t);
     if (bm) rows.push({ key: 'brand', label: 'Brand / model', value: bm });
     const regName = String(vehicle.registration_country_name || '').trim();
     const regIso = String(vehicle.registration_country || '').trim().toUpperCase();

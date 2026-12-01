@@ -206,14 +206,27 @@ const ACTION_ICONS = {
   book_repair: 'wrench',
 };
 
-export function vehicleDisplayTitle(vehicle, translateFn = t) {
-  const catalog = [
+/** Placeholder generation labels from legacy catalog sync — never show in titles. */
+export function isPlaceholderCatalogGenerationName(name) {
+  const normalized = String(name || '')
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, ' ');
+  return !normalized || normalized === 'all years' || normalized === 'curated';
+}
+
+/** Brand + model + real generation only (skips "All years"). */
+export function catalogVehicleIdentityParts(vehicle) {
+  const generation = vehicle?.catalog_generation_name;
+  return [
     vehicle?.catalog_brand_name,
     vehicle?.catalog_model_name,
-    vehicle?.catalog_generation_name,
-  ]
-    .filter(Boolean)
-    .join(' ');
+    isPlaceholderCatalogGenerationName(generation) ? null : generation,
+  ].filter(Boolean);
+}
+
+export function vehicleDisplayTitle(vehicle, translateFn = t) {
+  const catalog = catalogVehicleIdentityParts(vehicle).join(' ');
   if (catalog) return catalog;
   const legacy = [vehicle?.make_name || vehicle?.make, vehicle?.model_name || vehicle?.model]
     .filter(Boolean)
