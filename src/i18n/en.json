@@ -286,9 +286,9 @@
       "pleasantWork": "Pleasant work with {org}",
       "modules": "Workspace",
       "openServiceCenter": "Open service center workspace",
-      "serviceListingTitle": "Company setup",
-      "serviceListingBody": "Finish company setup (legal details, public URL) so customers can find your service center.",
-      "serviceListingButton": "Open setup",
+      "serviceListingTitle": "Finish workshop setup",
+      "serviceListingBody": "You already chose auto service center. Add address and workshop location next so customers can find you and requests can arrive.",
+      "serviceListingButton": "Continue setup",
       "serviceListingDismiss": "Dismiss",
       "importFleetLater": "Import fleet later",
       "requestRepair": "Service request",
@@ -375,13 +375,13 @@
       "repairs": {
         "viewRequestsSubtitle": "Open, in progress, and completed repair jobs.",
         "operationsSubtitle": "Requests, open repairs, and calendar — company modules stay below.",
-        "needShopTitle": "Connect your service center",
-        "needShopSubtitle": "Repairs live on your service center location. Link or open it to see requests.",
-        "needShopBody": "Add a service center location to receive customer requests, run open repairs, and use the bay calendar.",
+        "needShopTitle": "Next: add your workshop location",
+        "needShopSubtitle": "Activity is set. Add the physical workshop (address / map pin) to receive requests.",
+        "needShopBody": "Choosing auto service center at signup is step 1. Step 2 is your workshop location — then the repair inbox and calendar work like a normal garage.",
         "needMembershipBody": "This company has a linked location, but your account needs the service center workspace to open the repair inbox.",
-        "setupTitle": "Set up service center",
-        "setupSubtitle": "Link a shop location to receive requests and run bay repairs.",
-        "setupCta": "Set up"
+        "setupTitle": "Add workshop location",
+        "setupSubtitle": "Link the garage address so requests and bay calendar can open.",
+        "setupCta": "Add location"
       }
     },
     "operations": {
@@ -1782,7 +1782,7 @@
       "activities": "What does your company do?",
       "activitiesHint": "Select at least one. Legal details and public listing can wait — change this later under Company / Profile → Company activities.",
       "changeLaterHint": "You can change this later in Activities / settings.",
-      "serviceCenterTip": "Service centers get a public listing automatically. You can review or turn it off later in Public profile.",
+      "serviceCenterTip": "Auto service centers get a public listing automatically. After create, add your workshop address/location so requests can arrive — you can refine the public page later.",
       "create": "Create organization",
       "nameRequired": "Enter your company name.",
       "failed": "Could not create organization.",
@@ -1791,14 +1791,14 @@
         "transport": "Transport",
         "construction": "Construction",
         "production": "Production",
-        "serviceCenter": "Service center",
+        "serviceCenter": "Auto service center",
         "other": "Other"
       },
       "typeHints": {
         "transport": "Fleet & jobs; request repairs from service centers",
         "construction": "Sites & fleet; request repairs from service centers",
         "production": "Manufacture goods: BOM, issue materials, receive finished stock",
-        "serviceCenter": "Provide service; appear on the map and public listing",
+        "serviceCenter": "Repair cars, vans, trucks — map, public page, and repair inbox",
         "other": "Company that needs service from service centers"
       }
     },
@@ -1818,14 +1818,14 @@
         "transport": "Transport",
         "construction": "Construction",
         "production": "Production",
-        "serviceCenter": "Service center",
+        "serviceCenter": "Auto service center",
         "other": "Other"
       },
       "typeHints": {
         "transport": "Fleet & jobs; request repairs from service centers",
         "construction": "Sites & fleet; request repairs from service centers",
         "production": "Manufacture goods: BOM, issue materials, receive finished stock",
-        "serviceCenter": "Provide service; appear on the map and public listing",
+        "serviceCenter": "Repair cars, vans, trucks — map, public page, and repair inbox",
         "other": "Company that needs service from service centers"
       }
     }

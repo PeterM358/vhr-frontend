@@ -753,7 +753,9 @@ export default function OrganizationHomeScreen() {
           <>
             <DashboardSummaryRow items={summaryItems} compact={!isDriver} />
 
-            {!isDriver ? (
+            {/* Enterprise quote is for multi-site / custom deals — hide on
+                service-center-only workshops so small garages aren't confused. */}
+            {!isDriver && !isServiceCenterOnlyOrg(org) ? (
               <DashboardCard style={styles.enterpriseCard}>
                 <Text style={styles.enterpriseTitle}>
                   {t('org.home.enterpriseTitle')}
