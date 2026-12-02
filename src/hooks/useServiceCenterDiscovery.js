@@ -307,7 +307,7 @@ export function useServiceCenterDiscovery({
 
       logMapDiscoveryData({
         api_count: shopsArray.length,
-        normalized_count: normalized.length,
+        normalized_count: shopsArray.length,
         unique_count: uniqueShops.length,
         duplicate_ids: duplicateIds,
         truncated: payload.truncated,
