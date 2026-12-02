@@ -413,40 +413,28 @@ export function RepairRequestRoutingStep() {
         </View>
       ) : null}
 
-      <Pressable
-        onPress={() => form.setRequiresGuarantee((prev) => !prev)}
-        style={[styles.guaranteeCard, form.requiresGuarantee && styles.guaranteeCardSelected]}
-      >
-        <Text style={[styles.guaranteeTitle, form.requiresGuarantee && styles.guaranteeTitleSelected]}>
-          {t('requestService.guaranteeTitle')}
-        </Text>
-        <Text style={[styles.guaranteeHelper, form.requiresGuarantee && styles.guaranteeHelperSelected]}>
-          {t('requestService.guaranteeHelper')}
-        </Text>
-        <View style={styles.guaranteeStateRow}>
-          <Text style={[styles.guaranteeStateText, form.requiresGuarantee && styles.guaranteeStateTextSelected]}>
-            {form.requiresGuarantee ? t('requestService.enabled') : t('requestService.disabled')}
+      {form.targetingMode === 'operator_assisted' ? (
+        <View style={styles.radiusBlock}>
+          <Text variant="labelLarge" style={styles.label}>
+            {t('requestService.preferredRadius')}
           </Text>
-          <Button
-            mode={form.requiresGuarantee ? 'contained-tonal' : 'outlined'}
-            compact
-            onPress={() => form.setRequiresGuarantee((prev) => !prev)}
-          >
-            {form.requiresGuarantee ? t('requestService.turnOff') : t('requestService.turnOn')}
-          </Button>
+          <Text style={styles.sectionHint}>
+            {t(
+              'requestService.preferredRadiusHint',
+              null,
+              'Optional. When we have your location, we prefer shops around you. Abroad or without GPS — use Select from list or Choose on map (e.g. Sofia).'
+            )}
+          </Text>
+          <TextInput
+            mode="outlined"
+            value={form.preferredRadiusKm}
+            onChangeText={form.setPreferredRadiusKm}
+            keyboardType="numeric"
+            placeholder={t('requestService.radiusPlaceholder')}
+            style={styles.input}
+          />
         </View>
-      </Pressable>
-      <Text variant="labelLarge" style={styles.label}>
-        {t('requestService.preferredRadius')}
-      </Text>
-      <TextInput
-        mode="outlined"
-        value={form.preferredRadiusKm}
-        onChangeText={form.setPreferredRadiusKm}
-        keyboardType="numeric"
-        placeholder={t('requestService.radiusPlaceholder')}
-        style={styles.input}
-      />
+      ) : null}
       {form.submitTypeNotice ? (
         <Text style={styles.submitTypeNotice}>{form.submitTypeNotice}</Text>
       ) : null}
@@ -564,6 +552,7 @@ const styles = StyleSheet.create({
     color: 'rgba(255,255,255,0.85)',
   },
   centerBlock: { marginTop: 6 },
+  radiusBlock: { marginTop: 4 },
   centerSelectedCount: {
     fontSize: 12,
     color: COLORS.TEXT_MUTED,

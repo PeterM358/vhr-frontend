@@ -4416,6 +4416,7 @@
     "turnOn": "Turn on",
     "turnOff": "Turn off",
     "preferredRadius": "Preferred radius (km)",
+    "preferredRadiusHint": "Optional. When we have your location, we prefer shops around you. Abroad or without GPS — use Select from list or Choose on map (e.g. Sofia).",
     "radiusPlaceholder": "Optional, e.g. 15",
     "kilometersOptional": "Kilometers (optional)",
     "kilometersPlaceholder": "e.g. 95000",
