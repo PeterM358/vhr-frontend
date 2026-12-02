@@ -5,7 +5,7 @@
  * and is passed as wizard context (same pattern as LogServiceRecordScreen).
  */
 
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Picker } from '@react-native-picker/picker';
 import { ActivityIndicator, Button, Text, TextInput } from 'react-native-paper';
@@ -253,6 +253,23 @@ export function RepairRequestWhenStep() {
 export function RepairRequestRoutingStep() {
   const { t } = useTranslation();
   const form = useForm();
+  const [centerQuery, setCenterQuery] = useState('');
+
+  const filteredCenters = useMemo(() => {
+    const rows = Array.isArray(form.serviceCenters) ? form.serviceCenters : [];
+    const q = String(centerQuery || '').trim().toLowerCase();
+    if (!q) return rows;
+    return rows.filter((c) => {
+      const name = String(c?.name || '').toLowerCase();
+      const city = String(c?.city_name || c?.city || '').toLowerCase();
+      return name.includes(q) || city.includes(q);
+    });
+  }, [centerQuery, form.serviceCenters]);
+
+  const selectedVisible = useMemo(() => {
+    const selectedIds = new Set((form.selectedCenterIds || []).map(Number));
+    return (form.serviceCenters || []).filter((c) => selectedIds.has(Number(c.id)));
+  }, [form.selectedCenterIds, form.serviceCenters]);
 
   return (
     <FloatingCard>
@@ -265,10 +282,42 @@ export function RepairRequestRoutingStep() {
       </Text>
       <View style={styles.targetingList}>
         {[
-          { value: 'all_qualified', label: t('requestService.targetingAllQualified') },
-          { value: 'selected_centers', label: t('requestService.targetingSelected') },
-          { value: 'verified_only', label: t('requestService.targetingVerified') },
-          { value: 'operator_assisted', label: t('requestService.targetingOperator') },
+          {
+            value: 'all_qualified',
+            label: t('requestService.targetingAllQualified'),
+            hint: t(
+              'requestService.targetingAllQualifiedHint',
+              null,
+              'Nearby shops that match your vehicle/service — verified and unverified.'
+            ),
+          },
+          {
+            value: 'selected_centers',
+            label: t('requestService.targetingSelected'),
+            hint: t(
+              'requestService.targetingSelectedHint',
+              null,
+              'Only the centers you pick below (or on the map).'
+            ),
+          },
+          {
+            value: 'verified_only',
+            label: t('requestService.targetingVerified'),
+            hint: t(
+              'requestService.targetingVerifiedHint',
+              null,
+              'Same nearby match, but only Veversal-verified shops.'
+            ),
+          },
+          {
+            value: 'operator_assisted',
+            label: t('requestService.targetingOperator'),
+            hint: t(
+              'requestService.targetingOperatorHint',
+              null,
+              'Platform helps route your request.'
+            ),
+          },
         ].map((opt) => {
           const selected = form.targetingMode === opt.value;
           return (
@@ -280,6 +329,16 @@ export function RepairRequestRoutingStep() {
               <Text style={[styles.targetingOptionText, selected && styles.targetingOptionTextSelected]}>
                 {opt.label}
               </Text>
+              {opt.hint ? (
+                <Text
+                  style={[
+                    styles.targetingOptionHint,
+                    selected && styles.targetingOptionHintSelected,
+                  ]}
+                >
+                  {opt.hint}
+                </Text>
+              ) : null}
             </Pressable>
           );
         })}
@@ -298,11 +357,31 @@ export function RepairRequestRoutingStep() {
               {t('requestService.chooseOnMap', null, 'Choose on map')}
             </Button>
           ) : null}
+          <TextInput
+            mode="outlined"
+            value={centerQuery}
+            onChangeText={setCenterQuery}
+            placeholder={t(
+              'requestService.searchCentersPlaceholder',
+              null,
+              'Search by name or city…'
+            )}
+            style={styles.input}
+            left={<TextInput.Icon icon="magnify" />}
+            dense
+          />
+          {selectedVisible.length ? (
+            <Text style={styles.centerSelectedCount}>
+              {t('requestService.selectedCentersCount', {
+                count: selectedVisible.length,
+              }, `${selectedVisible.length} selected`)}
+            </Text>
+          ) : null}
           {form.loadingCenters ? (
             <ActivityIndicator size="small" />
-          ) : form.serviceCenters.length ? (
+          ) : filteredCenters.length ? (
             <View style={styles.centerChipsWrap}>
-              {form.serviceCenters.map((c) => {
+              {filteredCenters.map((c) => {
                 const selected = form.selectedCenterIds.includes(Number(c.id));
                 return (
                   <Pressable
@@ -318,7 +397,11 @@ export function RepairRequestRoutingStep() {
               })}
             </View>
           ) : (
-            <Text style={styles.emptySmall}>{t('requestService.noMatchingCenters')}</Text>
+            <Text style={styles.emptySmall}>
+              {centerQuery.trim()
+                ? t('requestService.noCentersMatchSearch', null, 'No centers match that search.')
+                : t('requestService.noMatchingCenters')}
+            </Text>
           )}
         </View>
       ) : null}
@@ -464,7 +547,21 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   targetingOptionTextSelected: { color: '#fff' },
+  targetingOptionHint: {
+    marginTop: 4,
+    fontSize: 12,
+    lineHeight: 16,
+    color: COLORS.TEXT_MUTED,
+  },
+  targetingOptionHintSelected: {
+    color: 'rgba(255,255,255,0.85)',
+  },
   centerBlock: { marginTop: 6 },
+  centerSelectedCount: {
+    fontSize: 12,
+    color: COLORS.TEXT_MUTED,
+    marginBottom: 6,
+  },
   centerLabel: {
     fontWeight: '600',
     color: COLORS.TEXT_DARK,
