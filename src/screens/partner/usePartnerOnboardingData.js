@@ -229,7 +229,7 @@ function computeResumeStepId(completion, savedStepId, preferredStepId = null) {
   return savedStepId || null;
 }
 
-export function usePartnerOnboardingData({ preferredStepId = null, preferredShopId = null, seedName = null } = {}) {
+export function usePartnerOnboardingData({ preferredStepId = null, preferredShopId = null, seedName = null, organizationId = null } = {}) {
   const [ready, setReady] = useState(false);
   const [error, setError] = useState(null);
   const [initialValues, setInitialValues] = useState({});
@@ -250,6 +250,8 @@ export function usePartnerOnboardingData({ preferredStepId = null, preferredShop
   preferredShopIdRef.current = preferredShopId;
   const seedNameRef = useRef(seedName);
   seedNameRef.current = seedName;
+  const organizationIdRef = useRef(organizationId);
+  organizationIdRef.current = organizationId;
 
   useEffect(() => {
     let active = true;
@@ -371,12 +373,29 @@ export function usePartnerOnboardingData({ preferredStepId = null, preferredShop
               );
             }
             // First Continue with no shop yet — create then PATCH the rest.
-            const created = await createShopProfile({
-              name,
-              address: String(payload?.address || '').trim(),
-              ...(payload?.country != null ? { country: payload.country } : {}),
-              ...(payload?.city != null ? { city: payload.city } : {}),
-            });
+            // Do not send empty address/city (backend + org-first signup).
+            const createPayload = { name };
+            const address = String(payload?.address || '').trim();
+            if (address) createPayload.address = address;
+            if (payload?.country != null && payload.country !== '') {
+              createPayload.country = payload.country;
+            }
+            if (payload?.city != null && payload.city !== '') {
+              createPayload.city = payload.city;
+            }
+            let orgId = organizationIdRef.current;
+            if (orgId == null || String(orgId).trim() === '') {
+              try {
+                const storedOrg = await AsyncStorage.getItem(STORAGE_KEYS.CURRENT_ORGANIZATION_ID);
+                if (storedOrg) orgId = storedOrg;
+              } catch {
+                // ignore
+              }
+            }
+            if (orgId != null && String(orgId).trim() !== '') {
+              createPayload.organization_id = Number(orgId) || orgId;
+            }
+            const created = await createShopProfile(createPayload);
             if (!created?.id) {
               throw new Error('Could not create service center profile. Nothing was saved.');
             }
@@ -386,6 +405,7 @@ export function usePartnerOnboardingData({ preferredStepId = null, preferredShop
               created?.profile_completion || latestCompletionRef.current;
             try {
               await AsyncStorage.setItem(STORAGE_KEYS.CURRENT_SHOP_ID, String(created.id));
+              await AsyncStorage.setItem(STORAGE_KEYS.IS_SHOP, 'true');
             } catch {
               // best-effort current shop pointer
             }

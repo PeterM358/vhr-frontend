@@ -41,8 +41,14 @@ export default function PartnerOnboardingScreen({ navigation }) {
   const preferredStepId = route?.params?.stepId || null;
   const preferredShopId = route?.params?.shopId || null;
   const seedName = route?.params?.seedName || null;
+  const organizationId = route?.params?.orgId || route?.params?.organizationId || null;
   const { ready, error, adapter, initialValues, taxonomy, getCompletion, refreshProfile } =
-    usePartnerOnboardingData({ preferredStepId, preferredShopId, seedName });
+    usePartnerOnboardingData({
+      preferredStepId,
+      preferredShopId,
+      seedName,
+      organizationId,
+    });
 
   const context = useMemo(
     () => ({ ...taxonomy, getCompletion, refreshProfile }),
