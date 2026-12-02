@@ -49,6 +49,7 @@ import { shopHasMappableCoordinates } from '../utils/mapDiscoveryData';
 import { resolveDiscoveryUserLocation } from '../utils/discoveryUserLocation';
 import { ensureLeafletCss } from '../utils/leafletAssets.web';
 import createVeversalLeafletPinIcon from '../components/maps/VeversalMapPin.web';
+import MapPinLegend from '../components/maps/MapPinLegend';
 import {
   useServiceCenterDiscovery,
   SORT_OPTIONS,
@@ -137,12 +138,16 @@ export default function ServiceCenterDiscovery({ partnerMode = false }) {
   const listBottomPadding = useScrollContentBottomPadding(24);
   const mobileMapMinHeight = Math.max(280, Math.round(windowHeight * 0.48));
 
+  const focusShopId = route.params?.focusShopId ?? route.params?.shopId ?? null;
   const discovery = useServiceCenterDiscovery({
     initialCitySlug: route.params?.citySlug || null,
     initialRepairType: route.params?.repairType || null,
     initialVehicleType: route.params?.vehicleType || null,
     initialBrandSlug: route.params?.brandSlug || null,
+    ownShopId: focusShopId,
   });
+  const focusAppliedRef = useRef(false);
+  const youLabel = t('serviceCenters.pinYouShort', null, 'You');
 
   const seoContext = useMemo(
     () => ({
@@ -336,6 +341,23 @@ export default function ServiceCenterDiscovery({ partnerMode = false }) {
   );
 
   const selectedShop = mapShops.find((s) => (s.list_id || `shop-${s.id}`) === selectedListId);
+  const hasOwnShopOnMap = mapShops.some((shop) => shop.isMyShop);
+
+  useEffect(() => {
+    if (focusAppliedRef.current || focusShopId == null || !mapShops.length) return;
+    const shop = mapShops.find((row) => Number(row.id) === Number(focusShopId));
+    if (!shop) return;
+    focusAppliedRef.current = true;
+    const listId = shop.list_id || `shop-${shop.id}`;
+    setSelectedListId(listId);
+    const lat = parseFloat(shop.displayLatitude ?? shop.latitude);
+    const lon = parseFloat(shop.displayLongitude ?? shop.longitude);
+    if (Number.isFinite(lat) && Number.isFinite(lon)) {
+      setCenter([lat, lon]);
+      setViewRevision((n) => n + 1);
+    }
+    if (!isDesktop) setMobileTab('map');
+  }, [mapShops, focusShopId, isDesktop]);
 
   const applyResolvedLocation = useCallback(
     async (result) => {
@@ -918,17 +940,22 @@ export default function ServiceCenterDiscovery({ partnerMode = false }) {
       ) : null}
       {mapShops.map((shop) => {
         const markerKey = shop.list_id || `${shop.source || 'shop'}-${shop.id}`;
+        const listId = shop.list_id || `shop-${shop.id}`;
         const lat = shop.displayLatitude ?? shop.latitude;
         const lon = shop.displayLongitude ?? shop.longitude;
-        const isSelected = selectedListId === markerKey;
+        const isSelected = selectedListId === listId || selectedListId === markerKey;
         return (
           <Marker
             key={markerKey}
             position={[lat, lon]}
-            icon={createVeversalLeafletPinIcon(shop, { selected: isSelected })}
+            zIndexOffset={shop.isMyShop ? 1000 : isSelected ? 500 : 0}
+            icon={createVeversalLeafletPinIcon(shop, {
+              selected: isSelected,
+              youLabel,
+            })}
             eventHandlers={{
               click: () => {
-                setSelectedListId(markerKey);
+                setSelectedListId(listId);
                 if (!isDesktop) setMobileTab('list');
               },
             }}
@@ -1032,6 +1059,11 @@ export default function ServiceCenterDiscovery({ partnerMode = false }) {
               ]}
             >
               {mapPanel}
+              <MapPinLegend
+                shops={mapShops}
+                showYou={hasOwnShopOnMap}
+                style={styles.mapLegend}
+              />
               {filtersOpen ? <View style={styles.mapDimOverlay} pointerEvents="none" /> : null}
             </View>
           ) : null}
@@ -1312,6 +1344,12 @@ const styles = StyleSheet.create({
   mapWrap: { flex: 2, minHeight: 320, position: 'relative' },
   mapWrapDesktop: { minHeight: 480 },
   map: { flex: 1, height: '100%', width: '100%', minHeight: 320 },
+  mapLegend: {
+    position: 'absolute',
+    left: 12,
+    bottom: 16,
+    zIndex: 450,
+  },
   mapDimOverlay: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: 'rgba(15, 23, 42, 0.08)',

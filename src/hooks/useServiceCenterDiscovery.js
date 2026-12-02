@@ -30,6 +30,7 @@ import {
   normalizeRepairTypeForFilter,
 } from '../utils/discoveryFilterTaxonomy';
 import { DEFAULT_NEARBY_RADIUS_KM } from '../utils/mapMarkerSpread';
+import { getCurrentShopId } from '../utils/currentShop';
 import { useTranslation } from '../i18n';
 
 export const SORT_OPTIONS = [
@@ -53,13 +54,22 @@ export const DISTANCE_FILTER_OPTIONS = [
   { value: 100, label: 'Within 100 km' },
 ];
 
+function normalizeOwnShopId(value) {
+  if (value == null || value === '') return null;
+  const n = Number(value);
+  return Number.isInteger(n) && n > 0 ? n : null;
+}
+
 export function useServiceCenterDiscovery({
   initialCitySlug = null,
   initialRepairType = null,
   initialVehicleType = null,
   initialBrandSlug = null,
+  /** Partner "see yourself" / current shop — marks isMyShop on lean map rows. */
+  ownShopId = null,
 } = {}) {
   const [allShops, setAllShops] = useState([]);
+  const [resolvedOwnShopId, setResolvedOwnShopId] = useState(() => normalizeOwnShopId(ownShopId));
   const [resultMeta, setResultMeta] = useState({
     count: 0,
     truncated: false,
@@ -105,6 +115,24 @@ export function useServiceCenterDiscovery({
   // Use any resolved coords for API geo scope; distance labels stay gated on explicit GPS.
   userLocRef.current = userLocation;
 
+  useEffect(() => {
+    const fromRoute = normalizeOwnShopId(ownShopId);
+    if (fromRoute != null) {
+      setResolvedOwnShopId(fromRoute);
+      return undefined;
+    }
+    let alive = true;
+    getCurrentShopId()
+      .then((raw) => {
+        if (!alive) return;
+        setResolvedOwnShopId(normalizeOwnShopId(raw));
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [ownShopId]);
+
   const categoryOptions = useMemo(
     () => buildCategoryFilterOptions(repairTypes, { t, locale }),
     [repairTypes, t, locale]
@@ -128,12 +156,20 @@ export function useServiceCenterDiscovery({
         || normalizeDiscoverySearchTerm(term) === normalizeDiscoverySearchTerm(matchedCity.slug_en)
         || normalizeDiscoverySearchTerm(term) === normalizeDiscoverySearchTerm(matchedCity.slug_bg)
       );
-    if (!term || citySearch) {
-      return sortDiscoveryItems(allShops, sort);
-    }
-    const filtered = allShops.filter((shop) => shopMatchesSearchTerm(shop, term));
-    return sortDiscoveryItems(filtered, sort);
-  }, [allShops, activeSearchTerm, matchedCity, sort]);
+    const base =
+      !term || citySearch
+        ? sortDiscoveryItems(allShops, sort)
+        : sortDiscoveryItems(
+            allShops.filter((shop) => shopMatchesSearchTerm(shop, term)),
+            sort
+          );
+    // Lean map API omits `users` — mark ownership by current/focus shop id instead.
+    if (!Number.isInteger(resolvedOwnShopId)) return base;
+    return base.map((shop) => ({
+      ...shop,
+      isMyShop: Number(shop.id) === resolvedOwnShopId,
+    }));
+  }, [allShops, activeSearchTerm, matchedCity, sort, resolvedOwnShopId]);
 
   const loadFilterTaxonomy = useCallback(async () => {
     if (taxonomyLoaded) return;
@@ -221,8 +257,6 @@ export function useServiceCenterDiscovery({
     let hadValidToken = false;
     try {
       const token = await AsyncStorage.getItem(STORAGE_KEYS.ACCESS_TOKEN);
-      const userIdStr = await AsyncStorage.getItem(STORAGE_KEYS.USER_ID);
-      const userId = userIdStr ? parseInt(userIdStr, 10) : null;
       hadValidToken = !!token && token !== 'null' && token !== 'undefined';
 
       const rawTerm = activeSearchRef.current.trim();
@@ -267,12 +301,9 @@ export function useServiceCenterDiscovery({
       if (gen !== fetchGenRef.current) return;
 
       const shopsArray = payload.results || [];
-      const normalized = shopsArray.map((shop) => ({
-        ...shop,
-        isMyShop:
-          Number.isInteger(userId) && Array.isArray(shop.users) && shop.users.includes(userId),
-      }));
-      const { shops: uniqueShops, duplicateIds } = dedupeShopsByListId(normalized);
+      // Ownership (isMyShop) is applied in the shops memo via resolvedOwnShopId —
+      // lean map payloads omit `users`, so user-id matching never worked.
+      const { shops: uniqueShops, duplicateIds } = dedupeShopsByListId(shopsArray);
 
       logMapDiscoveryData({
         api_count: shopsArray.length,
@@ -524,6 +555,7 @@ export function useServiceCenterDiscovery({
 
   return {
     shops,
+    ownShopId: resolvedOwnShopId,
     resultMeta,
     loading,
     addressQuery,

@@ -10,23 +10,32 @@ export const PIN_SIZE = 38;
 const ICON_SIZE = 18;
 const BADGE_PAD_X = 8;
 const BADGE_PAD_TOP = 4;
+const YOU_SCALE = 1.38;
 
 /**
  * @param {object} props
  * @param {object} props.shop
  * @param {boolean} [props.selected]
  * @param {number} [props.size]
+ * @param {string} [props.youLabel]
  * @param {import('react-native').ViewProps['onLayout']} [props.onLayout]
  */
-export default function VeversalMapPin({ shop, selected = false, size = PIN_SIZE, onLayout }) {
+export default function VeversalMapPin({
+  shop,
+  selected = false,
+  size = PIN_SIZE,
+  youLabel = 'You',
+  onLayout,
+}) {
   const pin = resolveShopMapPin(shop);
   const verified = Boolean(shop?.is_verified);
   const openNow = shop?.is_open_now;
   const isMyShop = Boolean(shop?.isMyShop);
-  const scale = selected ? 1.12 : 1;
+  const scale = isMyShop ? YOU_SCALE : selected ? 1.12 : 1;
   const diameter = size * scale;
-  const wrapWidth = diameter + BADGE_PAD_X;
-  const wrapHeight = diameter + BADGE_PAD_TOP + 8;
+  const labelH = isMyShop ? 20 : 0;
+  const wrapWidth = Math.max(diameter + BADGE_PAD_X, isMyShop ? 88 : diameter + BADGE_PAD_X);
+  const wrapHeight = diameter + BADGE_PAD_TOP + 8 + labelH;
 
   let statusColor = null;
   if (openNow === true) statusColor = '#22c55e';
@@ -48,6 +57,13 @@ export default function VeversalMapPin({ shop, selected = false, size = PIN_SIZE
         },
       ]}
     >
+      {isMyShop ? (
+        <View style={styles.youChip}>
+          <Text style={styles.youChipText} numberOfLines={1}>
+            {youLabel}
+          </Text>
+        </View>
+      ) : null}
       <View
         style={[
           styles.pin,
@@ -57,7 +73,7 @@ export default function VeversalMapPin({ shop, selected = false, size = PIN_SIZE
             borderRadius: diameter / 2,
             backgroundColor: pin.color,
           },
-          selected && styles.pinSelected,
+          selected && !isMyShop && styles.pinSelected,
           isMyShop && styles.pinMyShop,
         ]}
       >
@@ -68,7 +84,7 @@ export default function VeversalMapPin({ shop, selected = false, size = PIN_SIZE
         )}
       </View>
       {verified ? (
-        <View style={[styles.badge, styles.verifiedBadge, { right: selected ? 0 : 2 }]}>
+        <View style={[styles.badge, styles.verifiedBadge, { right: selected || isMyShop ? 0 : 2 }]}>
           {useAndroidGlyph ? (
             <Text style={styles.badgeGlyph}>✓</Text>
           ) : (
@@ -81,7 +97,7 @@ export default function VeversalMapPin({ shop, selected = false, size = PIN_SIZE
           style={[
             styles.badge,
             styles.statusDot,
-            { backgroundColor: statusColor, left: selected ? 0 : 2 },
+            { backgroundColor: statusColor, left: selected || isMyShop ? 0 : 2 },
           ]}
         />
       ) : null}
@@ -92,9 +108,23 @@ export default function VeversalMapPin({ shop, selected = false, size = PIN_SIZE
 const styles = StyleSheet.create({
   wrap: {
     alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
+    justifyContent: 'flex-end',
+    overflow: 'visible',
     backgroundColor: 'transparent',
+  },
+  youChip: {
+    marginBottom: 4,
+    backgroundColor: '#F59E0B',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 999,
+    maxWidth: 120,
+  },
+  youChipText: {
+    color: '#0f172a',
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 0.1,
   },
   pin: {
     alignItems: 'center',
@@ -125,7 +155,12 @@ const styles = StyleSheet.create({
     borderWidth: 3,
   },
   pinMyShop: {
-    borderColor: '#86efac',
+    borderColor: '#F59E0B',
+    borderWidth: 3,
+    shadowColor: '#F59E0B',
+    shadowOpacity: 0.55,
+    shadowRadius: 8,
+    elevation: 10,
   },
   badge: {
     position: 'absolute',

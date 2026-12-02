@@ -460,6 +460,10 @@ export function serviceCenters(params = {}) {
   if (params.citySlug != null && params.citySlug !== '') {
     query.citySlug = String(params.citySlug).trim().toLowerCase();
   }
+  const focusShopId = params.focusShopId ?? params.shopId;
+  if (focusShopId != null && focusShopId !== '') {
+    query.focusShopId = String(normalizeId(focusShopId));
+  }
   return buildPathWithQuery(SERVICE_CENTERS, query);
 }
 

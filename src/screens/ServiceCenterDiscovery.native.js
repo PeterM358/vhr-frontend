@@ -51,6 +51,7 @@ import { resolveDiscoveryUserLocation } from '../utils/discoveryUserLocation';
 import ServiceCenterMapMarker, {
   buildServiceCenterMarkerKey,
 } from '../components/maps/ServiceCenterMapMarker';
+import MapPinLegend from '../components/maps/MapPinLegend';
 import {
   useServiceCenterDiscovery,
   SORT_OPTIONS,
@@ -172,12 +173,16 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
   const viewportDebounceRef = useRef(null);
   const { isAuthenticated } = useContext(AuthContext);
 
+  const focusShopId = route.params?.focusShopId ?? route.params?.shopId ?? null;
   const discovery = useServiceCenterDiscovery({
     initialCitySlug: route.params?.citySlug || null,
     initialRepairType: route.params?.repairType || null,
     initialVehicleType: route.params?.vehicleType || null,
     initialBrandSlug: route.params?.brandSlug || null,
+    ownShopId: focusShopId,
   });
+  const focusAppliedRef = useRef(false);
+  const youLabel = t('serviceCenters.pinYouShort', null, 'You');
 
   const [selectedListId, setSelectedListId] = useState(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -316,6 +321,11 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
     [mapShops, viewportRegion]
   );
 
+  const hasOwnShopOnMap = useMemo(
+    () => mapShops.some((shop) => shop.isMyShop),
+    [mapShops]
+  );
+
   useEffect(() => {
     const renderedIds = visibleMapShops.map((shop) => shopListId(shop));
     logMapDiscoveryData({
@@ -343,6 +353,25 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
       );
     }
   }, []);
+
+  useEffect(() => {
+    if (focusAppliedRef.current || focusShopId == null || !mapShops.length) return;
+    const shop = mapShops.find((row) => Number(row.id) === Number(focusShopId));
+    if (!shop) return;
+    focusAppliedRef.current = true;
+    setSelectedListId(shopListId(shop));
+    const coord = shopMapCoordinate(shop);
+    if (coord) {
+      autoFitRegionRef.current = false;
+      applyMapRegion({
+        ...DEFAULT_REGION,
+        latitude: coord.latitude,
+        longitude: coord.longitude,
+        latitudeDelta: 0.04,
+        longitudeDelta: 0.04,
+      });
+    }
+  }, [mapShops, focusShopId, applyMapRegion]);
 
   const panToMatchedCity = useCallback(
     (city) => {
@@ -785,11 +814,12 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
             key={buildServiceCenterMarkerKey(shop, isSelected)}
             shop={shop}
             selected={isSelected}
+            youLabel={youLabel}
             onPress={() => selectShopOnMap(shop)}
           />
         );
       }),
-    [visibleMapShops, selectShopOnMap, selectedListId]
+    [visibleMapShops, selectShopOnMap, selectedListId, youLabel]
   );
 
   const emptyState = (
@@ -880,6 +910,12 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
             </Marker>
           ) : null}
         </MapView>
+
+        <MapPinLegend
+          shops={visibleMapShops}
+          showYou={hasOwnShopOnMap}
+          style={[styles.mapLegend, { bottom: mapBottomPadding + 8 }]}
+        />
 
         <View style={[styles.headerOverlay, { paddingTop: insets.top + 6 }]} pointerEvents="box-none">
           <View style={styles.headerRow}>
@@ -1008,6 +1044,11 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   loaderWrap: { justifyContent: 'center', alignItems: 'center' },
   map: { ...StyleSheet.absoluteFillObject },
+  mapLegend: {
+    position: 'absolute',
+    left: 12,
+    zIndex: 12,
+  },
   headerOverlay: {
     position: 'absolute',
     top: 0,

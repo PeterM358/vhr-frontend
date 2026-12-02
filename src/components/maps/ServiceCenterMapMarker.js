@@ -20,13 +20,14 @@ const TRACKS_VIEW_SETTLE_MS = 120;
  * @param {boolean} props.selected
  * @param {() => void} props.onPress
  */
-export default function ServiceCenterMapMarker({ shop, selected, onPress }) {
+export default function ServiceCenterMapMarker({ shop, selected, onPress, youLabel = 'You' }) {
   const coord = shopMapCoordinate(shop);
   const lat = coord?.latitude ?? null;
   const lon = coord?.longitude ?? null;
   const category = resolveShopMapPinKey(shop);
   const verified = Boolean(shop?.is_verified);
   const openNow = shop?.is_open_now;
+  const isMyShop = Boolean(shop?.isMyShop);
   const settleTimerRef = useRef(null);
   const layoutLoggedRef = useRef(false);
 
@@ -63,7 +64,17 @@ export default function ServiceCenterMapMarker({ shop, selected, onPress }) {
     if (Platform.OS !== 'android') return undefined;
     refreshTracksViewChanges();
     return clearSettleTimer;
-  }, [selected, category, verified, openNow, shop?.id, refreshTracksViewChanges, clearSettleTimer]);
+  }, [
+    selected,
+    category,
+    verified,
+    openNow,
+    isMyShop,
+    youLabel,
+    shop?.id,
+    refreshTracksViewChanges,
+    clearSettleTimer,
+  ]);
 
   const handlePinLayout = useCallback(
     (event) => {
@@ -101,11 +112,16 @@ export default function ServiceCenterMapMarker({ shop, selected, onPress }) {
     <Marker
       coordinate={{ latitude: lat, longitude: lon }}
       anchor={{ x: 0.5, y: 0.5 }}
-      zIndex={selected ? 12 : 8}
+      zIndex={isMyShop ? 20 : selected ? 12 : 8}
       tracksViewChanges={Platform.OS === 'android' ? tracksViewChanges : false}
       onPress={onPress}
     >
-      <VeversalMapPin shop={shop} selected={selected} onLayout={handlePinLayout} />
+      <VeversalMapPin
+        shop={shop}
+        selected={selected}
+        youLabel={youLabel}
+        onLayout={handlePinLayout}
+      />
     </Marker>
   );
 }
@@ -113,5 +129,6 @@ export default function ServiceCenterMapMarker({ shop, selected, onPress }) {
 export function buildServiceCenterMarkerKey(shop, selected = false) {
   const base = shop.list_id || `shop-${shop.id}`;
   const category = resolveShopMapPinKey(shop);
-  return `${base}-${category}-${selected ? 'sel' : 'nom'}`;
+  const mine = shop?.isMyShop ? 'me' : 'other';
+  return `${base}-${category}-${mine}-${selected ? 'sel' : 'nom'}`;
 }

@@ -192,6 +192,7 @@ export function getCanonicalWebPath(state) {
         repairType: params.repairType,
         vehicleType: params.vehicleType,
         citySlug: params.citySlug,
+        focusShopId: params.focusShopId ?? params.shopId,
       });
     case 'ShopDetail':
       if (params.centerSlug) {
@@ -685,6 +686,9 @@ export function getServiceCenterNavigationStateFromPath(path) {
     if (query.repairType) params.repairType = String(query.repairType);
     if (query.vehicleType) params.vehicleType = String(query.vehicleType);
     if (query.citySlug) params.citySlug = String(query.citySlug).toLowerCase();
+    if (query.focusShopId || query.shopId) {
+      params.focusShopId = String(query.focusShopId || query.shopId);
+    }
     return {
       routes: [{ name: 'ShopMap', params }],
     };

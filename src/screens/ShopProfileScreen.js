@@ -114,7 +114,10 @@ export default function ShopProfileScreen({ navigation, route }) {
         : profile?.city_slug_en || profile?.city_slug) ||
       profile?.city_slug ||
       null;
-    openServiceCenters(navigation, citySlug ? { citySlug } : undefined);
+    const params = {};
+    if (citySlug) params.citySlug = citySlug;
+    if (profile?.id != null) params.focusShopId = Number(profile.id);
+    openServiceCenters(navigation, Object.keys(params).length ? params : undefined);
   }, [navigation, profile]);
 
   if (loading) {
@@ -190,6 +193,13 @@ export default function ShopProfileScreen({ navigation, route }) {
                   'partnerProfile.seeYourselfOnMapHint',
                   null,
                   'Opens discovery so you can see nearby service centers.'
+                )}
+              </Text>
+              <Text style={styles.mapHint}>
+                {t(
+                  'partnerProfile.mapPinFollowsBusinessType',
+                  null,
+                  'Your pin icon follows your primary business type (auto repair = wrench). Change it in Business type — not a custom logo.'
                 )}
               </Text>
             </View>
