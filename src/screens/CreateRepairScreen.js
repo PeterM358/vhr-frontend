@@ -79,9 +79,16 @@ export default function CreateRepairScreen({ navigation, route }) {
   );
   const [kilometers, setKilometers] = useState('');
   const [status] = useState('open');
-  const [targetingMode, setTargetingMode] = useState(
-    preselectedShopId ? 'selected_centers' : route.params?.targetingMode || 'all_qualified'
-  );
+  const [targetingMode, setTargetingMode] = useState(() => {
+    if (preselectedShopId) return 'selected_centers';
+    const fromRoute = route.params?.targetingMode;
+    // Simplified intake: platform broadcast or explicit picks (no verified-only / nearby split).
+    if (fromRoute === 'selected_centers') return 'selected_centers';
+    if (fromRoute === 'operator_assisted' || fromRoute === 'all_qualified' || fromRoute === 'verified_only') {
+      return 'operator_assisted';
+    }
+    return 'operator_assisted';
+  });
   const [serviceCenters, setServiceCenters] = useState([]);
   const [selectedCenterIds, setSelectedCenterIds] = useState(() => {
     if (route.params?.selectedCenterIds?.length) {
@@ -125,7 +132,10 @@ export default function CreateRepairScreen({ navigation, route }) {
         setSelectedCenterIds([preselectedShopId]);
       }
       if (route.params.kilometers !== undefined) setKilometers(route.params.kilometers);
-      if (route.params.targetingMode) setTargetingMode(route.params.targetingMode);
+      if (route.params.targetingMode) {
+        const mode = route.params.targetingMode;
+        setTargetingMode(mode === 'selected_centers' ? 'selected_centers' : 'operator_assisted');
+      }
       if (route.params.selectedCenterIds) {
         setSelectedCenterIds(
           route.params.selectedCenterIds.map((id) => Number(id)).filter((id) => !Number.isNaN(id)),
@@ -374,7 +384,10 @@ export default function CreateRepairScreen({ navigation, route }) {
             .join('\n\n');
           setSymptoms(symptomText);
           setKilometers(editRepair.kilometers != null ? String(editRepair.kilometers) : '');
-          setTargetingMode(editRepair.request_targeting_mode || 'all_qualified');
+          {
+            const mode = editRepair.request_targeting_mode || 'operator_assisted';
+            setTargetingMode(mode === 'selected_centers' ? 'selected_centers' : 'operator_assisted');
+          }
           setSelectedCenterIds(
             Array.isArray(editRepair.preferred_service_centers)
               ? editRepair.preferred_service_centers.map((id) => Number(id)).filter((id) => !Number.isNaN(id))

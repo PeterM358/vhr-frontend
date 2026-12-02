@@ -281,82 +281,89 @@ export function RepairRequestRoutingStep() {
         {t('requestService.whoReceives')}
       </Text>
       <View style={styles.targetingList}>
-        {[
-          {
-            value: 'all_qualified',
-            label: t('requestService.targetingAllQualified'),
-            hint: t(
-              'requestService.targetingAllQualifiedHint',
-              null,
-              'Nearby shops that match your vehicle/service — verified and unverified.'
-            ),
-          },
-          {
-            value: 'selected_centers',
-            label: t('requestService.targetingSelected'),
-            hint: t(
-              'requestService.targetingSelectedHint',
-              null,
-              'Only the centers you pick below (or on the map).'
-            ),
-          },
-          {
-            value: 'verified_only',
-            label: t('requestService.targetingVerified'),
-            hint: t(
-              'requestService.targetingVerifiedHint',
-              null,
-              'Same nearby match, but only Veversal-verified shops.'
-            ),
-          },
-          {
-            value: 'operator_assisted',
-            label: t('requestService.targetingOperator'),
-            hint: t(
+        <Pressable
+          onPress={() => form.setTargetingMode('operator_assisted')}
+          style={[
+            styles.targetingOption,
+            form.targetingMode === 'operator_assisted' && styles.targetingOptionSelected,
+          ]}
+        >
+          <Text
+            style={[
+              styles.targetingOptionText,
+              form.targetingMode === 'operator_assisted' && styles.targetingOptionTextSelected,
+            ]}
+          >
+            {t('requestService.targetingOperator', null, 'Ask platform to choose')}
+          </Text>
+          <Text
+            style={[
+              styles.targetingOptionHint,
+              form.targetingMode === 'operator_assisted' && styles.targetingOptionHintSelected,
+            ]}
+          >
+            {t(
               'requestService.targetingOperatorHint',
               null,
-              'Platform helps route your request.'
-            ),
-          },
-        ].map((opt) => {
-          const selected = form.targetingMode === opt.value;
-          return (
-            <Pressable
-              key={opt.value}
-              onPress={() => form.setTargetingMode(opt.value)}
-              style={[styles.targetingOption, selected && styles.targetingOptionSelected]}
-            >
-              <Text style={[styles.targetingOptionText, selected && styles.targetingOptionTextSelected]}>
-                {opt.label}
-              </Text>
-              {opt.hint ? (
-                <Text
-                  style={[
-                    styles.targetingOptionHint,
-                    selected && styles.targetingOptionHintSelected,
-                  ]}
-                >
-                  {opt.hint}
-                </Text>
-              ) : null}
-            </Pressable>
-          );
-        })}
+              'We notify matching nearby service centers for you.'
+            )}
+          </Text>
+        </Pressable>
+
+        <Pressable
+          onPress={() => form.setTargetingMode('selected_centers')}
+          style={[
+            styles.targetingOption,
+            form.targetingMode === 'selected_centers' && styles.targetingOptionSelected,
+          ]}
+        >
+          <Text
+            style={[
+              styles.targetingOptionText,
+              form.targetingMode === 'selected_centers' && styles.targetingOptionTextSelected,
+            ]}
+          >
+            {t('requestService.targetingSelected', null, 'Select from list')}
+          </Text>
+          <Text
+            style={[
+              styles.targetingOptionHint,
+              form.targetingMode === 'selected_centers' && styles.targetingOptionHintSelected,
+            ]}
+          >
+            {t(
+              'requestService.targetingSelectedHint',
+              null,
+              'Search and pick one or more service centers.'
+            )}
+          </Text>
+        </Pressable>
+
+        {typeof form.handleChooseOnMap === 'function' ? (
+          <Pressable
+            onPress={() => {
+              form.setTargetingMode('selected_centers');
+              form.handleChooseOnMap();
+            }}
+            style={styles.targetingOption}
+          >
+            <Text style={styles.targetingOptionText}>
+              {t('requestService.chooseOnMap', null, 'Choose on map')}
+            </Text>
+            <Text style={styles.targetingOptionHint}>
+              {t(
+                'requestService.chooseOnMapHint',
+                null,
+                'Open the map and pick a service center pin.'
+              )}
+            </Text>
+          </Pressable>
+        ) : null}
       </View>
 
       {form.targetingMode === 'selected_centers' ? (
         <View style={styles.centerBlock}>
           <Text style={styles.centerLabel}>{t('requestService.preferredCenters')}</Text>
-          {typeof form.handleChooseOnMap === 'function' ? (
-            <Button
-              mode="outlined"
-              icon="map-marker-radius"
-              onPress={form.handleChooseOnMap}
-              style={{ alignSelf: 'flex-start', marginBottom: 8 }}
-            >
-              {t('requestService.chooseOnMap', null, 'Choose on map')}
-            </Button>
-          ) : null}
           <TextInput
             mode="outlined"
             value={centerQuery}
