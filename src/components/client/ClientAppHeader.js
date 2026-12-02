@@ -12,8 +12,8 @@ import CompactLanguageSelector from '../common/CompactLanguageSelector';
 import BackHeaderButton, {
   backControlAccessibilityLabel,
   useEffectiveIconOnlyBack,
-} from '../../navigation/BackHeaderButton';
-import GlassNavIconButton from '../../navigation/GlassNavIconButton';
+} from '../navigation/BackHeaderButton';
+import GlassNavIconButton from '../navigation/GlassNavIconButton';
 import { useIsCompactChrome } from '../../hooks/useCompactChrome';
 import useClientHeaderChrome from '../../hooks/useClientHeaderChrome';
 import { useTranslation } from '../../i18n';
