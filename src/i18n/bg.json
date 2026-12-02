@@ -174,7 +174,10 @@
     "back": "Назад",
     "map": "Карта",
     "dashboard": "Табло",
-    "backToDashboard": "Табло"
+    "backToDashboard": "Назад"
+  },
+  "clientChrome": {
+    "notifications": "Известия"
   },
   "drawer": {
     "client": {
@@ -4395,7 +4398,7 @@
     "submissionFailed": "Изпращането неуспешно",
     "backRequests": "Заявки",
     "backServiceCenter": "Сервиз",
-    "backDashboard": "Табло",
+    "backDashboard": "Назад",
     "requestFrom": "Заявка към {label}",
     "description": "Описание",
     "selectRepairType": "Избери тип ремонт",

@@ -12,7 +12,7 @@ import StatusBadge from '../ui/StatusBadge';
 import EmptyStateCard from '../ui/EmptyStateCard';
 import ClientRepairOffers from './ClientRepairOffers';
 import { COLORS } from '../../constants/colors';
-import AppNavigationBar from '../common/AppNavigationBar';
+import ClientAppHeader from './ClientAppHeader';
 import { useScrollShadow } from '../../hooks/useScrollShadow';
 import { useClientDashboardBack, useGoBackOr } from '../../navigation/appNavBarBack';
 import { syncWebPath } from '../../navigation/authNavigation';
@@ -228,9 +228,9 @@ export default function ClientRepairsList({ navigation, route }) {
 
   return (
     <ScreenBackground safeArea={false}>
-      <AppNavigationBar
+      <ClientAppHeader
         title={screenTitle}
-        backLabel={fromVehicleDetail ? t('vehicles.vehicle') : t('navigation.dashboard')}
+        backLabel={fromVehicleDetail ? t('vehicles.vehicle') : t('common.back')}
         onBack={handleBack}
         scrolled={scrolled}
       />

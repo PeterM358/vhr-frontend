@@ -64,7 +64,7 @@ import { getMyShopProfiles } from '../api/profiles';
 import { getOffersForRepair, bookOffer, unbookOffer, deleteOffer } from '../api/offers';
 import { RepairsList } from '../components/shop/RepairsList';
 import RepairOutcomePanel from '../components/client/RepairOutcomePanel';
-import AppNavigationBar from '../components/common/AppNavigationBar';
+import ClientAppHeader from '../components/client/ClientAppHeader';
 import PartnerAppHeader from '../components/partner/PartnerAppHeader';
 import ScreenBackground from '../components/ScreenBackground';
 import { useScrollShadow } from '../hooks/useScrollShadow';
@@ -2738,7 +2738,10 @@ export default function RepairDetailScreen({ route, navigation }) {
       const displayName = String(name || '').trim() || '—';
       if (!canOpenShopProfile || displayName === '—') {
         return (
-          <Text style={[styles.summaryValue, emphasize ? styles.summaryValueEmphasis : null]}>
+          <Text
+            style={[styles.summaryValue, emphasize ? styles.summaryValueEmphasis : null]}
+            numberOfLines={2}
+          >
             {displayName}
           </Text>
         );
@@ -2749,7 +2752,10 @@ export default function RepairDetailScreen({ route, navigation }) {
           accessibilityRole="link"
           style={({ pressed }) => [pressed ? { opacity: 0.85 } : null]}
         >
-          <Text style={[styles.summaryValue, styles.shopNameLink, emphasize ? styles.summaryValueEmphasis : null]}>
+          <Text
+            style={[styles.summaryValue, styles.shopNameLink, emphasize ? styles.summaryValueEmphasis : null]}
+            numberOfLines={2}
+          >
             {displayName}
           </Text>
           <Text style={styles.shopTapHint}>{t('vehicles.detail.tapForShopProfile')}</Text>
@@ -4928,11 +4934,10 @@ export default function RepairDetailScreen({ route, navigation }) {
           scrolled={scrolled}
         />
       ) : (
-        <AppNavigationBar
+        <ClientAppHeader
           title={navTitle}
-          backLabel={backLabel}
+          backLabel={backLabel || t('common.back')}
           onBack={onBack}
-          iconOnlyBack={Boolean(backLabel && String(backLabel).length > 8)}
           showBack={Boolean(returnTo || route.params?.backLabel || route.params?.backLabelKey || navigation.canGoBack?.())}
           scrolled={scrolled}
         />
@@ -7254,11 +7259,14 @@ const styles = StyleSheet.create({
   summaryLabel: {
     color: COLORS.TEXT_MUTED,
     fontSize: 13,
-    flex: 1,
+    flexShrink: 0,
+    maxWidth: '42%',
     paddingRight: 8,
   },
   summaryValue: {
     flex: 1,
+    flexShrink: 1,
+    minWidth: 0,
     textAlign: 'right',
     color: COLORS.TEXT_DARK,
     fontSize: 14,
@@ -7266,11 +7274,15 @@ const styles = StyleSheet.create({
   },
   summaryValueCol: {
     flex: 1,
+    flexShrink: 1,
+    minWidth: 0,
     alignItems: 'flex-end',
   },
   shopNameLink: {
     color: COLORS.PRIMARY,
     fontWeight: '700',
+    flexShrink: 1,
+    minWidth: 0,
   },
   shopTapHint: {
     color: COLORS.TEXT_MUTED,

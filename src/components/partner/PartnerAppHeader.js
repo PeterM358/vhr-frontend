@@ -161,14 +161,14 @@ export default function PartnerAppHeader({
 
   return (
     <AppNavigationBar
-      title={title}
-      subtitle={subtitle}
+      title={isCompactChrome ? undefined : title}
+      subtitle={isCompactChrome ? undefined : subtitle}
       showBack={false}
       backLabel={backLabel}
       onBack={onBack}
-      iconOnlyBack={iconOnlyBack}
+      iconOnlyBack
       scrolled={scrolled}
-      compact={compact}
+      compact={compact || isCompactChrome}
       showLanguageSelector={false}
       leftAction={
         <View style={styles.leftRow}>

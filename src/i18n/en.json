@@ -174,7 +174,10 @@
     "back": "Back",
     "map": "Map",
     "dashboard": "Dashboard",
-    "backToDashboard": "Dashboard"
+    "backToDashboard": "Back"
+  },
+  "clientChrome": {
+    "notifications": "Notifications"
   },
   "drawer": {
     "client": {
@@ -4442,7 +4445,7 @@
     "submissionFailed": "Submission failed",
     "backRequests": "Requests",
     "backServiceCenter": "Service center",
-    "backDashboard": "Dashboard",
+    "backDashboard": "Back",
     "requestFrom": "Request from {label}",
     "description": "Description",
     "selectRepairType": "Select repair type",
