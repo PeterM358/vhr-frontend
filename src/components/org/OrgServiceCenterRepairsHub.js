@@ -31,9 +31,9 @@ import {
 import { todayCalendarRange, isScheduledToday } from '../../utils/dashboardDate';
 import { resetShopDrawerRepairs } from '../../navigation/drawerNavigation';
 import {
-  navigateToPartnerAddServiceCenter,
   navigateToPartnerCalendar,
   navigateToPartnerDashboard,
+  navigateToPartnerOnboarding,
   navigateToPartnerRepairDetail,
   navigateToPartnerRepairOffer,
   navigateToOrgCompanyAccount,
@@ -172,24 +172,32 @@ export default function OrgServiceCenterRepairsHub({ org, onCountsChange }) {
   );
   const canSendOffers = canSendPartnerOffers(shopContext.shopProfile);
 
-  const openAddLocation = useCallback(() => {
-    navigateToPartnerAddServiceCenter(navigation, {
+  const openWorkshopSetup = useCallback(() => {
+    // Always use the guided wizard (red/green step dots). Prefer the location
+    // step when a shop already exists; otherwise start the wizard so Continue
+    // can create + save the profile.
+    if (shopContext.hasLinkedLocation || shopContext.shopId) {
+      navigateToPartnerOnboarding(navigation, {
+        stepId: 'location',
+        orgId: org?.id,
+        shopId: shopContext.shopId || undefined,
+      });
+      return;
+    }
+    navigateToPartnerOnboarding(navigation, {
       orgId: org?.id,
-      fromOrgOnboarding: true,
-      initialName: String(org?.display_name || org?.name || '').trim() || undefined,
     });
-  }, [navigation, org?.display_name, org?.id, org?.name]);
+  }, [navigation, org?.id, shopContext.hasLinkedLocation, shopContext.shopId]);
 
   const openFullWorkspace = useCallback(() => {
     if (shopContext.hasShopMembership || shopContext.hasLinkedLocation) {
       navigateToPartnerDashboard(navigation);
       return;
     }
-    // No shop yet — go to add-location, not wizard step 1 (business type).
-    openAddLocation();
+    openWorkshopSetup();
   }, [
     navigation,
-    openAddLocation,
+    openWorkshopSetup,
     shopContext.hasLinkedLocation,
     shopContext.hasShopMembership,
   ]);
@@ -304,7 +312,7 @@ export default function OrgServiceCenterRepairsHub({ org, onCountsChange }) {
           null,
           'Link a shop location to receive requests and run bay repairs.',
         ),
-        onPress: openAddLocation,
+        onPress: openWorkshopSetup,
       });
     }
 
@@ -312,7 +320,7 @@ export default function OrgServiceCenterRepairsHub({ org, onCountsChange }) {
   }, [
     navigation,
     ongoingCount,
-    openAddLocation,
+    openWorkshopSetup,
     openFullWorkspace,
     shopContext.hasLinkedLocation,
     shopContext.hasShopMembership,

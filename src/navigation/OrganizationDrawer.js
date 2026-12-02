@@ -372,7 +372,10 @@ function CustomDrawerContent(props) {
             orgId: org?.id,
           });
         } else {
-          navigateToPartnerAddServiceCenter(navigation, { orgId: org?.id });
+          navigateToPartnerOnboarding(navigation, {
+            orgId: org?.id,
+            seedName: String(org?.display_name || org?.name || '').trim() || undefined,
+          });
         }
         return;
       }

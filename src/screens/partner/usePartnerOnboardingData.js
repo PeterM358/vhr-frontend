@@ -229,7 +229,7 @@ function computeResumeStepId(completion, savedStepId, preferredStepId = null) {
   return savedStepId || null;
 }
 
-export function usePartnerOnboardingData({ preferredStepId = null, preferredShopId = null } = {}) {
+export function usePartnerOnboardingData({ preferredStepId = null, preferredShopId = null, seedName = null } = {}) {
   const [ready, setReady] = useState(false);
   const [error, setError] = useState(null);
   const [initialValues, setInitialValues] = useState({});
@@ -248,6 +248,8 @@ export function usePartnerOnboardingData({ preferredStepId = null, preferredShop
   preferredStepIdRef.current = preferredStepId;
   const preferredShopIdRef = useRef(preferredShopId);
   preferredShopIdRef.current = preferredShopId;
+  const seedNameRef = useRef(seedName);
+  seedNameRef.current = seedName;
 
   useEffect(() => {
     let active = true;
@@ -282,10 +284,14 @@ export function usePartnerOnboardingData({ preferredStepId = null, preferredShop
           Array.isArray(progress.completed_step_ids) ? progress.completed_step_ids : []
         );
 
-        setInitialValues({
+        const seeded = {
           ...profileToValues(profile),
           ...(progress.values && typeof progress.values === 'object' ? progress.values : {}),
-        });
+        };
+        if (!profile && seedNameRef.current && !String(seeded.name || '').trim()) {
+          seeded.name = String(seedNameRef.current).trim();
+        }
+        setInitialValues(seeded);
 
         setTaxonomy({
           businessCategories: Array.isArray(taxo?.business_categories) ? taxo.business_categories : [],

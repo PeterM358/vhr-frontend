@@ -162,13 +162,13 @@ export default function OrganizationOnboardingScreen({ navigation }) {
     // Service-center orgs need a workshop pin before requests can land — go
     // straight to add-location instead of dumping on empty OrgHome.
     if (selectedActivities.includes('service_center')) {
+      // Guided shop wizard with step dots (business → location → …).
       navigation.reset(
         buildShopAuthReset({
-          name: 'AddPartnerServiceCenter',
+          name: 'PartnerOnboarding',
           params: {
             orgId: org.id,
-            fromOrgOnboarding: true,
-            initialName: String(org.display_name || companyName || '').trim(),
+            seedName: String(org.display_name || companyName || '').trim(),
           },
         }),
       );

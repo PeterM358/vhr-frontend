@@ -244,7 +244,7 @@
       "goToTab": "Open {tab} tab",
       "openTabFor": "Fix {item} — open {tab} tab",
       "fix": "Fix",
-      "locationHint": "Add your registered address below so customers can find you. A map pin comes when you link a service-center location.",
+      "locationHint": "Add your workshop in the guided setup (map pin + address). Legal address below is for company registration.",
       "accountLead": "Personal login, nickname, and notification preferences for your user — separate from company details.",
       "openMyAccount": "Open my account",
       "tabs": {
@@ -261,7 +261,10 @@
         "publicListing": "Public listing on (URL slug set)",
         "location": "Location: address or map pin",
         "legal": "Company legal details filled"
-      }
+      },
+      "goToWorkshopSetup": "Open workshop setup",
+      "openWorkshopSetup": "Open workshop setup",
+      "openWorkshopLocation": "Fix location — open workshop setup"
     },
     "calendar": {
       "title": "Fleet deadlines",

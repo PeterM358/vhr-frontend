@@ -31,7 +31,11 @@ import {
   isOrgLocationComplete,
   normalizeOrgAccountTab,
 } from '../utils/orgCompanySetup';
-import { navigateToOrgHome, navigateToProfile } from '../navigation/webNavigation';
+import {
+  navigateToOrgHome,
+  navigateToPartnerOnboarding,
+  navigateToProfile,
+} from '../navigation/webNavigation';
 import { useTranslation } from '../i18n';
 import { STORAGE_KEYS } from '../constants/storageKeys';
 import { useScrollContentBottomPadding } from '../utils/mobileWebInsets';
@@ -288,6 +292,22 @@ export default function OrgCompanyAccountScreen({ navigation, route }) {
     }
   };
 
+  const openWorkshopLocation = useCallback(() => {
+    // Guided wizard keeps the red/green step dots. Jump to location when a
+    // shop already exists; otherwise start setup with the company name seeded.
+    if (hasShopLocations) {
+      navigateToPartnerOnboarding(navigation, {
+        stepId: 'location',
+        orgId: orgId || routeOrgId,
+      });
+      return;
+    }
+    navigateToPartnerOnboarding(navigation, {
+      orgId: orgId || routeOrgId,
+      seedName: String(orgName || '').trim() || undefined,
+    });
+  }, [hasShopLocations, navigation, orgId, orgName, routeOrgId]);
+
   const onEmbeddedSaved = useCallback(() => {
     setRefreshKey((n) => n + 1);
     load();
@@ -377,17 +397,31 @@ export default function OrgCompanyAccountScreen({ navigation, route }) {
                     return (
                       <Pressable
                         key={row.id}
-                        onPress={() => openTab(row.tab)}
+                        onPress={() => {
+                          if (row.id === 'location') {
+                            openWorkshopLocation();
+                            return;
+                          }
+                          openTab(row.tab);
+                        }}
                         style={({ pressed }) => [
                           styles.todoRow,
                           pressed && styles.todoRowPressed,
                         ]}
                         accessibilityRole="button"
-                        accessibilityLabel={t(
-                          'org.companyAccount.openTabFor',
-                          { item: label, tab: tabLabel(row.tab, t) },
-                          `Fix ${label} — open ${tabLabel(row.tab, t)} tab`,
-                        )}
+                        accessibilityLabel={
+                          row.id === 'location'
+                            ? t(
+                                'org.companyAccount.openWorkshopLocation',
+                                null,
+                                `Fix ${label} — open workshop location setup`,
+                              ).replace('{item}', label)
+                            : t(
+                                'org.companyAccount.openTabFor',
+                                { item: label, tab: tabLabel(row.tab, t) },
+                                `Fix ${label} — open ${tabLabel(row.tab, t)} tab`,
+                              )
+                        }
                       >
                         <MaterialCommunityIcons
                           name="alert-circle-outline"
@@ -397,11 +431,17 @@ export default function OrgCompanyAccountScreen({ navigation, route }) {
                         <View style={styles.todoCopy}>
                           <Text style={styles.todoLabel}>{label}</Text>
                           <Text style={styles.todoTab}>
-                            {t(
-                              'org.companyAccount.goToTab',
-                              { tab: tabLabel(row.tab, t) },
-                              `Open ${tabLabel(row.tab, t)} tab`,
-                            )}
+                            {row.id === 'location'
+                              ? t(
+                                  'org.companyAccount.goToWorkshopSetup',
+                                  null,
+                                  'Open workshop setup',
+                                )
+                              : t(
+                                  'org.companyAccount.goToTab',
+                                  { tab: tabLabel(row.tab, t) },
+                                  `Open ${tabLabel(row.tab, t)} tab`,
+                                )}
                           </Text>
                         </View>
                         <MaterialCommunityIcons name="chevron-right" size={18} color="#C2410C" />
@@ -438,13 +478,28 @@ export default function OrgCompanyAccountScreen({ navigation, route }) {
               {tab === 'company' ? (
                 <>
                   {checklist.isServiceCenter && !hasShopLocations ? (
-                    <Text style={styles.locationHint}>
-                      {t(
-                        'org.companyAccount.locationHint',
-                        null,
-                        'Add your registered address below so customers can find you. A map pin comes when you link a service-center location.',
-                      )}
-                    </Text>
+                    <View style={styles.locationCallout}>
+                      <Text style={styles.locationHint}>
+                        {t(
+                          'org.companyAccount.locationHint',
+                          null,
+                          'Add your workshop in the guided setup (map pin + address). Legal address below is for company registration.',
+                        )}
+                      </Text>
+                      <Button
+                        mode="contained"
+                        onPress={openWorkshopLocation}
+                        buttonColor={COLORS.PRIMARY}
+                        textColor="#fff"
+                        style={styles.locationCta}
+                      >
+                        {t(
+                          'org.companyAccount.openWorkshopSetup',
+                          null,
+                          'Open workshop setup',
+                        )}
+                      </Button>
+                    </View>
                   ) : null}
                   <OrgLegalEntityScreen
                     navigation={navigation}
