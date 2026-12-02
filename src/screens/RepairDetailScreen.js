@@ -4094,6 +4094,12 @@ export default function RepairDetailScreen({ route, navigation }) {
               onPress={() =>
                 navigateToPartnerRepairOffer(navigation, repairId, {
                   selectedOfferParts: [],
+                  repair: {
+                    id: repairId,
+                    client_preferred_start: repair?.client_preferred_start || null,
+                    client_preferred_end: repair?.client_preferred_end || null,
+                    availability_notes: repair?.availability_notes || null,
+                  },
                 })
               }
               style={{ marginBottom: 10 }}
