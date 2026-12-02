@@ -365,17 +365,11 @@ function CustomDrawerContent(props) {
     }
     if (normalized === 'OrgLocations') {
       if (orgHasServiceCenterActivity(org)) {
-        if (org?.has_shop_locations) {
-          navigateToPartnerOnboarding(navigation, {
-            stepId: 'location',
-            orgId: org?.id,
-          });
-        } else {
-          navigateToPartnerOnboarding(navigation, {
-            orgId: org?.id,
-            seedName: String(org?.display_name || org?.name || '').trim() || undefined,
-          });
-        }
+        navigateToPartnerOnboarding(navigation, {
+          stepId: 'location',
+          orgId: org?.id,
+          seedName: String(org?.display_name || org?.name || '').trim() || undefined,
+        });
         return;
       }
       if (orgHasModule(org, 'warehouse')) {

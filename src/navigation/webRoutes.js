@@ -541,6 +541,15 @@ export function partnerOnboarding(params = {}) {
   if (params.shopId != null && params.shopId !== '') {
     query.shopId = String(normalizeId(params.shopId));
   }
+  if (params.stepId != null && String(params.stepId).trim() !== '') {
+    query.stepId = String(params.stepId).trim();
+  }
+  if (params.orgId != null && params.orgId !== '') {
+    query.orgId = String(normalizeId(params.orgId));
+  }
+  if (params.seedName != null && String(params.seedName).trim() !== '') {
+    query.seedName = String(params.seedName).trim();
+  }
   return buildPathWithQuery(`${PARTNER}/onboarding`, query);
 }
 

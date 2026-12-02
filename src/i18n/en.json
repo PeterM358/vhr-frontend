@@ -3441,7 +3441,9 @@
     "publishRecommendedHint": "Tap Photos or About to finish — then open your dashboard.",
     "publishMissingHint": "Tap a missing item to jump to its wizard step.",
     "servicesExtraHint": "These are extra offerings (pickup, courtesy car, …). Repair operations come in a later step — you can also add your own label here if it is missing.",
-    "addCustomService": "Add custom service"
+    "addCustomService": "Add custom service",
+    "searchCity": "Search city",
+    "searchCityPlaceholder": "e.g. Sofia"
   },
   "createVehicle": {
     "title": "Add vehicle",

@@ -37,6 +37,7 @@ import {
   resolveCountryCityFromCoords,
 } from '../../utils/reverseGeocodeLocation';
 import { sortCitiesForPicker } from '../../utils/sortCitiesForPicker';
+import useDebouncedValue from '../../utils/useDebouncedValue';
 import {
   WEEKDAYS_MON_FIRST,
   DAY_KEY,
@@ -469,6 +470,8 @@ export function PartnerLocationStep() {
   const { values, setValues } = useWizard();
   const [countries, setCountries] = useState([]);
   const [cities, setCities] = useState([]);
+  const [citySearch, setCitySearch] = useState('');
+  const debouncedCitySearch = useDebouncedValue(citySearch, 300);
   const [resolvingMapLocation, setResolvingMapLocation] = useState(false);
   const mapPickHandledRef = useRef(null);
 
@@ -504,7 +507,11 @@ export function PartnerLocationStep() {
         return;
       }
       try {
-        const rows = await getCitiesForCountry(values.country);
+        const q = String(debouncedCitySearch || '').trim();
+        const rows = await getCitiesForCountry(values.country, {
+          search: q.length >= 2 ? q : undefined,
+          limit: q.length >= 2 ? 80 : 250,
+        });
         if (cancelled) return;
         const countryRow = countries.find((c) => Number(c.id) === Number(values.country));
         const sorted = sortCitiesForPicker(
@@ -526,7 +533,15 @@ export function PartnerLocationStep() {
     return () => {
       cancelled = true;
     };
-  }, [values.country, values.city, values.city_name, values.country_name, countries, t]);
+  }, [
+    values.country,
+    values.city,
+    values.city_name,
+    values.country_name,
+    countries,
+    debouncedCitySearch,
+    t,
+  ]);
 
   const applyMapPick = useCallback(
     async (pick) => {
@@ -637,6 +652,7 @@ export function PartnerLocationStep() {
           phone_national: values.phone_national || '',
         })
       : {};
+    setCitySearch('');
     setValues({
       country: countryId,
       country_name: countryRow?.name || '',
@@ -649,7 +665,7 @@ export function PartnerLocationStep() {
       return;
     }
     try {
-      const cityList = await getCitiesForCountry(countryId);
+      const cityList = await getCitiesForCountry(countryId, { limit: 250 });
       setCities(sortCitiesForPicker(Array.isArray(cityList) ? cityList : [], countryRow?.name));
     } catch {
       setCities([]);
@@ -757,6 +773,16 @@ export function PartnerLocationStep() {
         </View>
 
         <Text style={styles.fieldLabel}>{t('partnerOnboarding.city', null, 'City')}</Text>
+        <TextInput
+          mode="outlined"
+          dense
+          label={t('partnerOnboarding.searchCity', null, 'Search city')}
+          value={citySearch}
+          onChangeText={setCitySearch}
+          style={styles.input}
+          editable={values.country != null && values.country !== ''}
+          placeholder={t('partnerOnboarding.searchCityPlaceholder', null, 'e.g. Sofia')}
+        />
         <View style={styles.pickerWrap}>
           <Picker
             selectedValue={values.city != null ? Number(values.city) : null}

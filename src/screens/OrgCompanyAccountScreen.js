@@ -293,20 +293,13 @@ export default function OrgCompanyAccountScreen({ navigation, route }) {
   };
 
   const openWorkshopLocation = useCallback(() => {
-    // Guided wizard keeps the red/green step dots. Jump to location when a
-    // shop already exists; otherwise start setup with the company name seeded.
-    if (hasShopLocations) {
-      navigateToPartnerOnboarding(navigation, {
-        stepId: 'location',
-        orgId: orgId || routeOrgId,
-      });
-      return;
-    }
+    // Always land on wizard step 2 (location) — not business type.
     navigateToPartnerOnboarding(navigation, {
+      stepId: 'location',
       orgId: orgId || routeOrgId,
       seedName: String(orgName || '').trim() || undefined,
     });
-  }, [hasShopLocations, navigation, orgId, orgName, routeOrgId]);
+  }, [navigation, orgId, orgName, routeOrgId]);
 
   const onEmbeddedSaved = useCallback(() => {
     setRefreshKey((n) => n + 1);

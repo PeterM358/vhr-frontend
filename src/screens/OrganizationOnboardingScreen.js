@@ -168,6 +168,7 @@ export default function OrganizationOnboardingScreen({ navigation }) {
           name: 'PartnerOnboarding',
           params: {
             orgId: org.id,
+            stepId: 'location',
             seedName: String(org.display_name || companyName || '').trim(),
           },
         }),

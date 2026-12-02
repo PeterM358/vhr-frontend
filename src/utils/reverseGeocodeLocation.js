@@ -74,9 +74,11 @@ async function reverseGeocodeNominatim(latitude, longitude) {
     const data = await res.json();
     const addr = data?.address || {};
     const countryIso = String(addr.country_code || '').trim().toUpperCase();
+    // Prefer real city/town — municipality/village often mis-label Sofia pins
+    // (e.g. Bozhurishte) when the pin is on a Sofia boulevard.
     const cityName =
       String(
-        addr.city || addr.town || addr.village || addr.municipality || addr.suburb || ''
+        addr.city || addr.town || addr.city_district || addr.suburb || addr.village || addr.municipality || ''
       ).trim() || '';
     const street = [addr.road, addr.house_number].filter(Boolean).join(' ').trim();
     const postalCode = String(addr.postcode || '').trim();
@@ -195,8 +197,40 @@ export async function resolveCountryCityFromCoords({
     };
   }
 
-  const cities = await getCitiesFn(country.id);
-  const city = matchCity(cities, geo.cityName, lat, lon);
+  const cities = await getCitiesFn(country.id, { limit: 250 });
+  let city = matchCity(cities, geo.cityName, lat, lon);
+
+  // Search API so capitals like Sofia are found even when outside the first page.
+  const searchName = String(geo.cityName || '').trim();
+  if (searchName) {
+    try {
+      const searched = await getCitiesFn(country.id, { search: searchName, limit: 50 });
+      const hit = matchCity(searched, searchName, lat, lon);
+      if (hit) city = hit;
+    } catch {
+      // keep nearest/list match
+    }
+  }
+
+  // BG Sofia metro postcodes are 1xxx — prefer Sofia over a nearby municipality.
+  const iso = String(country.iso2 || geo.countryIso || '').trim().toUpperCase();
+  const postal = String(geo.postalCode || '').trim();
+  if (iso === 'BG' && /^1\d{3}$/.test(postal)) {
+    try {
+      const sofiaHits = await getCitiesFn(country.id, { search: 'Sofia', limit: 15 });
+      const sofia = (Array.isArray(sofiaHits) ? sofiaHits : []).find((c) =>
+        /^(sofia|софия)\b/i.test(String(c.name || '').trim()),
+      );
+      if (sofia) city = sofia;
+    } catch {
+      // keep previous match
+    }
+  }
+
+  const mergedCities = Array.isArray(cities) ? [...cities] : [];
+  if (city?.id != null && !mergedCities.some((c) => Number(c.id) === Number(city.id))) {
+    mergedCities.unshift(city);
+  }
 
   return {
     countryId: country.id,
@@ -205,6 +239,6 @@ export async function resolveCountryCityFromCoords({
     cityName: city?.name || geo.cityName || '',
     addressHint: geo.street || '',
     postalCode: geo.postalCode || '',
-    cities,
+    cities: mergedCities,
   };
 }

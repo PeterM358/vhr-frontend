@@ -312,6 +312,7 @@ export default function PartnerOnboardingScreen({ navigation }) {
           iconOnlyBack
         />
         <WizardEngine
+          key={`wizard-${preferredStepId || 'default'}-${preferredShopId || 'none'}`}
           steps={steps}
           adapter={adapter}
           initialValues={initialValues}

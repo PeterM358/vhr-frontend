@@ -173,21 +173,14 @@ export default function OrgServiceCenterRepairsHub({ org, onCountsChange }) {
   const canSendOffers = canSendPartnerOffers(shopContext.shopProfile);
 
   const openWorkshopSetup = useCallback(() => {
-    // Always use the guided wizard (red/green step dots). Prefer the location
-    // step when a shop already exists; otherwise start the wizard so Continue
-    // can create + save the profile.
-    if (shopContext.hasLinkedLocation || shopContext.shopId) {
-      navigateToPartnerOnboarding(navigation, {
-        stepId: 'location',
-        orgId: org?.id,
-        shopId: shopContext.shopId || undefined,
-      });
-      return;
-    }
+    // Location / setup CTAs must open step 2 (location), not business.
     navigateToPartnerOnboarding(navigation, {
+      stepId: 'location',
       orgId: org?.id,
+      shopId: shopContext.shopId || undefined,
+      seedName: String(org?.display_name || org?.name || '').trim() || undefined,
     });
-  }, [navigation, org?.id, shopContext.hasLinkedLocation, shopContext.shopId]);
+  }, [navigation, org?.display_name, org?.id, org?.name, shopContext.shopId]);
 
   const openFullWorkspace = useCallback(() => {
     if (shopContext.hasShopMembership || shopContext.hasLinkedLocation) {
