@@ -117,10 +117,18 @@ export async function createRepair(token, data) {
 }
 
 // ✅ Get single repair by ID
-export async function getRepairById(token, repairId) {
-  const response = await fetch(`${API_BASE_URL}/api/repairs/repair/${repairId}/`, {
-    headers: { Authorization: `Bearer ${token}` },
-  });
+export async function getRepairById(token, repairId, options = {}) {
+  const params = new URLSearchParams();
+  if (options.shopProfileId != null && String(options.shopProfileId).trim() !== '') {
+    params.set('shop_profile_id', String(options.shopProfileId).trim());
+  }
+  const qs = params.toString();
+  const response = await fetch(
+    `${API_BASE_URL}/api/repairs/repair/${repairId}/${qs ? `?${qs}` : ''}`,
+    {
+      headers: { Authorization: `Bearer ${token}` },
+    },
+  );
   if (!response.ok) throw new Error('Failed to fetch repair');
   return await response.json();
 }

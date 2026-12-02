@@ -645,6 +645,12 @@ export default function RepairsList() {
       const offerParams = {
         selectedOfferParts: [],
         includeRepairDetail: false,
+        repair: {
+          id: repairId,
+          client_preferred_start: repair?.client_preferred_start || null,
+          client_preferred_end: repair?.client_preferred_end || null,
+          availability_notes: repair?.availability_notes || null,
+        },
       };
       if (repair?.current_offer_id) {
         offerParams.offerId = repair.current_offer_id;

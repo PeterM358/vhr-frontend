@@ -893,6 +893,20 @@ export default function CreateOrUpdateOfferScreen({ route, navigation }) {
   // Shop can still change only that slot before sending the offer.
   useEffect(() => {
     let active = true;
+    const applyPreferred = (startRaw, endRaw) => {
+      if (!startRaw) return false;
+      const start = new Date(startRaw);
+      if (Number.isNaN(start.getTime())) return false;
+      setBringAt(start);
+      setWorkingDate(new Date(start.getTime()));
+      if (endRaw) {
+        const end = new Date(endRaw);
+        if (!Number.isNaN(end.getTime()) && end.getTime() > start.getTime()) {
+          setPickupAt(end);
+        }
+      }
+      return true;
+    };
     const loadPreferredVisit = async () => {
       if (existingOffer?.id) return;
       const rid = repairId ?? route.params?.repairId ?? null;
@@ -902,25 +916,25 @@ export default function CreateOrUpdateOfferScreen({ route, navigation }) {
         hydratedPreferredRepairIdRef.current = rid;
         return;
       }
+      // List/detail navigation may already carry preferred times — use them first.
+      const fromParams = route.params?.repair || route.params?.repairSummary || null;
+      if (
+        fromParams &&
+        applyPreferred(fromParams.client_preferred_start, fromParams.client_preferred_end)
+      ) {
+        hydratedPreferredRepairIdRef.current = rid;
+        return;
+      }
       try {
         const token = await AsyncStorage.getItem('@access_token');
         if (!token) return;
-        const repair = await getRepairById(token, rid);
+        const shopProfileId = await AsyncStorage.getItem('@current_shop_id');
+        const repair = await getRepairById(token, rid, {
+          shopProfileId: shopProfileId || undefined,
+        });
         if (!active || !repair) return;
         hydratedPreferredRepairIdRef.current = rid;
-        const startRaw = repair.client_preferred_start;
-        const endRaw = repair.client_preferred_end;
-        if (!startRaw) return;
-        const start = new Date(startRaw);
-        if (Number.isNaN(start.getTime())) return;
-        setBringAt(start);
-        setWorkingDate(new Date(start.getTime()));
-        if (endRaw) {
-          const end = new Date(endRaw);
-          if (!Number.isNaN(end.getTime()) && end.getTime() > start.getTime()) {
-            setPickupAt(end);
-          }
-        }
+        applyPreferred(repair.client_preferred_start, repair.client_preferred_end);
       } catch (err) {
         if (__DEV__) {
           console.warn('offer preferred visit load failed', err);
@@ -931,7 +945,7 @@ export default function CreateOrUpdateOfferScreen({ route, navigation }) {
     return () => {
       active = false;
     };
-  }, [repairId, route.params?.repairId, existingOffer?.id, bringAt]);
+  }, [repairId, route.params?.repairId, route.params?.repair, route.params?.repairSummary, existingOffer?.id, bringAt]);
 
   useEffect(() => {
     let active = true;
