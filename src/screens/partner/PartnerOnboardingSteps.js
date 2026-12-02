@@ -770,7 +770,7 @@ export function PartnerPricesStep() {
           {t(
             'partnerOnboarding.pricesHint',
             null,
-            'Customers need at least one published operation price before your profile can go live.'
+            'Your selected services open ready in the price list. Set labor from–to (e.g. cars 10–100, trucks 50–150), publish at least one.'
           )}
         </Text>
         <Text style={styles.readinessLead}>
@@ -787,7 +787,7 @@ export function PartnerPricesStep() {
           mode="contained"
           icon="currency-usd"
           style={{ marginTop: 12 }}
-          onPress={() => navigation.navigate('ShopServiceMenu')}
+          onPress={() => navigation.navigate('ShopServiceMenu', { seedFromOffered: true })}
           disabled={!opCount}
         >
           {t('partnerOnboarding.openPriceList', null, 'Open price list')}

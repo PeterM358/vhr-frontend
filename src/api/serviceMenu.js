@@ -71,6 +71,22 @@ export async function refreshServiceMenuFromHistory(token, shopProfileId) {
   return response.json();
 }
 
+/** Create unpublished menu rows for each shop available_repairs not yet priced. */
+export async function ensureServiceMenuFromOffered(token, shopProfileId) {
+  const qs = new URLSearchParams({ shop_profile_id: String(shopProfileId) });
+  const response = await fetch(
+    `${API_BASE_URL}/api/repairs/service-menu/ensure-from-offered/?${qs}`,
+    {
+      method: 'POST',
+      headers: authHeaders(token),
+    }
+  );
+  if (!response.ok) {
+    throw new Error(await parseError(response, 'Failed to seed price list from offered services'));
+  }
+  return response.json();
+}
+
 export async function getOfferDraft(token, repairId, shopProfileId) {
   const qs = new URLSearchParams({ shop_profile_id: String(shopProfileId) });
   const response = await fetch(

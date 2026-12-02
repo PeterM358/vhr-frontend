@@ -22,6 +22,7 @@ import { useTranslation } from '../i18n';
 import { API_BASE_URL } from '../api/config';
 import {
   createServiceMenuItem,
+  ensureServiceMenuFromOffered,
   getServiceMenu,
   refreshServiceMenuFromHistory,
   updateServiceMenuItem,
@@ -143,14 +144,19 @@ export default function ShopServiceMenuScreen() {
         setBusinessCategoryKeys([]);
         return;
       }
-      const [menuData, typesRes, vehicleTypes, myProfiles] = await Promise.all([
-        getServiceMenu(token, shopId),
+      // Seed missing rows from Services-step offerings before listing.
+      const seeded = await ensureServiceMenuFromOffered(token, shopId).catch(() => null);
+      const [menuDataRaw, typesRes, vehicleTypes, myProfiles] = await Promise.all([
+        seeded?.items
+          ? Promise.resolve(seeded.items)
+          : getServiceMenu(token, shopId),
         fetch(`${API_BASE_URL}/api/repairs/types/`, {
           headers: { Authorization: `Bearer ${token}` },
         }),
         getVehicleTypes().catch(() => []),
         getMyShopProfiles().catch(() => []),
       ]);
+      const menuData = Array.isArray(menuDataRaw) ? menuDataRaw : [];
       const typesJson = typesRes.ok ? await typesRes.json() : [];
       const profile = Array.isArray(myProfiles)
         ? myProfiles.find((p) => String(p.id) === String(shopId)) || myProfiles[0]
@@ -160,7 +166,7 @@ export default function ShopServiceMenuScreen() {
         .filter((v) => supportedIds.has(Number(v.id)))
         .map((v) => ({ id: Number(v.id), name: v.name, code: v.code }));
 
-      setItems(Array.isArray(menuData) ? menuData : []);
+      setItems(menuData);
       setRepairTypes(Array.isArray(typesJson) ? typesJson : []);
       setSupportedVehicleTypes(supported);
       setBusinessCategoryKeys(shopBusinessCategoryKeys(profile));
