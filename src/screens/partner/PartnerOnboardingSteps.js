@@ -42,6 +42,9 @@ import {
   WEEKDAYS_MON_FIRST,
   DAY_KEY,
   normalizeWorkingHoursObject,
+  buildDefaultWeekdayWorkingHours,
+  ensureWorkingHoursPopulated,
+  workingHoursHasOpenDay,
 } from '../../utils/shopWorkingHours';
 import {
   translateBusinessCategoryLabel,
@@ -264,7 +267,7 @@ export function PartnerServicesStep() {
 /* ----------------------------- Step 4: working hours ---------------------- */
 
 function hoursRowsFromValue(value) {
-  const src = normalizeWorkingHoursObject(value);
+  const src = ensureWorkingHoursPopulated(value);
   return WEEKDAYS_MON_FIRST.map((day) => {
     const row = src[DAY_KEY[day]] || src[day.toLowerCase()] || null;
     if (!row || typeof row !== 'object') {
@@ -290,26 +293,26 @@ function hoursValueFromRows(rows) {
 }
 
 export function hasAnyOpenDay(value) {
-  const rows = hoursRowsFromValue(value);
-  return rows.some((r) => !r.closed && r.start && r.end);
+  return workingHoursHasOpenDay(ensureWorkingHoursPopulated(value));
 }
 
 export function PartnerHoursStep() {
   const { t } = useTranslation();
   const { values, setValues } = useWizard();
+
+  // Persist weekday defaults into wizard values so Continue saves real hours
+  // (UI used to show 09:00–18:00 as placeholders while working_hours stayed empty).
+  useEffect(() => {
+    if (workingHoursHasOpenDay(values.working_hours)) return;
+    setValues({ working_hours: buildDefaultWeekdayWorkingHours() });
+  }, [setValues, values.working_hours]);
+
   const rows = useMemo(() => hoursRowsFromValue(values.working_hours), [values.working_hours]);
 
   const commit = (nextRows) => setValues({ working_hours: hoursValueFromRows(nextRows) });
 
   const setWeekdayDefaults = () => {
-    commit(
-      rows.map((r) => {
-        const weekend = r.day === 'Saturday' || r.day === 'Sunday';
-        return weekend
-          ? { ...r, closed: true, start: '', end: '' }
-          : { ...r, closed: false, start: '09:00', end: '18:00' };
-      })
-    );
+    setValues({ working_hours: buildDefaultWeekdayWorkingHours() });
   };
 
   const updateRow = (idx, patch) =>
@@ -989,7 +992,7 @@ export function PartnerAboutStep() {
           {t(
             'partnerOnboarding.aboutHint',
             null,
-            'A short description helps customers choose you. Strongly recommended — also needed before activating PRO.'
+            'Optional. A few sentences help customers trust you — skip if you prefer.'
           )}
         </Text>
         <TextInput
@@ -998,6 +1001,11 @@ export function PartnerAboutStep() {
           value={values.short_description || ''}
           onChangeText={(v) => setValues({ short_description: v })}
           style={styles.input}
+          placeholder={t(
+            'partnerOnboarding.shortDescriptionPlaceholder',
+            null,
+            'e.g. Family garage since 1998'
+          )}
         />
         <TextInput
           mode="outlined"
@@ -1007,6 +1015,22 @@ export function PartnerAboutStep() {
           style={styles.input}
           multiline
           numberOfLines={5}
+          placeholder={t(
+            'partnerOnboarding.descriptionPlaceholder',
+            null,
+            'e.g. We service cars and vans in Sofia. Diagnostics, brakes, oil changes — book online or call.'
+          )}
+        />
+        <TextInput
+          mode="outlined"
+          label={t('partnerOnboarding.website', null, 'Website')}
+          value={values.website || ''}
+          onChangeText={(v) => setValues({ website: v })}
+          style={styles.input}
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="url"
+          placeholder={t('partnerOnboarding.websitePlaceholder', null, 'https://')}
         />
       </FloatingCard>
     </View>
@@ -1019,7 +1043,6 @@ export function PartnerPreviewStep() {
   const { t } = useTranslation();
   const navigation = useNavigation();
   const { values, context } = useWizard();
-  const completion = context.getCompletion ? context.getCompletion() : null;
 
   const vehicleTypeNames = useMemo(() => {
     const selected = new Set((values.supported_vehicle_types || []).map(Number));
@@ -1052,24 +1075,6 @@ export function PartnerPreviewStep() {
         <Text style={styles.cardTitle}>
           {t('partnerOnboarding.previewTitle', null, 'Public preview')}
         </Text>
-        <Text style={styles.hint}>
-          {t(
-            'partnerOnboarding.previewHint',
-            null,
-            'One preview of how customers will see your service center.'
-          )}
-        </Text>
-        <Text style={styles.readinessLead}>{values.name || '—'}</Text>
-        <Text style={styles.hint}>
-          {values.address || t('partnerOnboarding.previewNoAddress', null, 'Address not set')}
-        </Text>
-        <Text style={[styles.hint, { marginTop: 4 }]}>
-          {t(
-            'partnerOnboarding.previewCompletion',
-            { percent: completion?.percent ?? 0 },
-            `${completion?.percent ?? 0}% complete`
-          )}
-        </Text>
         <ShopViewPublicProfileButton
           shop={previewShop}
           navigation={navigation}
@@ -1089,6 +1094,7 @@ export function PartnerPreviewStep() {
           longitude={values.longitude}
           phone={values.phone}
           email={values.email}
+          website={values.website}
           generatedSummary=""
           userDescription={values.description}
           workingHours={values.working_hours}

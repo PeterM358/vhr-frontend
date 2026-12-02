@@ -20,7 +20,10 @@ import { fetchBusinessTaxonomy } from '../../api/seo';
 import { getLocale } from '../../i18n';
 import { STORAGE_KEYS } from '../../constants/storageKeys';
 import { buildE164Phone, parseStoredPhone } from '../../utils/phoneE164';
-import { normalizeWorkingHoursObject } from '../../utils/shopWorkingHours';
+import {
+  ensureWorkingHoursPopulated,
+  normalizeWorkingHoursObject,
+} from '../../utils/shopWorkingHours';
 import { createApiAdapter } from '../../wizard';
 import { WIZARD_STEP_IDS } from '../../utils/partnerWizardSteps';
 
@@ -60,11 +63,12 @@ const STEP_PATCH_BUILDERS = {
   vehicles: (v) => ({ supported_vehicle_types: v.supported_vehicle_types || [] }),
   services: (v) => ({ available_repairs: v.available_repairs || [] }),
   prices: () => ({}),
-  hours: (v) => ({ working_hours: v.working_hours || {} }),
+  hours: (v) => ({ working_hours: ensureWorkingHoursPopulated(v.working_hours) }),
   photos: () => ({}),
   about: (v) => ({
     description: v.description || '',
     short_description: v.short_description || '',
+    website: String(v.website || '').trim(),
   }),
   legal: (v) => ({
     invoice_branch_name: v.invoice_branch_name || v.name || '',
@@ -136,6 +140,7 @@ function profileToValues(profile) {
     postal_code: profile.postal_code || '',
     description: profile.description || '',
     short_description: profile.short_description || '',
+    website: profile.website || '',
     google_maps_url: profile.google_maps_url || '',
     offers_guarantee: profile.offers_guarantee === true,
     images: Array.isArray(profile.images) ? profile.images : [],

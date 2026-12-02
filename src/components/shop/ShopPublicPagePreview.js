@@ -115,8 +115,6 @@ export default function ShopPublicPagePreview({
 
   return (
     <View style={styles.wrap}>
-      <Text style={styles.previewLabel}>{t('partnerProfile.previewHowClientsSee')}</Text>
-
       <AppCard variant="dark" contentStyle={styles.heroInner}>
         <Text style={styles.heroTitle}>{name}</Text>
         <Text style={styles.heroSubtitle}>{subtitle}</Text>

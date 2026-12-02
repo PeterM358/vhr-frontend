@@ -187,6 +187,9 @@ export default function PartnerOnboardingScreen({ navigation }) {
       {
         id: 'hours',
         titleKey: 'partnerOnboarding.step.hours',
+        // Defaults are seeded into values on mount; always PATCH so Continue
+        // does not skip an "empty" working_hours that only looked filled in UI.
+        alwaysPersist: true,
         dirtyFields: ['working_hours'],
         validate: (v) => {
           if (!hasAnyOpenDay(v.working_hours)) {
@@ -210,7 +213,7 @@ export default function PartnerOnboardingScreen({ navigation }) {
         id: 'about',
         titleKey: 'partnerOnboarding.step.about',
         optional: true,
-        dirtyFields: ['description', 'short_description'],
+        dirtyFields: ['description', 'short_description', 'website'],
         Component: PartnerAboutStep,
       },
       {

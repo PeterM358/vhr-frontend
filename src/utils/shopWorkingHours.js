@@ -50,6 +50,30 @@ export function normalizeWorkingHoursObject(value) {
   return {};
 }
 
+/** Weekdays 09:00–18:00, Sat–Sun closed — used as real defaults (not placeholders). */
+export function buildDefaultWeekdayWorkingHours() {
+  const out = {};
+  WEEKDAYS_MON_FIRST.forEach((day) => {
+    const key = DAY_KEY[day] || day.toLowerCase();
+    const weekend = day === 'Saturday' || day === 'Sunday';
+    out[key] = weekend ? { closed: true } : { start: '09:00', end: '18:00' };
+  });
+  return out;
+}
+
+export function workingHoursHasOpenDay(value) {
+  const src = normalizeWorkingHoursObject(value);
+  return Object.entries(src).some(([key, row]) => {
+    if (!isDayHoursKey(key) || !row || typeof row !== 'object' || row.closed) return false;
+    return Boolean(String(row.start || '').trim() && String(row.end || '').trim());
+  });
+}
+
+export function ensureWorkingHoursPopulated(value) {
+  if (workingHoursHasOpenDay(value)) return normalizeWorkingHoursObject(value);
+  return buildDefaultWeekdayWorkingHours();
+}
+
 export function parseLunchBreak(workingHours) {
   const src = normalizeWorkingHoursObject(workingHours);
   const row = src.lunch_break;
