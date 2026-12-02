@@ -76,7 +76,12 @@ export default function VerifyEmailScreen({ route, navigation }) {
             return;
           }
           const shopRoute = await resolveShopEntryRoute({ authData: data });
-          if (shopRoute.name === 'OrgHome' || shopRoute.name === 'OrgOnboarding' || shopRoute.name === 'Home' || data.is_shop) {
+          if (
+            shopRoute.name === 'OrgHome' ||
+            (shopRoute.name === 'OrgOnboarding' && !data.is_client) ||
+            shopRoute.name === 'Home' ||
+            data.is_shop
+          ) {
             navigation.reset(buildShopAuthReset(shopRoute));
             return;
           }

@@ -227,6 +227,7 @@ export function orgHasModule(org, moduleKey) {
 export async function readStoredAuthRoutingData() {
   const pairs = await AsyncStorage.multiGet([
     STORAGE_KEYS.IS_SHOP,
+    STORAGE_KEYS.IS_CLIENT,
     STORAGE_KEYS.SHOP_PROFILES,
     STORAGE_KEYS.SHOP_MEMBERSHIPS,
     STORAGE_KEYS.ORGANIZATION_MEMBERSHIPS,
@@ -253,11 +254,13 @@ export async function readStoredAuthRoutingData() {
     organizationMemberships = [];
   }
   const isShopFlag = String(byKey[STORAGE_KEYS.IS_SHOP] || '').trim().toLowerCase() === 'true';
+  const isClientFlag = String(byKey[STORAGE_KEYS.IS_CLIENT] || '').trim().toLowerCase() === 'true';
   const hasShopProfiles = Array.isArray(shopProfiles) && shopProfiles.length > 0;
   const hasShopMemberships = Array.isArray(shopMemberships) && shopMemberships.length > 0;
   const signupAccountKind = String(byKey[STORAGE_KEYS.SIGNUP_ACCOUNT_KIND] || '').trim().toLowerCase();
   return {
     is_shop: isShopFlag || hasShopProfiles || hasShopMemberships,
+    is_client: isClientFlag,
     shop_profiles: hasShopProfiles ? shopProfiles : [],
     shop_memberships: hasShopMemberships ? shopMemberships : [],
     organization_memberships: Array.isArray(organizationMemberships) ? organizationMemberships : [],
@@ -270,9 +273,15 @@ export function isCompanySignupIntent(authData) {
   return authData?.signup_account_kind === 'company';
 }
 
-/** Verified user (or company sign-up intent) with no shop and no org should create an organization first. */
+/**
+ * Company sign-up (or verified non-client with no workspace) → create organization.
+ * Person clients must never be forced into OrgOnboarding after login/verify.
+ */
 export function resolveOrgOnboardingRoute(authData) {
-  if (!authData?.email_verified && !isCompanySignupIntent(authData)) return null;
+  const companyIntent = isCompanySignupIntent(authData);
+  if (authData?.is_client === true && !companyIntent) return null;
+  if (authData?.signup_account_kind === 'person') return null;
+  if (!authData?.email_verified && !companyIntent) return null;
   const hasShop =
     Boolean(authData.is_shop) ||
     (Array.isArray(authData.shop_profiles) && authData.shop_profiles.length > 0) ||

@@ -114,12 +114,15 @@ export default function LoginScreen({ navigation, route }) {
         STORAGE_KEYS.EMAIL_VERIFIED,
         data.email_verified ? 'true' : 'false',
       );
+      if (data.is_client) {
+        await AsyncStorage.removeItem(STORAGE_KEYS.SIGNUP_ACCOUNT_KIND);
+      }
       if (identifier) {
         await AsyncStorage.setItem('@last_login_email', identifier);
       }
 
       if (shopMode) {
-        const shopRoute = await resolveShopEntryRoute();
+        const shopRoute = await resolveShopEntryRoute({ authData: data });
         await waitForAuthContextCommit();
         navigation.reset(buildShopAuthReset(shopRoute));
       } else {
@@ -206,6 +209,10 @@ export default function LoginScreen({ navigation, route }) {
         STORAGE_KEYS.EMAIL_VERIFIED,
         data.email_verified ? 'true' : 'false',
       );
+      // Drop leftover company-signup intent from another session on this browser.
+      if (data.is_client) {
+        await AsyncStorage.removeItem(STORAGE_KEYS.SIGNUP_ACCOUNT_KIND);
+      }
 
       if (data.shop_profiles && data.shop_profiles.length > 0) {
         await AsyncStorage.setItem(STORAGE_KEYS.SHOP_PROFILES, JSON.stringify(data.shop_profiles));
@@ -250,7 +257,7 @@ export default function LoginScreen({ navigation, route }) {
       const shopRoute = await resolveShopEntryRoute({ authData: data });
       if (
         shopRoute.name === 'OrgHome' ||
-        shopRoute.name === 'OrgOnboarding' ||
+        (shopRoute.name === 'OrgOnboarding' && !data.is_client) ||
         shopRoute.name === 'Home' ||
         shopMode
       ) {

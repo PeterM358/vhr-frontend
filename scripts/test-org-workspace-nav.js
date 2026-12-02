@@ -11,7 +11,10 @@ function isCompanySignupIntent(authData) {
 }
 
 function resolveOrgOnboardingRoute(authData) {
-  if (!authData?.email_verified && !isCompanySignupIntent(authData)) return null;
+  const companyIntent = isCompanySignupIntent(authData);
+  if (authData?.is_client === true && !companyIntent) return null;
+  if (authData?.signup_account_kind === 'person') return null;
+  if (!authData?.email_verified && !companyIntent) return null;
   const hasShop =
     Boolean(authData.is_shop) ||
     (Array.isArray(authData.shop_profiles) && authData.shop_profiles.length > 0) ||
@@ -77,6 +80,26 @@ assert.deepStrictEqual(
     organization_memberships: [],
   }),
   { name: 'OrgOnboarding' },
+);
+
+assert.strictEqual(
+  resolveOrgOnboardingRoute({
+    email_verified: true,
+    is_client: true,
+    is_shop: false,
+    organization_memberships: [],
+  }),
+  null,
+);
+
+assert.strictEqual(
+  resolveOrgOnboardingRoute({
+    email_verified: true,
+    signup_account_kind: 'person',
+    is_shop: false,
+    organization_memberships: [],
+  }),
+  null,
 );
 
 assert.deepStrictEqual(

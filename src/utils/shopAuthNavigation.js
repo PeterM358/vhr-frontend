@@ -26,8 +26,16 @@ export async function resolveShopEntryRoute({ wizardWhenIncomplete = false, auth
   let data = authData || (await readStoredAuthRoutingData());
   if (authData) {
     const stored = await readStoredAuthRoutingData();
-    if (!data.signup_account_kind && stored.signup_account_kind) {
+    // Never inherit a stale company signup intent over a person-client session.
+    if (
+      !data.signup_account_kind &&
+      stored.signup_account_kind &&
+      !(data.is_client === true && stored.signup_account_kind === 'company')
+    ) {
       data = { ...data, signup_account_kind: stored.signup_account_kind };
+    }
+    if (data.is_client == null && stored.is_client != null) {
+      data = { ...data, is_client: stored.is_client };
     }
     if (
       (!Array.isArray(data.organization_memberships) || data.organization_memberships.length === 0) &&
