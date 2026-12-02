@@ -39,10 +39,6 @@ export function RepairRequestVehicleStep() {
     isEditMode,
     fleetOrganizationId,
     navigation,
-    headerServiceCenter,
-    preselectedShopId,
-    handleChangeServiceCenter,
-    handleChooseOnMap,
   } = form;
 
   return (
@@ -79,11 +75,11 @@ export function RepairRequestVehicleStep() {
       </FloatingCard>
 
       <RepairRequestHeader
-        serviceCenter={headerServiceCenter}
+        serviceCenter={null}
         selectedVehicle={selectedVehicle}
         onChangeVehicle={() => setShowVehiclePicker((prev) => !prev)}
-        onChangeServiceCenter={preselectedShopId ? handleChangeServiceCenter : null}
-        onChooseOnMap={!isEditMode && handleChooseOnMap ? handleChooseOnMap : null}
+        onChangeServiceCenter={null}
+        onChooseOnMap={null}
         showVehiclePicker={showVehiclePicker}
         isEditMode={isEditMode}
       />
@@ -271,12 +267,36 @@ export function RepairRequestRoutingStep() {
     return (form.serviceCenters || []).filter((c) => selectedIds.has(Number(c.id)));
   }, [form.selectedCenterIds, form.serviceCenters]);
 
+  const preselectedCenter = form.headerServiceCenter;
+  const preselectedName = preselectedCenter?.name
+    ? String(preselectedCenter.name)
+    : null;
+
   return (
     <FloatingCard>
       <Text variant="titleMedium" style={styles.sectionTitle}>
         {t('requestService.routingPreferences')}
       </Text>
       <Text style={styles.sectionHint}>{t('requestService.routingHint')}</Text>
+      {preselectedName ? (
+        <View style={styles.preselectedCenterRow}>
+          <Text style={styles.centerSelectedCount}>
+            {t('requestService.requestingFrom')}: {preselectedName}
+          </Text>
+          {typeof form.handleChangeServiceCenter === 'function' ? (
+            <Button mode="text" compact onPress={form.handleChangeServiceCenter}>
+              {t('requestService.change')}
+            </Button>
+          ) : null}
+        </View>
+      ) : null}
+      <Text style={styles.sectionHint}>
+        {t(
+          'requestService.vinOptionalHint',
+          null,
+          'VIN (chassis) is optional for sending a request. Shops can ask for it later if they need parts.',
+        )}
+      </Text>
       <Text variant="labelLarge" style={styles.label}>
         {t('requestService.whoReceives')}
       </Text>
@@ -553,6 +573,13 @@ const styles = StyleSheet.create({
   },
   centerBlock: { marginTop: 6 },
   radiusBlock: { marginTop: 4 },
+  preselectedCenterRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 4,
+    marginBottom: 8,
+  },
   centerSelectedCount: {
     fontSize: 12,
     color: COLORS.TEXT_MUTED,
