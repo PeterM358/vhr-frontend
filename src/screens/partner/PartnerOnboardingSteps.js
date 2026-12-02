@@ -12,7 +12,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, StyleSheet, Pressable, ScrollView, Platform, Alert } from 'react-native';
-import { useNavigation, useRoute } from '@react-navigation/native';
+import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { Text, TextInput, ProgressBar, Button, Switch } from 'react-native-paper';
 import { Picker } from '@react-native-picker/picker';
 import * as ImagePicker from 'expo-image-picker';
@@ -755,10 +755,31 @@ export function PartnerPricesStep() {
   const { t } = useTranslation();
   const navigation = useNavigation();
   const { values, context } = useWizard();
-  const completion = context.getCompletion ? context.getCompletion() : null;
-  const pricesSection = (completion?.sections || []).find((s) => s.key === 'prices');
-  const priced = pricesSection?.complete;
+  const [priced, setPriced] = useState(() => {
+    const completion = context.getCompletion ? context.getCompletion() : null;
+    const pricesSection = (completion?.sections || []).find((s) => s.key === 'prices');
+    return Boolean(pricesSection?.complete);
+  });
   const opCount = (values.available_repairs || []).length;
+
+  // Re-read profile_completion when returning from the price list.
+  useFocusEffect(
+    useCallback(() => {
+      let cancelled = false;
+      (async () => {
+        if (typeof context.refreshProfile === 'function') {
+          await context.refreshProfile().catch(() => null);
+        }
+        if (cancelled) return;
+        const completion = context.getCompletion ? context.getCompletion() : null;
+        const pricesSection = (completion?.sections || []).find((s) => s.key === 'prices');
+        setPriced(Boolean(pricesSection?.complete));
+      })();
+      return () => {
+        cancelled = true;
+      };
+    }, [context])
+  );
 
   return (
     <View>
@@ -770,7 +791,7 @@ export function PartnerPricesStep() {
           {t(
             'partnerOnboarding.pricesHint',
             null,
-            'Your selected services open ready in the price list. Set labor from–to (e.g. cars 10–100, trucks 50–150), publish at least one.'
+            'Your selected services open ready in the price list. Set labor from–to (e.g. cars 10–100, trucks 50–150) and save — that publishes them.'
           )}
         </Text>
         <Text style={styles.readinessLead}>

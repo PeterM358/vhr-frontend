@@ -315,23 +315,33 @@ export default function ShopServiceMenuScreen() {
     }
   };
 
-  const buildPayload = (draft, scope) => ({
-    parts_from: parsePricingMoney(draft.parts_from),
-    parts_to: parsePricingMoney(draft.parts_to),
-    labor_from: parsePricingMoney(draft.labor_from),
-    labor_to: parsePricingMoney(draft.labor_to),
-    typical_labor_minutes:
-      draft.typical_labor_minutes != null && Number(draft.typical_labor_minutes) > 0
-        ? Number(draft.typical_labor_minutes)
-        : null,
-    typical_labor_minutes_to:
-      draft.typical_labor_minutes_to != null && Number(draft.typical_labor_minutes_to) > 0
-        ? Number(draft.typical_labor_minutes_to)
-        : null,
-    disclaimer: draft.disclaimer || '',
-    is_published: Boolean(draft.is_published),
-    vehicle_type: scope === DEFAULT_SCOPE ? null : Number(scope),
-  });
+  const buildPayload = (draft, scope) => {
+    const parts_from = parsePricingMoney(draft.parts_from);
+    const parts_to = parsePricingMoney(draft.parts_to);
+    const labor_from = parsePricingMoney(draft.labor_from);
+    const labor_to = parsePricingMoney(draft.labor_to);
+    const hasPricing =
+      parts_from != null || parts_to != null || labor_from != null || labor_to != null;
+    // Saving a from–to range publishes the row (required for onboarding completion).
+    // Explicit unpublish still works via the Published toggle's immediate PATCH.
+    return {
+      parts_from,
+      parts_to,
+      labor_from,
+      labor_to,
+      typical_labor_minutes:
+        draft.typical_labor_minutes != null && Number(draft.typical_labor_minutes) > 0
+          ? Number(draft.typical_labor_minutes)
+          : null,
+      typical_labor_minutes_to:
+        draft.typical_labor_minutes_to != null && Number(draft.typical_labor_minutes_to) > 0
+          ? Number(draft.typical_labor_minutes_to)
+          : null,
+      disclaimer: draft.disclaimer || '',
+      is_published: Boolean(draft.is_published) || hasPricing,
+      vehicle_type: scope === DEFAULT_SCOPE ? null : Number(scope),
+    };
+  };
 
   const handleSaveScope = async (group, scope) => {
     if (!shopProfileId) return;
@@ -342,6 +352,9 @@ export default function ShopServiceMenuScreen() {
       const token = await AsyncStorage.getItem('@access_token');
       const existing = group.byScope[scope];
       const payload = buildPayload(draft, scope);
+      if (payload.is_published && !draft.is_published) {
+        updateDraft(key, 'is_published', true);
+      }
       const saved = existing
         ? await updateServiceMenuItem(token, shopProfileId, existing.id, payload)
         : await createServiceMenuItem(token, shopProfileId, {
