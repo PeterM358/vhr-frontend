@@ -26,6 +26,28 @@ function normalizeCityLabel(name) {
     .replace(/\s+/g, ' ');
 }
 
+/** Map common geocoder Cyrillic labels onto Latin DB city names (BG seed). */
+const CITY_LABEL_ALIASES = {
+  софия: ['sofia', 'sofiya'],
+  sofia: ['софия', 'sofiya'],
+  sofiya: ['sofia', 'софия'],
+  пловдив: ['plovdiv'],
+  plovdiv: ['пловдив'],
+  варна: ['varna'],
+  varna: ['варна'],
+  бургас: ['burgas'],
+  burgas: ['бургас'],
+  божурище: ['bozhurishte'],
+  bozhurishte: ['божурище'],
+};
+
+function cityLabelCandidates(name) {
+  const normalized = normalizeCityLabel(name);
+  if (!normalized) return [];
+  const aliases = CITY_LABEL_ALIASES[normalized] || [];
+  return [normalized, ...aliases.map((a) => normalizeCityLabel(a)).filter(Boolean)];
+}
+
 /** Collapse geocoder echoes like "Foo 3 Foo 3" → "Foo 3". */
 export function dedupeRepeatedAddressText(text) {
   const t = String(text || '').trim().replace(/\s+/g, ' ');
@@ -130,13 +152,13 @@ function matchCity(cities, geoCityName, lat, lon) {
   const list = Array.isArray(cities) ? cities : [];
   if (!list.length) return null;
 
-  const normalized = normalizeCityLabel(geoCityName);
-  if (normalized) {
-    const exact = list.find((c) => normalizeCityLabel(c.name) === normalized);
+  const candidates = cityLabelCandidates(geoCityName);
+  if (candidates.length) {
+    const exact = list.find((c) => candidates.includes(normalizeCityLabel(c.name)));
     if (exact) return exact;
     const partial = list.find((c) => {
       const n = normalizeCityLabel(c.name);
-      return n.includes(normalized) || normalized.includes(n);
+      return candidates.some((normalized) => n.includes(normalized) || normalized.includes(n));
     });
     if (partial) return partial;
   }
@@ -201,12 +223,19 @@ export async function resolveCountryCityFromCoords({
   let city = matchCity(cities, geo.cityName, lat, lon);
 
   // Search API so capitals like Sofia are found even when outside the first page.
-  const searchName = String(geo.cityName || '').trim();
-  if (searchName) {
+  // Try geocoder label + Latin aliases (София → Sofia) — BG seed names are English.
+  const searchNames = [
+    String(geo.cityName || '').trim(),
+    ...cityLabelCandidates(geo.cityName).filter((n) => n && n !== normalizeCityLabel(geo.cityName)),
+  ].filter(Boolean);
+  for (const searchName of searchNames) {
     try {
       const searched = await getCitiesFn(country.id, { search: searchName, limit: 50 });
       const hit = matchCity(searched, searchName, lat, lon);
-      if (hit) city = hit;
+      if (hit) {
+        city = hit;
+        break;
+      }
     } catch {
       // keep nearest/list match
     }
