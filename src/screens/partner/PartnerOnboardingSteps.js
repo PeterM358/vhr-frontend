@@ -20,6 +20,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import FloatingCard from '../../components/ui/FloatingCard';
 import SearchableChipSelector from '../../components/ui/SearchableChipSelector';
+import TimeOfDayPicker from '../../components/ui/TimeOfDayPicker';
 import CitySearchField from '../../components/location/CitySearchField';
 import ShopPhotoGallery from '../../components/shop/ShopPhotoGallery';
 import ShopPublicPreviewTabs from '../../components/shop/ShopPublicPreviewTabs';
@@ -339,22 +340,20 @@ export function PartnerHoursStep() {
               {t(`partnerOnboarding.day.${row.day.toLowerCase()}`, null, row.day)}
             </Text>
             <View style={styles.hoursInputsWrap}>
-              <TextInput
-                mode="outlined"
-                dense
+              <TimeOfDayPicker
+                value={row.closed ? '' : row.start}
                 placeholder="09:00"
-                value={row.start}
-                onChangeText={(text) => updateRow(idx, { start: text, closed: false })}
-                style={styles.hourInput}
+                disabled={row.closed}
+                onChange={(start) => updateRow(idx, { start, closed: false })}
+                accessibilityLabel={t('partnerOnboarding.openFrom', null, 'Opens at')}
               />
               <Text style={styles.hoursSeparator}>-</Text>
-              <TextInput
-                mode="outlined"
-                dense
+              <TimeOfDayPicker
+                value={row.closed ? '' : row.end}
                 placeholder="18:00"
-                value={row.end}
-                onChangeText={(text) => updateRow(idx, { end: text, closed: false })}
-                style={styles.hourInput}
+                disabled={row.closed}
+                onChange={(end) => updateRow(idx, { end, closed: false })}
+                accessibilityLabel={t('partnerOnboarding.openUntil', null, 'Closes at')}
               />
               <Pressable
                 onPress={() =>

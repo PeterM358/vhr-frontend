@@ -3330,6 +3330,9 @@
     "hoursTitle": "Working hours",
     "hoursHint": "Set the days and times you are open. Customers see these on your public page.",
     "hoursWeekdayQuickFill": "Weekdays 09:00–18:00 (Sat–Sun closed)",
+    "pickTime": "Pick a time",
+    "openFrom": "Opens at",
+    "openUntil": "Closes at",
     "open": "Open",
     "closed": "Closed",
     "day": {
