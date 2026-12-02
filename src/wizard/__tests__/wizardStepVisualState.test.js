@@ -34,4 +34,13 @@ describe('resolveStepVisualState', () => {
       resolveStepVisualState(step('location'), 1, 4, ['location'], { location: 'started' }),
     ).toBe('required_incomplete');
   });
+
+  it('greens required steps from completedStepIds when there is no backend progress', () => {
+    expect(
+      resolveStepVisualState(step('vehicle'), 0, 4, ['vehicle', 'problem'], {}, {}),
+    ).toBe('completed');
+    expect(
+      resolveStepVisualState(step('problem'), 1, 4, ['vehicle', 'problem'], {}, {}),
+    ).toBe('completed');
+  });
 });

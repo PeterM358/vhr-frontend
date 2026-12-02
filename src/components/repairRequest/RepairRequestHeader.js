@@ -11,6 +11,7 @@ export default function RepairRequestHeader({
   selectedVehicle,
   onChangeVehicle,
   onChangeServiceCenter,
+  onChooseOnMap,
   showVehiclePicker,
   isEditMode,
 }) {
@@ -39,6 +40,20 @@ export default function RepairRequestHeader({
               {t('requestService.change')}
             </Button>
           ) : null}
+          {onChooseOnMap ? (
+            <Button mode="text" compact onPress={onChooseOnMap} icon="map-marker-radius">
+              {t('requestService.chooseOnMap', null, 'Choose on map')}
+            </Button>
+          ) : null}
+        </View>
+      ) : onChooseOnMap ? (
+        <View style={styles.summaryRow}>
+          <Text style={styles.summaryLabel}>
+            {t('requestService.pickCenter', null, 'Service center')}
+          </Text>
+          <Button mode="outlined" compact onPress={onChooseOnMap} icon="map-marker-radius">
+            {t('requestService.chooseOnMap', null, 'Choose on map')}
+          </Button>
         </View>
       ) : null}
 

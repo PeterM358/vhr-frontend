@@ -667,6 +667,7 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
       serviceCenter: shop.id,
       repairType,
       vehicleType,
+      vehicleId: route.params?.vehicleId,
     });
   };
 

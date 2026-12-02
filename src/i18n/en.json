@@ -4361,6 +4361,8 @@
     "editTitle": "Edit Request",
     "saveChanges": "Save changes",
     "requestingFrom": "Requesting service from:",
+    "chooseOnMap": "Choose on map",
+    "pickCenter": "Service center",
     "subtitle": "Ask service centers for quotes or a booking — not a completed service record.",
     "change": "Change",
     "changeVehicle": "Change vehicle",

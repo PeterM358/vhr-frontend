@@ -1,6 +1,6 @@
 // Shared step-dot visual rules for WizardChrome.
-// Required steps: red until backend profile_completion marks them completed
-// (fields actually saved / not-null). Jumping ahead never invents green.
+// Partner onboarding (backend step_states): required stays red until DB-complete.
+// Local memory wizards (request service, etc.): completedStepIds can green required steps.
 
 const KNOWN_STATES = new Set([
   'completed',
@@ -11,6 +11,12 @@ const KNOWN_STATES = new Set([
   'current',
   'current_completed',
 ]);
+
+function hasBackendProgress(stepStatesById, stepCompleteById) {
+  if (stepStatesById && Object.keys(stepStatesById).length > 0) return true;
+  if (stepCompleteById && Object.keys(stepCompleteById).length > 0) return true;
+  return false;
+}
 
 /**
  * @param {object} step
@@ -37,6 +43,9 @@ export function resolveStepVisualState(
     backendState === 'completed' || stepCompleteById?.[step.id] === true;
   const isCurrent = index === currentIndex;
   const isOptional = Boolean(step?.optional);
+  const locallyCompleted =
+    Array.isArray(completedStepIds) && completedStepIds.includes(step.id);
+  const backendDriven = hasBackendProgress(stepStatesById, stepCompleteById);
 
   if (isCurrent) {
     return backendComplete ? 'current_completed' : 'current';
@@ -45,15 +54,15 @@ export function resolveStepVisualState(
   if (backendComplete) return 'completed';
 
   if (!isOptional) {
-    // Required + not complete in DB → always red (including "started"/visited).
+    // Memory wizards: Continue marks the step in completedStepIds → green.
+    if (!backendDriven && locallyCompleted) return 'completed';
+    // Partner onboarding: required + not complete in DB → always red.
     return 'required_incomplete';
   }
 
   if (backendState === 'recommended_incomplete') return 'recommended_incomplete';
   if (backendState === 'started') return 'started';
-  if (Array.isArray(completedStepIds) && completedStepIds.includes(step.id)) {
-    return 'completed';
-  }
+  if (locallyCompleted) return 'completed';
   return 'optional_untouched';
 }
 

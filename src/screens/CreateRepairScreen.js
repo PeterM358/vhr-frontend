@@ -37,6 +37,7 @@ import {
   buildRepairRequestReturnPath,
   navigateToSignIn,
 } from '../navigation/authNavigation';
+import { openServiceCenters } from '../navigation/serviceCentersNavigation';
 import { useTranslation } from '../i18n';
 import { WizardEngine, createMemoryAdapter } from '../wizard';
 import {
@@ -536,6 +537,13 @@ export default function CreateRepairScreen({ navigation, route }) {
     setTargetingMode('selected_centers');
   }, []);
 
+  /** Open discovery map to pick a center — starts a new request with that shop (+ vehicle if set). */
+  const handleChooseOnMap = useCallback(() => {
+    const params = {};
+    if (vehicleId) params.vehicleId = vehicleId;
+    openServiceCenters(navigation, params);
+  }, [navigation, vehicleId]);
+
   const inferredTypePreview = useMemo(() => {
     if (repairTypeId) return null;
     const text = String(symptoms || '').trim();
@@ -804,6 +812,7 @@ export default function CreateRepairScreen({ navigation, route }) {
       headerServiceCenter,
       preselectedShopId,
       handleChangeServiceCenter,
+      handleChooseOnMap,
       symptoms,
       setSymptoms,
       repairTypes,
@@ -848,6 +857,7 @@ export default function CreateRepairScreen({ navigation, route }) {
       existingMedia,
       fleetOrganizationId,
       handleChangeServiceCenter,
+      handleChooseOnMap,
       handlePickPhoto,
       handlePickVideo,
       headerServiceCenter,

@@ -42,6 +42,7 @@ export function RepairRequestVehicleStep() {
     headerServiceCenter,
     preselectedShopId,
     handleChangeServiceCenter,
+    handleChooseOnMap,
   } = form;
 
   return (
@@ -82,6 +83,7 @@ export function RepairRequestVehicleStep() {
         selectedVehicle={selectedVehicle}
         onChangeVehicle={() => setShowVehiclePicker((prev) => !prev)}
         onChangeServiceCenter={preselectedShopId ? handleChangeServiceCenter : null}
+        onChooseOnMap={!isEditMode && handleChooseOnMap ? handleChooseOnMap : null}
         showVehiclePicker={showVehiclePicker}
         isEditMode={isEditMode}
       />
@@ -286,6 +288,16 @@ export function RepairRequestRoutingStep() {
       {form.targetingMode === 'selected_centers' ? (
         <View style={styles.centerBlock}>
           <Text style={styles.centerLabel}>{t('requestService.preferredCenters')}</Text>
+          {typeof form.handleChooseOnMap === 'function' ? (
+            <Button
+              mode="outlined"
+              icon="map-marker-radius"
+              onPress={form.handleChooseOnMap}
+              style={{ alignSelf: 'flex-start', marginBottom: 8 }}
+            >
+              {t('requestService.chooseOnMap', null, 'Choose on map')}
+            </Button>
+          ) : null}
           {form.loadingCenters ? (
             <ActivityIndicator size="small" />
           ) : form.serviceCenters.length ? (
