@@ -1209,7 +1209,7 @@ export function PartnerPublishStep() {
           <Text style={styles.recommendedBanner}>
             {t('partnerOnboarding.stillMissingRecommended', {
               items: recommendedLabels.join(', '),
-            }, `Still missing: ${recommendedLabels.join(', ')}. Upload your best repairs & cars.`)}
+            }, `Still missing: ${recommendedLabels.join(', ')}. Optional — you can skip.`)}
           </Text>
         ) : null}
       </FloatingCard>

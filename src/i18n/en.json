@@ -3320,7 +3320,7 @@
     "readinessTitle": "Profile readiness",
     "readyToPublish": "Your profile is ready to publish.",
     "readyButRecommended": "You can publish — still recommended for a stronger profile.",
-    "stillMissingRecommended": "Still missing: {{items}}. Upload your best repairs & cars.",
+    "stillMissingRecommended": "Still missing: {{items}}. Optional — you can skip.",
     "addRecommended": "Add",
     "notReady": "A few things are left before you can publish.",
     "checklist": "Setup checklist",
@@ -3424,7 +3424,7 @@
     "pricesMissing": "No published prices yet",
     "openPriceList": "Open price list",
     "photosTitle": "Photos — recommended",
-    "photosHint": "Upload your best repairs and cars — clients pick shops that look real. Logo or shop front also helps. Strongly recommended.",
+    "photosHint": "Add workshop, team, or finished-job photos — real shots help. Logo or shop front works too. Optional, but recommended.",
     "photosReady": "Photos added",
     "photosMissing": "No photos yet",
     "photosLimitTitle": "Photo limit",
@@ -4743,6 +4743,12 @@
     "rangeInvalid": "Labor time to must be greater than or equal to labor time from.",
     "noteLabel": "Note for clients (optional)"
   },
+  "partnerChrome": {
+    "calendar": "Calendar",
+    "notifications": "Notifications",
+    "centerDetails": "Center details",
+    "logOut": "Log out"
+  },
   "partnerProfile": {
     "title": "Profile",
     "backLabel": "Dashboard",
@@ -4758,8 +4764,10 @@
     "hubStatusNeedsRecommended": "Published — still missing for a strong profile",
     "hubStatusInProgress": "Finish the steps below to go live",
     "stillMissingTitle": "Still missing",
-    "stillMissingBody": "Add: {{items}}. Best repair & car photos help clients choose you.",
-    "addRecommendedCta": "Add photos & About",
+    "stillMissingBody": "Add: {{items}}. Optional — you can skip this.",
+    "addRecommendedCta": "Add recommended (optional)",
+    "seeYourselfOnMap": "See yourself on the map",
+    "seeYourselfOnMapHint": "Opens discovery so you can see nearby service centers.",
     "profileReadyBody": "Clients can find you on the map and open repair requests.",
     "profileReadyPolish": " Optional polish: {hints}.",
     "profileReadyAddMore": " Add photos and services to strengthen your page.",

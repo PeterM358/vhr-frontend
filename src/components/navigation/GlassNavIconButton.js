@@ -20,17 +20,24 @@ export default function GlassNavIconButton({
   onPress,
   variant = 'glass',
   accessibilityLabel,
+  /** Web hover tooltip only — does not change press behavior. */
+  title,
   size = 22,
   style,
   containerStyle,
 }) {
   const theme = VARIANT_THEME[variant] || VARIANT_THEME.glass;
+  const label = accessibilityLabel || title || icon;
 
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel || icon}
+      accessibilityLabel={label}
+      // RN Web maps `title` → native HTML title (browser hover tooltip).
+      {...(Platform.OS === 'web' && (title || accessibilityLabel)
+        ? { title: title || accessibilityLabel }
+        : {})}
       hitSlop={{ top: 10, bottom: 10, left: 6, right: 6 }}
       style={({ pressed }) => [styles.outer, containerStyle, pressed && styles.outerPressed]}
     >

@@ -20,6 +20,7 @@ import BackHeaderButton, {
 import GlassNavIconButton from '../navigation/GlassNavIconButton';
 import { useIsCompactChrome } from '../../hooks/useCompactChrome';
 import usePartnerHeaderChrome from '../../hooks/usePartnerHeaderChrome';
+import { useTranslation } from '../../i18n';
 
 export default function PartnerAppHeader({
   title,
@@ -49,6 +50,7 @@ export default function PartnerAppHeader({
   style,
   ...rest
 }) {
+  const { t } = useTranslation();
   const isDashboard = mode === 'dashboard';
   const isCompactChrome = useIsCompactChrome();
   const effectiveIconOnlyBack = useEffectiveIconOnlyBack(iconOnlyBack);
@@ -85,7 +87,8 @@ export default function PartnerAppHeader({
           <GlassNavIconButton
             icon="calendar-month-outline"
             onPress={handleCalendar}
-            accessibilityLabel="Calendar"
+            accessibilityLabel={t('partnerChrome.calendar', null, 'Calendar')}
+            title={t('partnerChrome.calendar', null, 'Calendar')}
           />
           {calendarBadgeCount > 0 ? (
             <Badge style={styles.badge}>{calendarBadgeCount}</Badge>
@@ -97,7 +100,8 @@ export default function PartnerAppHeader({
           <GlassNavIconButton
             icon="bell-outline"
             onPress={handleNotifications}
-            accessibilityLabel="Notifications"
+            accessibilityLabel={t('partnerChrome.notifications', null, 'Notifications')}
+            title={t('partnerChrome.notifications', null, 'Notifications')}
           />
           {unreadCount > 0 ? <Badge style={styles.badge}>{unreadCount}</Badge> : null}
         </View>
@@ -107,7 +111,8 @@ export default function PartnerAppHeader({
           <GlassNavIconButton
             icon="storefront-outline"
             onPress={onTitlePress}
-            accessibilityLabel="Open center details"
+            accessibilityLabel={t('partnerChrome.centerDetails', null, 'Center details')}
+            title={t('partnerChrome.centerDetails', null, 'Center details')}
           />
           {profileIncomplete ? (
             <Badge style={styles.profileBadge} size={10} />
@@ -118,7 +123,8 @@ export default function PartnerAppHeader({
         <GlassNavIconButton
           icon="logout"
           onPress={onLogoutPress}
-          accessibilityLabel="Log out"
+          accessibilityLabel={t('partnerChrome.logOut', null, 'Log out')}
+          title={t('partnerChrome.logOut', null, 'Log out')}
         />
       ) : null}
       {rightAction}

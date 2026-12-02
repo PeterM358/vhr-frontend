@@ -668,7 +668,6 @@ export default function ShopDetailScreen({ route, navigation }) {
   const vehicleList = vehicleNamesForSubtitle.length
     ? joinList(vehicleNamesForSubtitle, { t })
     : '';
-  const servicesList = offeredServiceNames.length ? joinList(offeredServiceNames, { t }) : '';
 
   const centerKind = businessTypeLabel
     ? t('serviceCenterProfile.centerKindCategory', {
@@ -677,19 +676,22 @@ export default function ShopDetailScreen({ route, navigation }) {
       })
     : t('serviceCenterProfile.centerKindDefault');
   const vehiclePhrase = vehicleList ? t('serviceCenterProfile.vehiclePhrase', { vehicleTypes: vehicleList }) : '';
-  const servicesPhrase = servicesList ? t('serviceCenterProfile.servicesPhrase', { services: servicesList }) : '';
+  // Do not dump every service into About — services have their own section.
   const locationPhrase = locationLine ? t('serviceCenterProfile.locationPhrase', { locationLine }) : '';
 
   const aboutLead = t('serviceCenterProfile.aboutTemplate', {
     serviceCenterName: serviceName,
     centerKind,
     vehiclePhrase,
-    servicesPhrase,
+    servicesPhrase: '',
     locationPhrase,
   });
 
   const longDescription =
     typeof shop.description === 'string' ? shop.description.trim() : '';
+  const shortDescription =
+    typeof shop.short_description === 'string' ? shop.short_description.trim() : '';
+  const aboutBody = longDescription || shortDescription;
 
   const ratingSnippet = formatRatingSnippet(shop.average_rating, shop.review_count, t);
   const completedCount =
@@ -1073,9 +1075,7 @@ export default function ShopDetailScreen({ route, navigation }) {
         <SectionHeading title={t('serviceCenters.profile.about')} />
         <FloatingCard>
           <Text style={styles.aboutLead}>{aboutLead}</Text>
-          {longDescription ? (
-            <Text style={styles.aboutBody}>{longDescription}</Text>
-          ) : null}
+          {aboutBody ? <Text style={styles.aboutBody}>{aboutBody}</Text> : null}
         </FloatingCard>
 
         <SectionHeading title={t('serviceCenters.profile.services')} />

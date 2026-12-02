@@ -188,7 +188,7 @@ export default function ShopProfileCompletionCard({
             <Text style={styles.missingBody}>
               {t('partnerProfile.stillMissingBody', {
                 items: missingRecommended.join(', '),
-              }, `Add: ${missingRecommended.join(', ')}. Best repair & car photos help clients choose you.`)}
+              }, `Add: ${missingRecommended.join(', ')}. Optional — you can skip this.`)}
             </Text>
           </View>
         </View>

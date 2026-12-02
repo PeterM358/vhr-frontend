@@ -4,6 +4,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text, Button, ActivityIndicator } from 'react-native-paper';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 
 import ScreenBackground from '../components/ScreenBackground';
 import PartnerAppHeader from '../components/partner/PartnerAppHeader';
@@ -20,7 +21,8 @@ import {
 import ShopProfileCompletionCard from '../components/shop/ShopProfileCompletionCard';
 import { formatShopDisplayName } from '../utils/shopDisplayName';
 import ShopViewPublicProfileButton from '../components/shop/ShopViewPublicProfileButton';
-import { useTranslation } from '../i18n';
+import { openServiceCenters } from '../navigation/serviceCentersNavigation';
+import { useTranslation, getLocale } from '../i18n';
 
 /**
  * Partner Profile readiness hub.
@@ -104,6 +106,17 @@ export default function ShopProfileScreen({ navigation, route }) {
     [navigation, profile]
   );
 
+  const openMapAroundShop = useCallback(() => {
+    const locale = getLocale();
+    const citySlug =
+      (locale === 'bg'
+        ? profile?.city_slug_bg || profile?.city_slug
+        : profile?.city_slug_en || profile?.city_slug) ||
+      profile?.city_slug ||
+      null;
+    openServiceCenters(navigation, citySlug ? { citySlug } : undefined);
+  }, [navigation, profile]);
+
   if (loading) {
     return (
       <ScreenBackground safeArea={false}>
@@ -153,13 +166,33 @@ export default function ShopProfileScreen({ navigation, route }) {
           onContinueSetup={openWizard}
           onSectionPress={openWizard}
           publicProfileAction={
-            <ShopViewPublicProfileButton
-              shop={profile}
-              navigation={navigation}
-              showPathHint={false}
-              onDark
-              mode="contained"
-            />
+            <View style={styles.publicActions}>
+              <ShopViewPublicProfileButton
+                shop={profile}
+                navigation={navigation}
+                showPathHint={false}
+                onDark
+                mode="contained"
+              />
+              <Button
+                mode="outlined"
+                icon={({ size, color }) => (
+                  <MaterialCommunityIcons name="map-marker-radius" size={size} color={color} />
+                )}
+                onPress={openMapAroundShop}
+                style={styles.mapCta}
+                textColor="#fff"
+              >
+                {t('partnerProfile.seeYourselfOnMap', null, 'See yourself on the map')}
+              </Button>
+              <Text style={styles.mapHint}>
+                {t(
+                  'partnerProfile.seeYourselfOnMapHint',
+                  null,
+                  'Opens discovery so you can see nearby service centers.'
+                )}
+              </Text>
+            </View>
           }
         />
       </ScrollView>
@@ -177,5 +210,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     padding: 24,
+  },
+  publicActions: {
+    gap: 8,
+  },
+  mapCta: {
+    borderColor: 'rgba(255,255,255,0.35)',
+  },
+  mapHint: {
+    color: 'rgba(255,255,255,0.55)',
+    fontSize: 12,
+    lineHeight: 16,
   },
 });
