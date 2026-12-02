@@ -65,7 +65,6 @@ import {
   navigateToOrgTasks,
   navigateToOrgWarehouse,
   navigateToOrgWorkforce,
-  navigateToPartnerAddServiceCenter,
   navigateToPartnerDashboard,
   navigateToPartnerOnboarding,
   navigateToPartnerSwitchCenter,
