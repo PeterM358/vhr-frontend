@@ -3401,7 +3401,9 @@
     "servicesExtraHint": "Това са допълнителни услуги (взимане, заместващ автомобил…). Операциите за ремонт идват в следваща стъпка — тук може да добавите и свой етикет, ако липсва.",
     "addCustomService": "Добави своя услуга",
     "searchCity": "Търсене на град",
-    "searchCityPlaceholder": "напр. София"
+    "searchCityPlaceholder": "напр. София",
+    "citySearchPlaceholder": "Започни да пишеш — София, Sofia, sof…",
+    "cityNoMatches": "Няма съвпадение — пробвай друго изписване"
   },
   "createVehicle": {
     "title": "Добави автомобил",

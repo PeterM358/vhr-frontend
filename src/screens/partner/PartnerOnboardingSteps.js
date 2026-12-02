@@ -20,6 +20,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import FloatingCard from '../../components/ui/FloatingCard';
 import SearchableChipSelector from '../../components/ui/SearchableChipSelector';
+import CitySearchField from '../../components/location/CitySearchField';
 import ShopPhotoGallery from '../../components/shop/ShopPhotoGallery';
 import ShopPublicPreviewTabs from '../../components/shop/ShopPublicPreviewTabs';
 import ShopViewPublicProfileButton from '../../components/shop/ShopViewPublicProfileButton';
@@ -36,8 +37,7 @@ import {
   dedupeRepeatedAddressText,
   resolveCountryCityFromCoords,
 } from '../../utils/reverseGeocodeLocation';
-import { sortCitiesForPicker } from '../../utils/sortCitiesForPicker';
-import useDebouncedValue from '../../utils/useDebouncedValue';
+import { formatCitySuggestionLabel } from '../../utils/discoverySearch';
 import {
   WEEKDAYS_MON_FIRST,
   DAY_KEY,
@@ -464,14 +464,11 @@ function syncPhoneFields(patch) {
 }
 
 export function PartnerLocationStep() {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const navigation = useNavigation();
   const route = useRoute();
   const { values, setValues } = useWizard();
   const [countries, setCountries] = useState([]);
-  const [cities, setCities] = useState([]);
-  const [citySearch, setCitySearch] = useState('');
-  const debouncedCitySearch = useDebouncedValue(citySearch, 300);
   const [resolvingMapLocation, setResolvingMapLocation] = useState(false);
   const mapPickHandledRef = useRef(null);
 
@@ -498,50 +495,6 @@ export function PartnerLocationStep() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- load once; seed selection from initial values
   }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      if (values.country == null || values.country === '') {
-        setCities([]);
-        return;
-      }
-      try {
-        const q = String(debouncedCitySearch || '').trim();
-        const rows = await getCitiesForCountry(values.country, {
-          search: q.length >= 2 ? q : undefined,
-          limit: q.length >= 2 ? 80 : 250,
-        });
-        if (cancelled) return;
-        const countryRow = countries.find((c) => Number(c.id) === Number(values.country));
-        const sorted = sortCitiesForPicker(
-          Array.isArray(rows) ? rows : [],
-          countryRow?.name || values.country_name
-        );
-        setCities(
-          ensureSelectedRow(
-            sorted,
-            values.city,
-            values.city_name,
-            t('partnerOnboarding.selectedCity', null, 'Selected city')
-          )
-        );
-      } catch {
-        if (!cancelled) setCities([]);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [
-    values.country,
-    values.city,
-    values.city_name,
-    values.country_name,
-    countries,
-    debouncedCitySearch,
-    t,
-  ]);
 
   const applyMapPick = useCallback(
     async (pick) => {
@@ -593,33 +546,23 @@ export function PartnerLocationStep() {
         }
         if (resolved?.cityId != null) {
           patch.city = resolved.cityId;
+          patch.city_name =
+            resolved.cityName ||
+            formatCitySuggestionLabel(
+              { id: resolved.cityId, name: resolved.cityName },
+              locale,
+            ) ||
+            '';
         }
 
         setValues(patch);
-
-        if (resolved?.countryId) {
-          const cityList = Array.isArray(resolved.cities)
-            ? resolved.cities
-            : await getCitiesForCountry(resolved.countryId);
-          const countryRow = countryRows.find(
-            (c) => Number(c.id) === Number(resolved.countryId)
-          );
-          setCities(
-            ensureSelectedRow(
-              sortCitiesForPicker(Array.isArray(cityList) ? cityList : [], countryRow?.name),
-              resolved.cityId,
-              null,
-              t('partnerOnboarding.selectedCity', null, 'Selected city')
-            )
-          );
-        }
       } catch (e) {
         console.warn('Partner location: could not resolve map pin', e);
       } finally {
         setResolvingMapLocation(false);
       }
     },
-    [countries, setValues, t, values.phone_country_code, values.phone_national]
+    [countries, locale, setValues, values.phone_country_code, values.phone_national]
   );
 
   // MapLocationPicker returns { mapPick: { latitude, longitude } } (same as Profile).
@@ -642,7 +585,7 @@ export function PartnerLocationStep() {
     };
   }, [route?.params?.mapPick, applyMapPick, navigation]);
 
-  const handleCountryChange = async (value) => {
+  const handleCountryChange = (value) => {
     const countryId = value === '' || value == null ? null : Number(value);
     const countryRow = countries.find((c) => Number(c.id) === Number(countryId));
     const prefix = dialPrefixForCountry(countryRow);
@@ -652,7 +595,6 @@ export function PartnerLocationStep() {
           phone_national: values.phone_national || '',
         })
       : {};
-    setCitySearch('');
     setValues({
       country: countryId,
       country_name: countryRow?.name || '',
@@ -660,16 +602,6 @@ export function PartnerLocationStep() {
       city_name: '',
       ...phonePatch,
     });
-    if (countryId == null) {
-      setCities([]);
-      return;
-    }
-    try {
-      const cityList = await getCitiesForCountry(countryId, { limit: 250 });
-      setCities(sortCitiesForPicker(Array.isArray(cityList) ? cityList : [], countryRow?.name));
-    } catch {
-      setCities([]);
-    }
   };
 
   const hasPin =
@@ -772,41 +704,13 @@ export function PartnerLocationStep() {
           </Picker>
         </View>
 
-        <Text style={styles.fieldLabel}>{t('partnerOnboarding.city', null, 'City')}</Text>
-        <TextInput
-          mode="outlined"
-          dense
-          label={t('partnerOnboarding.searchCity', null, 'Search city')}
-          value={citySearch}
-          onChangeText={setCitySearch}
-          style={styles.input}
-          editable={values.country != null && values.country !== ''}
-          placeholder={t('partnerOnboarding.searchCityPlaceholder', null, 'e.g. Sofia')}
+        <CitySearchField
+          countryId={values.country}
+          countryName={values.country_name || ''}
+          cityId={values.city}
+          cityName={values.city_name || ''}
+          onChange={({ id, name }) => setValues({ city: id, city_name: name || '' })}
         />
-        <View style={styles.pickerWrap}>
-          <Picker
-            selectedValue={values.city != null ? Number(values.city) : null}
-            onValueChange={(val) => {
-              const cityId = val === '' || val == null ? null : Number(val);
-              const cityRow = cities.find((c) => Number(c.id) === Number(cityId));
-              setValues({ city: cityId, city_name: cityRow?.name || '' });
-            }}
-            style={styles.picker}
-            enabled={values.country != null && values.country !== ''}
-          >
-            <Picker.Item
-              label={
-                values.country
-                  ? t('partnerOnboarding.selectCity', null, 'Select city…')
-                  : t('partnerOnboarding.chooseCountryFirst', null, 'Choose country first')
-              }
-              value={null}
-            />
-            {cities.map((c) => (
-              <Picker.Item key={c.id} label={c.name} value={Number(c.id)} />
-            ))}
-          </Picker>
-        </View>
 
         <TextInput
           mode="outlined"

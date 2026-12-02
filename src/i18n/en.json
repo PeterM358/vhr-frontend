@@ -3443,7 +3443,9 @@
     "servicesExtraHint": "These are extra offerings (pickup, courtesy car, …). Repair operations come in a later step — you can also add your own label here if it is missing.",
     "addCustomService": "Add custom service",
     "searchCity": "Search city",
-    "searchCityPlaceholder": "e.g. Sofia"
+    "searchCityPlaceholder": "e.g. Sofia",
+    "citySearchPlaceholder": "Start typing — Sofia, София, sof…",
+    "cityNoMatches": "No cities match — try another spelling"
   },
   "createVehicle": {
     "title": "Add vehicle",

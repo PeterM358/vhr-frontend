@@ -69,7 +69,7 @@ export function citySlugFromMatch(city) {
 export function formatCitySuggestionLabel(city, locale = 'bg') {
   if (!city) return '';
   const latin = city.name || city.slug_en || '';
-  const bgKey = city.slug_en || city.slug_bg;
+  const bgKey = city.slug_en || city.slug_bg || latin;
   // Prefer localized chip name when we know it; else show Latin DB name.
   if (locale === 'bg' && latin) {
     const bgNames = {
@@ -79,10 +79,16 @@ export function formatCitySuggestionLabel(city, locale = 'bg') {
       burgas: 'Бургас',
       ruse: 'Русе',
       'stara-zagora': 'Стара Загора',
+      'stara zagora': 'Стара Загора',
       pleven: 'Плевен',
       'veliko-tarnovo': 'Велико Търново',
+      'veliko tarnovo': 'Велико Търново',
     };
-    const bg = bgNames[String(bgKey || '').toLowerCase()];
+    const key = String(bgKey || '')
+      .toLowerCase()
+      .replace(/_/g, ' ')
+      .trim();
+    const bg = bgNames[key] || bgNames[key.replace(/\s+/g, '-')];
     if (bg && bg.toLowerCase() !== String(latin).toLowerCase()) {
       return `${bg} · ${latin}`;
     }
