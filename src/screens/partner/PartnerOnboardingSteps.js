@@ -751,16 +751,31 @@ export function PartnerLocationStep() {
 
 /* ------------------------------ Step: prices ------------------------------ */
 
+function readPricingProgress(completion, fallbackOffered = 0) {
+  const fromRoot = completion?.pricing_progress;
+  const fromSection = (completion?.sections || []).find((s) => s.key === 'prices')?.pricing_progress;
+  const progress = fromRoot || fromSection || {};
+  const offered = Number(progress.offered);
+  const published = Number(progress.published);
+  return {
+    offered: Number.isFinite(offered) && offered >= 0 ? offered : fallbackOffered,
+    published: Number.isFinite(published) && published >= 0 ? published : 0,
+    priced: Number.isFinite(Number(progress.priced)) ? Number(progress.priced) : 0,
+  };
+}
+
 export function PartnerPricesStep() {
   const { t } = useTranslation();
   const navigation = useNavigation();
   const { values, context } = useWizard();
-  const [priced, setPriced] = useState(() => {
-    const completion = context.getCompletion ? context.getCompletion() : null;
-    const pricesSection = (completion?.sections || []).find((s) => s.key === 'prices');
-    return Boolean(pricesSection?.complete);
-  });
   const opCount = (values.available_repairs || []).length;
+  const [progress, setProgress] = useState(() =>
+    readPricingProgress(
+      context.getCompletion ? context.getCompletion() : null,
+      opCount
+    )
+  );
+  const priced = progress.published > 0;
 
   // Re-read profile_completion when returning from the price list.
   useFocusEffect(
@@ -772,14 +787,23 @@ export function PartnerPricesStep() {
         }
         if (cancelled) return;
         const completion = context.getCompletion ? context.getCompletion() : null;
-        const pricesSection = (completion?.sections || []).find((s) => s.key === 'prices');
-        setPriced(Boolean(pricesSection?.complete));
+        setProgress(readPricingProgress(completion, opCount));
       })();
       return () => {
         cancelled = true;
       };
-    }, [context])
+    }, [context, opCount])
   );
+
+  const offered = progress.offered || opCount;
+  const progressLabel =
+    offered > 0
+      ? t(
+          'partnerOnboarding.pricesPublishedOfOffered',
+          { published: progress.published, offered },
+          `${progress.published} of ${offered} published`
+        )
+      : t('partnerOnboarding.pricesNoOps', null, 'Select operations in the Services step first.');
 
   return (
     <View>
@@ -794,14 +818,16 @@ export function PartnerPricesStep() {
             'Your selected services open ready in the price list. Set labor from–to (e.g. cars 10–100, trucks 50–150) and save — that publishes them.'
           )}
         </Text>
-        <Text style={styles.readinessLead}>
-          {opCount
-            ? t('partnerOnboarding.pricesSelectedOps', { count: opCount }, `${opCount} operations selected`)
-            : t('partnerOnboarding.pricesNoOps', null, 'Select operations in the Services step first.')}
-        </Text>
+        <Text style={styles.readinessLead}>{progressLabel}</Text>
         <Text style={[styles.sectionStatus, priced ? styles.statusDone : styles.statusTodo, { marginTop: 8 }]}>
           {priced
-            ? t('partnerOnboarding.pricesReady', null, 'At least one price is published')
+            ? progress.published >= offered && offered > 0
+              ? t('partnerOnboarding.pricesAllPublished', null, 'All selected operations have published prices')
+              : t(
+                  'partnerOnboarding.pricesReadyPartial',
+                  { published: progress.published, offered },
+                  `${progress.published} of ${offered} published — add the rest when you can`
+                )
             : t('partnerOnboarding.pricesMissing', null, 'No published prices yet')}
         </Text>
         <Button
@@ -809,7 +835,7 @@ export function PartnerPricesStep() {
           icon="currency-usd"
           style={{ marginTop: 12 }}
           onPress={() => navigation.navigate('ShopServiceMenu', { seedFromOffered: true })}
-          disabled={!opCount}
+          disabled={!offered}
         >
           {t('partnerOnboarding.openPriceList', null, 'Open price list')}
         </Button>
