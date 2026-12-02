@@ -13,11 +13,12 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { API_BASE_URL } from '../../api/config';
-import { getMyShopProfiles, updateShopProfile } from '../../api/profiles';
+import { createShopProfile, getMyShopProfiles, updateShopProfile } from '../../api/profiles';
 import { createLegalEntity, updateLegalEntity } from '../../api/billing';
 import { getVehicleTypes } from '../../api/vehicles';
 import { fetchBusinessTaxonomy } from '../../api/seo';
 import { getLocale } from '../../i18n';
+import { STORAGE_KEYS } from '../../constants/storageKeys';
 import { buildE164Phone, parseStoredPhone } from '../../utils/phoneE164';
 import { normalizeWorkingHoursObject } from '../../utils/shopWorkingHours';
 import { createApiAdapter } from '../../wizard';
@@ -228,7 +229,7 @@ function computeResumeStepId(completion, savedStepId, preferredStepId = null) {
   return savedStepId || null;
 }
 
-export function usePartnerOnboardingData({ preferredStepId = null } = {}) {
+export function usePartnerOnboardingData({ preferredStepId = null, preferredShopId = null } = {}) {
   const [ready, setReady] = useState(false);
   const [error, setError] = useState(null);
   const [initialValues, setInitialValues] = useState({});
@@ -245,6 +246,8 @@ export function usePartnerOnboardingData({ preferredStepId = null } = {}) {
   const legalEntityIdRef = useRef(null);
   const preferredStepIdRef = useRef(preferredStepId);
   preferredStepIdRef.current = preferredStepId;
+  const preferredShopIdRef = useRef(preferredShopId);
+  preferredShopIdRef.current = preferredShopId;
 
   useEffect(() => {
     let active = true;
@@ -264,7 +267,12 @@ export function usePartnerOnboardingData({ preferredStepId = null } = {}) {
 
         if (!active) return;
 
-        const profile = Array.isArray(profiles) && profiles.length ? profiles[0] : null;
+        const list = Array.isArray(profiles) ? profiles : [];
+        const wantedId = preferredShopIdRef.current != null ? Number(preferredShopIdRef.current) : null;
+        const profile =
+          (wantedId && list.find((p) => Number(p?.id) === wantedId)) ||
+          list[0] ||
+          null;
         profileRef.current = profile;
         latestCompletionRef.current = profile?.profile_completion || null;
         legalEntityIdRef.current = profile?.legal_entity_detail?.id ?? null;
@@ -348,17 +356,61 @@ export function usePartnerOnboardingData({ preferredStepId = null } = {}) {
           };
         },
         saveStep: async (stepId, payload) => {
-          const profile = profileRef.current;
-          if (!profile?.id) return null;
+          let profile = profileRef.current;
+          if (!profile?.id) {
+            const name = String(payload?.name || '').trim();
+            if (!name) {
+              throw new Error(
+                'Create your service center name before continuing. Nothing was saved.',
+              );
+            }
+            // First Continue with no shop yet — create then PATCH the rest.
+            const created = await createShopProfile({
+              name,
+              address: String(payload?.address || '').trim(),
+              ...(payload?.country != null ? { country: payload.country } : {}),
+              ...(payload?.city != null ? { city: payload.city } : {}),
+            });
+            if (!created?.id) {
+              throw new Error('Could not create service center profile. Nothing was saved.');
+            }
+            profile = created;
+            profileRef.current = created;
+            latestCompletionRef.current =
+              created?.profile_completion || latestCompletionRef.current;
+            try {
+              await AsyncStorage.setItem(STORAGE_KEYS.CURRENT_SHOP_ID, String(created.id));
+            } catch {
+              // best-effort current shop pointer
+            }
+          }
 
           completedRef.current.add(stepId);
           const builder = STEP_PATCH_BUILDERS[stepId] || (() => ({}));
+          const prevProgress =
+            profile?.onboarding_progress && typeof profile.onboarding_progress === 'object'
+              ? profile.onboarding_progress
+              : {};
+          const prevValues =
+            prevProgress.values && typeof prevProgress.values === 'object'
+              ? prevProgress.values
+              : {};
+          const customLabels = Array.isArray(payload?.custom_business_service_labels)
+            ? payload.custom_business_service_labels
+                .map((x) => String(x || '').trim())
+                .filter(Boolean)
+            : prevValues.custom_business_service_labels || [];
           const patch = {
             ...builder(payload),
             onboarding_progress: {
+              ...prevProgress,
               current_step_id: stepId,
               completed_step_ids: Array.from(completedRef.current),
               updated_at: new Date().toISOString(),
+              values: {
+                ...prevValues,
+                custom_business_service_labels: customLabels,
+              },
             },
           };
 
@@ -376,18 +428,48 @@ export function usePartnerOnboardingData({ preferredStepId = null } = {}) {
             const updated = await updateShopProfile(profile.id, {
               onboarding_progress: patch.onboarding_progress,
             });
+            if (!updated?.id) {
+              throw new Error('Save failed — server returned an empty profile.');
+            }
             profileRef.current = updated;
-            latestCompletionRef.current = updated?.profile_completion || latestCompletionRef.current;
+            if (updated.profile_completion) {
+              latestCompletionRef.current = updated.profile_completion;
+            }
             return updated;
           }
 
           const updated = await updateShopProfile(profile.id, patch);
+          if (!updated?.id) {
+            throw new Error('Save failed — server returned an empty profile.');
+          }
           profileRef.current = updated;
-          latestCompletionRef.current = updated?.profile_completion || latestCompletionRef.current;
+          if (updated.profile_completion) {
+            latestCompletionRef.current = updated.profile_completion;
+          }
           return updated;
         },
         fetchProgress: async () => {
-          const completion = latestCompletionRef.current;
+          // Prefer live completion from last save; fall back to a fresh GET so
+          // step dots never stay stale after Continue.
+          let completion = latestCompletionRef.current;
+          if (!completion?.step_states && profileRef.current?.id) {
+            try {
+              const profiles = await getMyShopProfiles();
+              const fresh =
+                (Array.isArray(profiles) ? profiles : []).find(
+                  (p) => Number(p.id) === Number(profileRef.current.id),
+                ) || (Array.isArray(profiles) ? profiles[0] : null);
+              if (fresh) {
+                profileRef.current = fresh;
+                if (fresh.profile_completion) {
+                  latestCompletionRef.current = fresh.profile_completion;
+                  completion = fresh.profile_completion;
+                }
+              }
+            } catch {
+              // keep cached completion
+            }
+          }
           if (!completion) return null;
           return {
             percent: typeof completion.percent === 'number' ? completion.percent : null,
@@ -395,7 +477,7 @@ export function usePartnerOnboardingData({ preferredStepId = null } = {}) {
               ? completion.completed_steps
               : [],
             step_states: completion.step_states || completion.sections || [],
-            sections: completion.sections || [],
+            sections: completion.sections || completion.step_states || [],
             first_missing_required: completion.first_missing_required || completion.current_step,
           };
         },

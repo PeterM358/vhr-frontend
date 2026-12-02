@@ -2,7 +2,7 @@ import { Platform } from 'react-native';
 import { getMyShopProfiles } from '../api/profiles';
 import { isPartnerSetupComplete } from './partnerSetupGate';
 import { PARTNER_DASHBOARD_PATH, syncWebPath } from '../navigation/authNavigation';
-import { partnerOnboarding } from '../navigation/webRoutes';
+import { partnerAddServiceCenter, partnerOnboarding } from '../navigation/webRoutes';
 
 import {
   readStoredAuthRoutingData,
@@ -85,6 +85,19 @@ export function buildShopAuthReset(route) {
     return {
       index: 1,
       routes: [{ name: 'ShopHome' }, { name: 'PartnerOnboarding', params: route.params }],
+    };
+  }
+  if (route.name === 'AddPartnerServiceCenter') {
+    if (Platform.OS === 'web') {
+      syncWebPath(partnerAddServiceCenter(route.params || {}));
+    }
+    // Org home under the add-location screen so Back / finish-later lands cleanly.
+    return {
+      index: 1,
+      routes: [
+        { name: 'OrgHome', params: route.params?.orgId ? { orgId: route.params.orgId } : undefined },
+        { name: 'AddPartnerServiceCenter', params: route.params },
+      ],
     };
   }
   if (Platform.OS === 'web') {

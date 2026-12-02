@@ -39,8 +39,9 @@ export default function PartnerOnboardingScreen({ navigation }) {
   const editingChrome = useCompactEditingChrome();
   const route = useRoute();
   const preferredStepId = route?.params?.stepId || null;
+  const preferredShopId = route?.params?.shopId || null;
   const { ready, error, adapter, initialValues, taxonomy, getCompletion, refreshProfile } =
-    usePartnerOnboardingData({ preferredStepId });
+    usePartnerOnboardingData({ preferredStepId, preferredShopId });
 
   const context = useMemo(
     () => ({ ...taxonomy, getCompletion, refreshProfile }),

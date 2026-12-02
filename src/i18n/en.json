@@ -1782,7 +1782,7 @@
       "activities": "What does your company do?",
       "activitiesHint": "Select at least one. Legal details and public listing can wait — change this later under Company / Profile → Company activities.",
       "changeLaterHint": "You can change this later in Activities / settings.",
-      "serviceCenterTip": "Auto service centers get a public listing automatically. After create, add your workshop address/location so requests can arrive — you can refine the public page later.",
+      "serviceCenterTip": "Auto service centers get a public listing automatically. Next step after create: add your workshop address so requests can arrive — you can refine the public page later.",
       "create": "Create organization",
       "nameRequired": "Enter your company name.",
       "failed": "Could not create organization.",
@@ -2687,7 +2687,6 @@
         "stockTrackingOn": "Quantities update when you complete receiving documents.",
         "stockTrackingOff": "Off — you can still build your parts catalog. Turn on to track on-hand stock.",
         "defaultWarehouseReady": "Default warehouse ready: {{name}}",
-
         "lineReady": "Ready",
         "partLineFallback": "Part line",
         "qtyShort": "Qty",
@@ -3248,7 +3247,9 @@
     "shownCount": "{count} shown",
     "searchPlaceholder": "Search…",
     "noMatches": "No matches.",
-    "all": "All"
+    "all": "All",
+    "addCustom": "Add",
+    "customHint": "Type a name above, then add it if it is not in the list."
   },
   "businessCategories": {
     "car_repair": "Auto repair",
@@ -3283,6 +3284,18 @@
     "dc_fast_charging": "DC fast charging"
   },
   "partnerOnboarding": {
+    "addServiceCenter": {
+      "title": "Add service center",
+      "orgTitle": "Add your workshop location",
+      "subtitle": "Add another location under your partner account. You can complete the profile later.",
+      "orgSubtitle": "Enter the address of your auto service center so customers and repair requests can find you.",
+      "backOrg": "Organization",
+      "backSwitch": "Switch center",
+      "nameRequired": "Service center name is required.",
+      "cityRequired": "City is required.",
+      "addressRequired": "Address is required.",
+      "createFailed": "Could not create service center. Check the details and try again."
+    },
     "title": "Set up your shop",
     "finish": "Go to dashboard",
     "businessName": "Business name",
@@ -3423,7 +3436,9 @@
     "publishTitle": "Publish checklist",
     "publishReadyHint": "Finish to open your dashboard.",
     "publishRecommendedHint": "Tap Photos or About to finish — then open your dashboard.",
-    "publishMissingHint": "Tap a missing item to jump to its wizard step."
+    "publishMissingHint": "Tap a missing item to jump to its wizard step.",
+    "servicesExtraHint": "These are extra offerings (pickup, courtesy car, …). Repair operations come in a later step — you can also add your own label here if it is missing.",
+    "addCustomService": "Add custom service"
   },
   "createVehicle": {
     "title": "Add vehicle",
@@ -4126,7 +4141,6 @@
       "reverseStockDoneBody": "\"{{name}}\" was returned to warehouse stock.",
       "reverseStockFailedTitle": "Reverse failed",
       "reverseStockFailedBody": "Could not reverse stock issue.",
-
       "openWarehouseScanInvoice": "Add stock from supplier invoice",
       "warehousePartsHint": "Upload the supplier invoice here (stays on this repair). Completed lines are added to the repair from stock — remove any you do not need under Manage parts.",
       "warehouseReceiveTitle": "Supplier invoice → stock",
@@ -5402,7 +5416,6 @@
       "defaultWarehouse": "Default",
       "setDefaultWarehouse": "Set as default",
       "defaultWarehouseHint": "Issue from stock uses the default warehouse.",
-
       "steps": {
         "po": "Purchase order",
         "part": "Part",
@@ -5926,7 +5939,6 @@
     "earlyRenewalCta": "Renew early (−{{percent}}%)",
     "earlyRenewalCardNote": "Card checkout uses the list price unless a Stripe coupon is configured. For the early-renewal discount, pay by bank transfer or EasyPay.",
     "epayEmethodError": "EasyPay could not issue a payment code (ePay EMETHOD). Usually the merchant CIN/secret does not match demo/prod, or EasyPay cash is not enabled on the ePay contract yet. Use bank transfer for now, or retry after ePay activates the live merchant.",
-
     "cancelAtPeriodEndCta": "Cancel at period end",
     "cancelAtPeriodEndConfirm": "Stop renewal at the end of your paid period? You keep access until then.",
     "cancelScheduledTitle": "Cancellation scheduled",

@@ -21,6 +21,7 @@ import { useHideStickyChromeForKeyboard, useIsCompactChrome } from '../hooks/use
 import { useTranslation } from '../i18n';
 import { useMobileWebBrowserChromeBottom } from '../utils/mobileWebInsets';
 import { useWizard } from './WizardContext';
+import { KNOWN_STATES, resolveStepVisualState } from './wizardStepVisualState';
 
 const STATE_COLORS = {
   completed: '#22C55E',
@@ -43,41 +44,22 @@ const STATE_FILLS = {
   current_completed: 'rgba(34,197,94,0.55)',
 };
 
-const KNOWN_STATES = new Set(Object.keys(STATE_COLORS));
-
-function resolveStepVisualState(step, index, currentIndex, completedStepIds, stepStatesById) {
-  const fromBackend = stepStatesById[step.id];
-  const backendState =
-    fromBackend && KNOWN_STATES.has(fromBackend) && fromBackend !== 'current'
-      ? fromBackend
-      : null;
-  const completedByIds = completedStepIds.includes(step.id);
-  const completedByPosition = index < currentIndex;
-  const isCompleted =
-    completedByIds ||
-    completedByPosition ||
-    backendState === 'completed';
-  const isCurrent = index === currentIndex;
-
-  // After Continue, coming back must still read green — not reset to white/red.
-  if (isCurrent && isCompleted) return 'current_completed';
-  if (isCurrent) return 'current';
-  if (backendState && backendState !== 'required_incomplete') return backendState;
-  if (isCompleted) return 'completed';
-  if (step.optional) return 'optional_untouched';
-  return 'required_incomplete';
-}
-
 function WizardStepBar({ steps, index, completedStepIds, adapterProgress, goTo, disabled, compact }) {
-  const stepStatesById = useMemo(() => {
-    const map = {};
+  const { stepStatesById, stepCompleteById } = useMemo(() => {
+    const states = {};
+    const complete = {};
     const rows = adapterProgress?.step_states || adapterProgress?.sections || [];
     (Array.isArray(rows) ? rows : []).forEach((row) => {
       if (!row?.key) return;
-      const state = row.state || (row.complete ? 'completed' : null);
-      if (state && KNOWN_STATES.has(state)) map[row.key] = state;
+      if (row.complete === true) {
+        complete[row.key] = true;
+        states[row.key] = 'completed';
+        return;
+      }
+      const state = row.state || null;
+      if (state && KNOWN_STATES.has(state)) states[row.key] = state;
     });
-    return map;
+    return { stepStatesById: states, stepCompleteById: complete };
   }, [adapterProgress]);
 
   const dotSize = compact ? 26 : 30;
@@ -91,7 +73,8 @@ function WizardStepBar({ steps, index, completedStepIds, adapterProgress, goTo, 
           i,
           index,
           completedStepIds,
-          stepStatesById
+          stepStatesById,
+          stepCompleteById,
         );
         const color = STATE_COLORS[state] || STATE_COLORS.optional_untouched;
         const fill = STATE_FILLS[state] || STATE_FILLS.optional_untouched;

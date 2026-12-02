@@ -34,7 +34,6 @@ import {
   navigateToPartnerAddServiceCenter,
   navigateToPartnerCalendar,
   navigateToPartnerDashboard,
-  navigateToPartnerOnboarding,
   navigateToPartnerRepairDetail,
   navigateToPartnerRepairOffer,
   navigateToOrgCompanyAccount,
@@ -173,13 +172,27 @@ export default function OrgServiceCenterRepairsHub({ org, onCountsChange }) {
   );
   const canSendOffers = canSendPartnerOffers(shopContext.shopProfile);
 
+  const openAddLocation = useCallback(() => {
+    navigateToPartnerAddServiceCenter(navigation, {
+      orgId: org?.id,
+      fromOrgOnboarding: true,
+      initialName: String(org?.display_name || org?.name || '').trim() || undefined,
+    });
+  }, [navigation, org?.display_name, org?.id, org?.name]);
+
   const openFullWorkspace = useCallback(() => {
     if (shopContext.hasShopMembership || shopContext.hasLinkedLocation) {
       navigateToPartnerDashboard(navigation);
       return;
     }
-    navigateToPartnerOnboarding(navigation);
-  }, [navigation, shopContext.hasLinkedLocation, shopContext.hasShopMembership]);
+    // No shop yet — go to add-location, not wizard step 1 (business type).
+    openAddLocation();
+  }, [
+    navigation,
+    openAddLocation,
+    shopContext.hasLinkedLocation,
+    shopContext.hasShopMembership,
+  ]);
 
   const handleRepairPress = (repairId) => {
     navigateToPartnerRepairDetail(navigation, repairId, {
@@ -291,7 +304,7 @@ export default function OrgServiceCenterRepairsHub({ org, onCountsChange }) {
           null,
           'Link a shop location to receive requests and run bay repairs.',
         ),
-        onPress: () => navigateToPartnerAddServiceCenter(navigation),
+        onPress: openAddLocation,
       });
     }
 
@@ -299,6 +312,7 @@ export default function OrgServiceCenterRepairsHub({ org, onCountsChange }) {
   }, [
     navigation,
     ongoingCount,
+    openAddLocation,
     openFullWorkspace,
     shopContext.hasLinkedLocation,
     shopContext.hasShopMembership,

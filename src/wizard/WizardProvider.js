@@ -291,7 +291,13 @@ export function WizardProvider({
     setError(null);
 
     const dirty = isStepDirty(currentStep, valuesRef.current, savedValuesRef.current);
-    const mustPersist = dirty || currentStep.alwaysPersist === true;
+    const canSave =
+      typeof currentStep.save === 'function' ||
+      typeof resolvedAdapter.saveStep === 'function';
+    // Always PATCH after a valid Continue when a saver exists — dots/DB must
+    // match what the user just confirmed, not only when fields look "dirty".
+    const mustPersist =
+      canSave || dirty || currentStep.alwaysPersist === true;
 
     setStatus('saving');
     try {
@@ -305,27 +311,13 @@ export function WizardProvider({
         }
       }
 
-      // Nothing changed on a non-final step: advance without API PATCH.
-      // Still persist progress so remount (e.g. Manage parts) keeps green dots.
-      if (!mustPersist && !isLast) {
-        markCompleted(currentStep.id);
-        if (typeof resolvedAdapter.saveStep === 'function') {
-          try {
-            await resolvedAdapter.saveStep(currentStep.id, valuesRef.current);
-          } catch {
-            // progress persistence is best-effort
-          }
-        }
-        setStatus('idle');
-        goTo(index + 1);
-        return { ok: true };
-      }
-
       if (mustPersist) {
         await persistStep(currentStep, valuesRef.current);
         markStepSaved(currentStep, valuesRef.current);
         markCompleted(currentStep.id);
-        refreshAdapterProgress();
+        await refreshAdapterProgress();
+      } else if (!isLast) {
+        markCompleted(currentStep.id);
       }
 
       if (isLast) {

@@ -147,12 +147,25 @@ export function PartnerBusinessTypeStep() {
           <Text style={styles.hint}>
             {t('partnerOnboarding.servicesHint', null, 'Filtered to your selected business type.')}
           </Text>
+          <Text style={styles.hint}>
+            {t(
+              'partnerOnboarding.servicesExtraHint',
+              null,
+              'These are extra offerings (pickup, courtesy car, …). Repair operations come in a later step — you can also add your own label here if it is missing.',
+            )}
+          </Text>
           <SearchableChipSelector
             items={serviceItems}
             selectedIds={values.business_service_ids || []}
             onChangeSelectedIds={(ids) => setValues({ business_service_ids: ids })}
             searchPlaceholder={t('partnerOnboarding.searchServices', null, 'Search services…')}
             emptyHint={t('partnerOnboarding.noServices', null, 'No services for this business type.')}
+            allowCustomAdd
+            customLabels={values.custom_business_service_labels || []}
+            onChangeCustomLabels={(labels) =>
+              setValues({ custom_business_service_labels: labels })
+            }
+            customAddLabel={t('partnerOnboarding.addCustomService', null, 'Add custom service')}
           />
         </FloatingCard>
       ) : null}

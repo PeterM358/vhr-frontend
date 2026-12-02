@@ -156,9 +156,24 @@ export default function OrganizationOnboardingScreen({ navigation }) {
     return () => sub.remove();
   }, [syncEmailVerified]);
 
-  const finishToOrgHome = async (org) => {
+  const finishAfterCreate = async (org) => {
     await setCurrentOrganizationId(org.id);
     await AsyncStorage.removeItem(STORAGE_KEYS.SIGNUP_ACCOUNT_KIND);
+    // Service-center orgs need a workshop pin before requests can land — go
+    // straight to add-location instead of dumping on empty OrgHome.
+    if (selectedActivities.includes('service_center')) {
+      navigation.reset(
+        buildShopAuthReset({
+          name: 'AddPartnerServiceCenter',
+          params: {
+            orgId: org.id,
+            fromOrgOnboarding: true,
+            initialName: String(org.display_name || companyName || '').trim(),
+          },
+        }),
+      );
+      return;
+    }
     navigation.reset(buildShopAuthReset({ name: 'OrgHome' }));
   };
 
@@ -190,7 +205,7 @@ export default function OrganizationOnboardingScreen({ navigation }) {
         country_iso2: 'BG',
       });
       await refreshOrganizationMemberships(token);
-      await finishToOrgHome(org);
+      await finishAfterCreate(org);
     } catch (err) {
       setError(err?.message || t('org.onboarding.failed', null, 'Could not create organization.'));
     } finally {

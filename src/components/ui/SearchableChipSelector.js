@@ -18,6 +18,10 @@ export default function SearchableChipSelector({
   allModeLabel,
   onToggleAllMode,
   allModeHint,
+  allowCustomAdd = false,
+  customLabels = [],
+  onChangeCustomLabels,
+  customAddLabel,
 }) {
   const { t } = useTranslation();
   const [query, setQuery] = useState('');
@@ -25,6 +29,8 @@ export default function SearchableChipSelector({
     searchPlaceholder ?? t('chipSelector.searchPlaceholder', null, 'Search…');
   const resolvedEmptyHint = emptyHint ?? t('chipSelector.noMatches', null, 'No matches.');
   const resolvedAllModeLabel = allModeLabel ?? t('chipSelector.all', null, 'All');
+  const resolvedCustomAddLabel =
+    customAddLabel ?? t('chipSelector.addCustom', null, 'Add');
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -59,6 +65,38 @@ export default function SearchableChipSelector({
   const selectAllItems = () => {
     if (onToggleAllMode) onToggleAllMode(false);
     onChangeSelectedIds(items.map((item) => Number(item.id)));
+  };
+
+  const normalizedCustom = Array.isArray(customLabels)
+    ? customLabels.map((x) => String(x || '').trim()).filter(Boolean)
+    : [];
+
+  const addCustomFromQuery = () => {
+    if (!allowCustomAdd || typeof onChangeCustomLabels !== 'function') return;
+    const label = query.trim();
+    if (!label) return;
+    const existsCatalog = items.some(
+      (item) => String(item.label || '').trim().toLowerCase() === label.toLowerCase(),
+    );
+    if (existsCatalog) {
+      const match = items.find(
+        (item) => String(item.label || '').trim().toLowerCase() === label.toLowerCase(),
+      );
+      if (match) toggleId(match.id);
+      setQuery('');
+      return;
+    }
+    if (normalizedCustom.some((x) => x.toLowerCase() === label.toLowerCase())) {
+      setQuery('');
+      return;
+    }
+    onChangeCustomLabels([...normalizedCustom, label]);
+    setQuery('');
+  };
+
+  const removeCustomLabel = (label) => {
+    if (typeof onChangeCustomLabels !== 'function') return;
+    onChangeCustomLabels(normalizedCustom.filter((x) => x !== label));
   };
 
   return (
@@ -127,6 +165,40 @@ export default function SearchableChipSelector({
           </View>
 
           {!filtered.length ? <Text style={styles.emptyHint}>{resolvedEmptyHint}</Text> : null}
+
+          {allowCustomAdd ? (
+            <View style={styles.customRow}>
+              <Button
+                compact
+                mode="outlined"
+                onPress={addCustomFromQuery}
+                disabled={!query.trim()}
+              >
+                {resolvedCustomAddLabel}
+              </Button>
+              <Text style={styles.customHint}>
+                {t(
+                  'chipSelector.customHint',
+                  null,
+                  'Type a name above, then add it if it is not in the list.',
+                )}
+              </Text>
+            </View>
+          ) : null}
+
+          {normalizedCustom.length ? (
+            <View style={styles.chipWrap}>
+              {normalizedCustom.map((label) => (
+                <Pressable
+                  key={`custom-${label}`}
+                  onPress={() => removeCustomLabel(label)}
+                  style={[styles.chip, styles.customChip]}
+                >
+                  <Text style={styles.chipText}>{label} ×</Text>
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
         </>
       ) : null}
     </View>
@@ -182,6 +254,19 @@ const styles = StyleSheet.create({
     color: COLORS.TEXT_MUTED,
     fontStyle: 'italic',
     marginTop: 4,
+  },
+  customRow: {
+    marginTop: 8,
+    gap: 4,
+  },
+  customHint: {
+    fontSize: 12,
+    color: COLORS.TEXT_MUTED,
+    lineHeight: 16,
+  },
+  customChip: {
+    backgroundColor: 'rgba(34,197,94,0.18)',
+    borderColor: 'rgba(34,197,94,0.45)',
   },
   allModeChip: {
     alignSelf: 'flex-start',

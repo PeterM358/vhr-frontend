@@ -1,12 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   ActivityIndicator,
   Button,
   Text,
   TextInput,
-  useTheme,
 } from 'react-native-paper';
 import { Picker } from '@react-native-picker/picker';
 
@@ -15,10 +13,13 @@ import AppNavigationBar from '../components/common/AppNavigationBar';
 import { useGoBackOr } from '../navigation/appNavBarBack';
 import AppCard from '../components/ui/AppCard';
 import { COLORS } from '../constants/colors';
-import { stackContentPaddingTop } from '../navigation/stackContentInset';
 import { createShopProfile, getCountries, getCitiesForCountry } from '../api/profiles';
 import useDebouncedValue from '../utils/useDebouncedValue';
-import { navigateToPartnerSwitchCenter } from '../navigation/webNavigation';
+import {
+  navigateToPartnerOnboarding,
+  navigateToPartnerSwitchCenter,
+} from '../navigation/webNavigation';
+import { useTranslation } from '../i18n';
 
 const INITIAL_CITY_LIMIT = 120;
 
@@ -30,12 +31,13 @@ function ensureSelectedCity(cityList, selectedId, selectedName) {
   return [{ id: selectedId, name: selectedName || 'Selected city' }, ...cityList];
 }
 
-export default function AddPartnerServiceCenterScreen({ navigation }) {
+export default function AddPartnerServiceCenterScreen({ navigation, route }) {
   const handleBack = useGoBackOr(navigation);
-  const theme = useTheme();
-  const insets = useSafeAreaInsets();
+  const { t } = useTranslation();
+  const fromOrgOnboarding = Boolean(route?.params?.fromOrgOnboarding);
+  const initialName = String(route?.params?.initialName || '').trim();
 
-  const [name, setName] = useState('');
+  const [name, setName] = useState(initialName);
   const [address, setAddress] = useState('');
   const [countries, setCountries] = useState([]);
   const [cities, setCities] = useState([]);
@@ -112,15 +114,19 @@ export default function AddPartnerServiceCenterScreen({ navigation }) {
     const trimmedName = String(name || '').trim();
     const trimmedAddress = String(address || '').trim();
     if (!trimmedName) {
-      setError('Service center name is required.');
+      setError(
+        t('partnerOnboarding.addServiceCenter.nameRequired', null, 'Service center name is required.'),
+      );
       return;
     }
     if (!cityId) {
-      setError('City is required.');
+      setError(t('partnerOnboarding.addServiceCenter.cityRequired', null, 'City is required.'));
       return;
     }
     if (!trimmedAddress) {
-      setError('Address is required.');
+      setError(
+        t('partnerOnboarding.addServiceCenter.addressRequired', null, 'Address is required.'),
+      );
       return;
     }
 
@@ -133,21 +139,58 @@ export default function AddPartnerServiceCenterScreen({ navigation }) {
         country: countryId,
         city: cityId,
       });
+      if (fromOrgOnboarding) {
+        // Continue guided shop setup after the first location exists.
+        navigateToPartnerOnboarding(navigation, {
+          shopId: created.id,
+          orgId: route?.params?.orgId,
+        });
+        return;
+      }
       if (Platform.OS === 'web') {
         navigateToPartnerSwitchCenter(navigation, { selectedShopId: created.id });
         return;
       }
       navigation.navigate('ChooseShop', { selectedShopId: created.id });
     } catch (e) {
-      setError('Could not create service center. Check the details and try again.');
+      setError(
+        t(
+          'partnerOnboarding.addServiceCenter.createFailed',
+          null,
+          'Could not create service center. Check the details and try again.',
+        ),
+      );
     } finally {
       setSaving(false);
     }
   };
 
+  const screenTitle = fromOrgOnboarding
+    ? t('partnerOnboarding.addServiceCenter.orgTitle', null, 'Add your workshop location')
+    : t('partnerOnboarding.addServiceCenter.title', null, 'Add service center');
+  const screenSubtitle = fromOrgOnboarding
+    ? t(
+        'partnerOnboarding.addServiceCenter.orgSubtitle',
+        null,
+        'Enter the address of your auto service center so customers and repair requests can find you.',
+      )
+    : t(
+        'partnerOnboarding.addServiceCenter.subtitle',
+        null,
+        'Add another location under your partner account. You can complete the profile later.',
+      );
+
   return (
     <ScreenBackground safeArea={false}>
-      <AppNavigationBar title="Add service center" backLabel="Switch center" onBack={handleBack} />
+      <AppNavigationBar
+        title={screenTitle}
+        backLabel={
+          fromOrgOnboarding
+            ? t('partnerOnboarding.addServiceCenter.backOrg', null, 'Organization')
+            : t('partnerOnboarding.addServiceCenter.backSwitch', null, 'Switch center')
+        }
+        onBack={handleBack}
+      />
       <ScrollView
         contentContainerStyle={[
           styles.container,
@@ -156,10 +199,10 @@ export default function AddPartnerServiceCenterScreen({ navigation }) {
         keyboardShouldPersistTaps="handled"
       >
         <Text variant="titleLarge" style={styles.title}>
-          Add service center
+          {screenTitle}
         </Text>
         <Text variant="bodyMedium" style={styles.subtitle}>
-          Add another location under your partner account. You can complete the profile later.
+          {screenSubtitle}
         </Text>
 
         <AppCard style={styles.card}>
