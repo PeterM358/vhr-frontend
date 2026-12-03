@@ -1859,6 +1859,7 @@
     "continueWithGoogle": "Продължи с Google",
     "continueWithApple": "Продължи с Apple",
     "orContinueWith": "или продължи с",
+    "orUseEmail": "или с имейл",
     "phoneWillSaveAs": "Ще се запише като {{phone}}",
     "resetPasswordTitle": "Нулиране на парола",
     "resetPasswordHeading": "Нулирай паролата си",

@@ -173,7 +173,7 @@ export default function SocialAuthButtons({
 
       <View style={styles.dividerRow}>
         <View style={styles.line} />
-        <Text style={styles.orText}>{t('auth.orUseEmail')}</Text>
+        <Text style={styles.orText}>{t('auth.orUseEmail', null, 'or use email')}</Text>
         <View style={styles.line} />
       </View>
     </View>

@@ -1859,6 +1859,7 @@
     "continueWithGoogle": "Continue with Google",
     "continueWithApple": "Continue with Apple",
     "orContinueWith": "or continue with",
+    "orUseEmail": "or use email",
     "phoneWillSaveAs": "Will be saved as {{phone}}",
     "resetPasswordTitle": "Reset password",
     "resetPasswordHeading": "Reset your password",
