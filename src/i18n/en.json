@@ -1846,7 +1846,7 @@
     "forgotPassword": "Forgot password?",
     "noAccount": "Don't have an account?",
     "hasAccount": "Already have an account?",
-    "loginSubtitleOAuth": "Choose your login method and enter your password.",
+    "loginSubtitleOAuth": "Sign in with Google or Apple, or use your email.",
     "loginSubtitle": "Enter your email or phone and password to continue.",
     "publicSubtitle": "Your vehicle service universe — explore service centers before signing in.",
     "loginFailed": "Login failed. Please check your credentials.",

@@ -134,12 +134,7 @@ export default function SocialAuthButtons({
         <LoginGoogleOAuthBridge onIdToken={handleGoogleIdToken} onReady={handleGoogleReady} />
       ) : null}
 
-      <View style={styles.dividerRow}>
-        <View style={styles.line} />
-        <Text style={styles.orText}>{t('auth.orContinueWith')}</Text>
-        <View style={styles.line} />
-      </View>
-
+      {/* Social first, then divider — standard pattern when OAuth sits above email/password. */}
       {googleEnabled ? (
         <Button
           mode="outlined"
@@ -175,6 +170,12 @@ export default function SocialAuthButtons({
           {t('auth.continueWithApple')}
         </Button>
       ) : null}
+
+      <View style={styles.dividerRow}>
+        <View style={styles.line} />
+        <Text style={styles.orText}>{t('auth.orUseEmail')}</Text>
+        <View style={styles.line} />
+      </View>
     </View>
   );
 }
