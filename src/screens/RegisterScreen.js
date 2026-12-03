@@ -213,16 +213,6 @@ export default function RegisterScreen({ navigation }) {
           <Text style={styles.kicker}>{t('auth.signUp')}</Text>
           <Text style={styles.subtitle}>{t('auth.signUpSubtitle')}</Text>
 
-          <SocialAuthButtons
-            disabled={saving}
-            onGoogleIdToken={handleGoogleIdToken}
-            onAppleCredential={handleAppleCredential}
-            onError={(msg) => {
-              setDialogMessage(msg);
-              setDialogVisible(true);
-            }}
-          />
-
           <Text style={styles.rolePrompt}>{t('auth.accountKind')}</Text>
 
           <View style={styles.roleContainer}>
@@ -266,6 +256,16 @@ export default function RegisterScreen({ navigation }) {
               </Text>
             </Pressable>
           </View>
+
+          <SocialAuthButtons
+            disabled={saving}
+            onGoogleIdToken={handleGoogleIdToken}
+            onAppleCredential={handleAppleCredential}
+            onError={(msg) => {
+              setDialogMessage(msg);
+              setDialogVisible(true);
+            }}
+          />
 
           <View style={styles.methodSwitchRow}>
             <Button

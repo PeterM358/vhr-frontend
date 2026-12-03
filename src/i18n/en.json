@@ -1896,7 +1896,7 @@
     "phoneRequired": "Phone number is required.",
     "passwordRequired": "Password cannot be empty.",
     "signUpTitle": "Create your account",
-    "signUpSubtitle": "Choose individual or company, then sign up with email or phone.",
+    "signUpSubtitle": "Choose individual or company, then continue with Google, Apple, email, or phone.",
     "accountKind": "Who is signing up?",
     "personRole": "Individual",
     "personRoleDescription": "Personal garage & repair history",
