@@ -543,7 +543,7 @@ export const confirmPasswordReset = async (uid, token, newPassword) => {
 };
 
 export const googleLogin = async (idToken) => {
-  const response = await axios.post('/users/google-login/', {
+  const response = await axios.post(`${API_BASE_URL}/api/users/google-login/`, {
     id_token: idToken,
   });
 
@@ -557,7 +557,7 @@ export const googleLogin = async (idToken) => {
 };
 
 export const appleLogin = async ({ identityToken, email } = {}) => {
-  const response = await axios.post('/users/apple-login/', {
+  const response = await axios.post(`${API_BASE_URL}/api/users/apple-login/`, {
     id_token: identityToken,
     email: email || undefined,
   });
