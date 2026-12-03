@@ -5,12 +5,14 @@ import * as AppleAuthentication from 'expo-apple-authentication';
 
 import { useTranslation } from '../../i18n';
 import { shouldEnableGoogleOAuth } from './googleOAuthConfig';
+import { shouldEnableAppleWebSignIn } from './appleOAuthConfig';
+import { signInWithAppleWeb } from './appleWebSignIn';
 import LoginGoogleOAuthBridge from './LoginGoogleOAuthBridge';
 
 /**
- * Google + Apple social login actions for Login / Register.
- * Google works on web + native when client IDs are set.
- * Apple is native iOS (and mac Catalyst); web SIWA is follow-up.
+ * Google + Apple social login for Login / Register.
+ * Google: web + native when client IDs are set.
+ * Apple: native iOS via expo-apple-authentication; web via Apple JS + Services ID.
  */
 export default function SocialAuthButtons({
   onGoogleIdToken,
@@ -21,22 +23,25 @@ export default function SocialAuthButtons({
   const { t } = useTranslation();
   const googlePromptRef = useRef(null);
   const [googleReady, setGoogleReady] = useState(false);
-  const [appleAvailable, setAppleAvailable] = useState(false);
+  const [appleNativeAvailable, setAppleNativeAvailable] = useState(false);
   const [busy, setBusy] = useState(false);
   const googleEnabled = shouldEnableGoogleOAuth();
+  const appleWebEnabled = shouldEnableAppleWebSignIn();
+  const appleAvailable =
+    Platform.OS === 'web' ? appleWebEnabled : appleNativeAvailable;
 
   useEffect(() => {
     let mounted = true;
     (async () => {
       if (Platform.OS !== 'ios') {
-        if (mounted) setAppleAvailable(false);
+        if (mounted) setAppleNativeAvailable(false);
         return;
       }
       try {
         const ok = await AppleAuthentication.isAvailableAsync();
-        if (mounted) setAppleAvailable(Boolean(ok));
+        if (mounted) setAppleNativeAvailable(Boolean(ok));
       } catch {
-        if (mounted) setAppleAvailable(false);
+        if (mounted) setAppleNativeAvailable(false);
       }
     })();
     return () => {
@@ -84,6 +89,11 @@ export default function SocialAuthButtons({
     if (!appleAvailable || busy || disabled) return;
     setBusy(true);
     try {
+      if (Platform.OS === 'web') {
+        const credential = await signInWithAppleWeb();
+        await onAppleCredential?.(credential);
+        return;
+      }
       const credential = await AppleAuthentication.signInAsync({
         requestedScopes: [
           AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
@@ -101,7 +111,11 @@ export default function SocialAuthButtons({
         user: credential.user || null,
       });
     } catch (e) {
-      if (e?.code === 'ERR_REQUEST_CANCELED') {
+      if (e?.code === 'ERR_REQUEST_CANCELED' || e?.error === 'popup_closed_by_user') {
+        return;
+      }
+      if (e?.message === 'missing_id_token') {
+        onError?.(t('auth.appleNoToken'));
         return;
       }
       onError?.(t('auth.appleLoginFailed'));
@@ -139,7 +153,7 @@ export default function SocialAuthButtons({
         </Button>
       ) : null}
 
-      {appleAvailable ? (
+      {Platform.OS === 'ios' && appleNativeAvailable ? (
         <AppleAuthentication.AppleAuthenticationButton
           buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}
           buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.WHITE}
@@ -147,6 +161,19 @@ export default function SocialAuthButtons({
           style={styles.appleBtn}
           onPress={startApple}
         />
+      ) : null}
+
+      {Platform.OS === 'web' && appleWebEnabled ? (
+        <Button
+          mode="outlined"
+          onPress={startApple}
+          disabled={disabled || busy}
+          style={styles.btn}
+          textColor="#f8fafc"
+          icon="apple"
+        >
+          {t('auth.continueWithApple')}
+        </Button>
       ) : null}
     </View>
   );

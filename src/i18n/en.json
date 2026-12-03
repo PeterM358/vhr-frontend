@@ -1857,6 +1857,7 @@
     "appleLoginFailed": "Apple login failed. Try again.",
     "appleNoToken": "Apple login failed: No identity token received.",
     "continueWithGoogle": "Continue with Google",
+    "continueWithApple": "Continue with Apple",
     "orContinueWith": "or continue with",
     "phoneWillSaveAs": "Will be saved as {{phone}}",
     "resetPasswordTitle": "Reset password",

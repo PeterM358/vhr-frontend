@@ -125,6 +125,7 @@ export default {
       googleClientId: process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID,
       googleIosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,
       googleAndroidClientId: process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID,
+      appleClientId: process.env.EXPO_PUBLIC_APPLE_CLIENT_ID,
       apiBaseUrl: process.env.EXPO_PUBLIC_API_BASE_URL,
       wsBaseUrl: process.env.EXPO_PUBLIC_WS_BASE_URL,
       wsEnabled: process.env.EXPO_PUBLIC_WS_ENABLED,

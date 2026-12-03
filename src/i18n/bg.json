@@ -1857,6 +1857,7 @@
     "appleLoginFailed": "Входът с Apple неуспешен. Опитайте отново.",
     "appleNoToken": "Входът с Apple неуспешен: липсва identity token.",
     "continueWithGoogle": "Продължи с Google",
+    "continueWithApple": "Продължи с Apple",
     "orContinueWith": "или продължи с",
     "phoneWillSaveAs": "Ще се запише като {{phone}}",
     "resetPasswordTitle": "Нулиране на парола",
