@@ -38,7 +38,6 @@ import {
   shopMembershipFor,
 } from '../utils/shopErpAccess';
 import { STORAGE_KEYS } from '../constants/storageKeys';
-import DeleteAccountSection from '../components/account/DeleteAccountSection';
 import {
   DrawerMenuIcon,
   DrawerVeversalLogoFooter,
@@ -330,10 +329,6 @@ export default function PartnerDrawerMenuContent({
         </View>
 
         <View style={drawerGlassStyles.divider} />
-
-        <View style={{ paddingHorizontal: 12, marginBottom: 4 }}>
-          <DeleteAccountSection variant="inline" />
-        </View>
 
         <DrawerItem
           label={t('common.logout')}

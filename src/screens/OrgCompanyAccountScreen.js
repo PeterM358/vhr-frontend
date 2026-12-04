@@ -40,6 +40,7 @@ import { useTranslation } from '../i18n';
 import { STORAGE_KEYS } from '../constants/storageKeys';
 import { useScrollContentBottomPadding } from '../utils/mobileWebInsets';
 import { COLORS } from '../constants/colors';
+import DeleteAccountSection from '../components/account/DeleteAccountSection';
 
 const ON_CARD = '#0F172A';
 const ON_CARD_MUTED = '#475569';
@@ -534,6 +535,9 @@ export default function OrgCompanyAccountScreen({ navigation, route }) {
                   <Button mode="contained" onPress={openPersonalAccount}>
                     {t('org.companyAccount.openMyAccount', null, 'Open my account')}
                   </Button>
+                  <View style={styles.deleteAccountWrap}>
+                    <DeleteAccountSection variant="card" />
+                  </View>
                 </AppCard>
               ) : null}
             </View>
@@ -656,6 +660,12 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   accountCard: { padding: 16, gap: 12 },
+  deleteAccountWrap: {
+    marginTop: 16,
+    paddingTop: 14,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: 'rgba(15,23,42,0.12)',
+  },
   accountLead: { color: ON_CARD_MUTED, fontSize: 14, lineHeight: 20 },
   error: { color: '#B91C1C', fontSize: 12, lineHeight: 16 },
 });
