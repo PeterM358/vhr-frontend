@@ -1,5 +1,5 @@
 /**
- * Client drawer home — floating glass nav with menu, title, notifications, logout.
+ * Client drawer home — floating glass nav with menu, title, notifications, profile, logout.
  */
 
 import React from 'react';
@@ -8,6 +8,7 @@ import { Badge } from 'react-native-paper';
 import AppNavigationBar from './AppNavigationBar';
 import GlassNavIconButton from '../navigation/GlassNavIconButton';
 import CompactLanguageSelector from './CompactLanguageSelector';
+import { useTranslation } from '../../i18n';
 
 export default function GlobalNavigationBar({
   title,
@@ -15,9 +16,13 @@ export default function GlobalNavigationBar({
   menuBadge = 0,
   onMenuPress,
   onNotificationsPress,
+  onProfilePress,
   onLogoutPress,
   scrolled = false,
+  showProfile = true,
 }) {
+  const { t } = useTranslation();
+
   return (
     <AppNavigationBar
       showBack={false}
@@ -30,7 +35,7 @@ export default function GlobalNavigationBar({
             <GlassNavIconButton
               icon="menu"
               onPress={onMenuPress}
-              accessibilityLabel="Open menu"
+              accessibilityLabel={t('common.menu', null, 'Open menu')}
             />
             {menuBadge > 0 ? (
               <Badge style={styles.notificationBadge}>{menuBadge}</Badge>
@@ -50,16 +55,23 @@ export default function GlobalNavigationBar({
             <GlassNavIconButton
               icon="bell-outline"
               onPress={onNotificationsPress}
-              accessibilityLabel="Notifications"
+              accessibilityLabel={t('clientChrome.notifications', null, 'Notifications')}
             />
             {unreadNotifications > 0 ? (
               <Badge style={styles.notificationBadge}>{unreadNotifications}</Badge>
             ) : null}
           </View>
+          {showProfile && onProfilePress ? (
+            <GlassNavIconButton
+              icon="account-circle-outline"
+              onPress={onProfilePress}
+              accessibilityLabel={t('clientChrome.profile', null, 'Profile')}
+            />
+          ) : null}
           <GlassNavIconButton
             icon="logout"
             onPress={onLogoutPress}
-            accessibilityLabel="Log out"
+            accessibilityLabel={t('common.logout')}
           />
         </View>
       }

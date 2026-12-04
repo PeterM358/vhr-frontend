@@ -36,6 +36,7 @@ import { useFabBottomOffset } from '../components/common/StickyFormFooter';
 import {
   navigateToDocuments,
   navigateToNotifications,
+  navigateToProfile,
   navigateToRepairRequests,
   navigateToRepairDetail,
   navigateToServiceHistory,
@@ -325,6 +326,10 @@ export default function HomeScreen({ navigation }) {
     const root = navigation.getParent?.() || navigation;
     navigateToNotifications(root);
   };
+  const goProfile = () => {
+    const root = navigation.getParent?.() || navigation;
+    navigateToProfile(root);
+  };
   const goServiceHistory = () => {
     const root = navigation.getParent?.() || navigation;
     navigateToServiceHistory(root);
@@ -471,6 +476,7 @@ export default function HomeScreen({ navigation }) {
         unreadNotifications={unreadNotifications}
         onMenuPress={() => navigation.openDrawer()}
         onNotificationsPress={goNotificationCenter}
+        onProfilePress={goProfile}
         onLogoutPress={handleLogout}
       />
 
