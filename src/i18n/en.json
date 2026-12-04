@@ -190,6 +190,7 @@
     "partner": {
       "title": "Partner menu",
       "centerDetails": "Center details",
+      "myAccount": "My account",
       "calendar": "Calendar",
       "repairs": "Repairs",
       "clients": "Clients",

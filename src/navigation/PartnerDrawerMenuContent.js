@@ -29,6 +29,7 @@ import {
   navigateToPartnerNetworkOrganization,
   navigateToPartnerUpgrade,
   navigateToOrgHome,
+  navigateToProfile,
 } from './webNavigation';
 import { readOrganizationMemberships } from '../utils/orgWorkspace';
 import { openPartnerCenter } from '../utils/partnerSetupGate';
@@ -142,6 +143,19 @@ export default function PartnerDrawerMenuContent({
             })
           }
           icon={({ color, size }) => <DrawerMenuIcon name="store-outline" color={color} size={size} />}
+          {...itemProps}
+        />
+
+        <DrawerItem
+          label={t('drawer.partner.myAccount')}
+          onPress={() =>
+            runAndClose(() => {
+              navigateToProfile(navigation);
+            })
+          }
+          icon={({ color, size }) => (
+            <DrawerMenuIcon name="account-circle-outline" color={color} size={size} />
+          )}
           {...itemProps}
         />
 
