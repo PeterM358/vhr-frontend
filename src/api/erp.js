@@ -200,10 +200,17 @@ export async function createShopReview(token, shopId, payload) {
   return response.json();
 }
 
-export async function deleteAccount(token) {
+export async function deleteAccount(token, { password, confirm } = {}) {
   const response = await fetch(`${API_BASE_URL}/api/users/account/delete/`, {
     method: 'POST',
-    headers: { Authorization: `Bearer ${token}` },
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      confirm: confirm || 'DELETE',
+      ...(password ? { password } : {}),
+    }),
   });
   if (!response.ok) throw new Error(await parseError(response, 'Failed to delete account'));
   return response.json();

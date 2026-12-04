@@ -38,6 +38,7 @@ import ProfileHeaderSaveButton from '../components/profile/ProfileHeaderSaveButt
 import useDebouncedValue from '../utils/useDebouncedValue';
 import { useTranslation } from '../i18n';
 import { buildClientProfileSaveSnapshot } from '../utils/clientProfileSaveSnapshot';
+import DeleteAccountSection from '../components/account/DeleteAccountSection';
 
 const CONTACT_PREFERENCE_STORAGE_KEY = '@client_profile_contact_preference';
 const INITIAL_CITY_LIMIT = 120;
@@ -554,6 +555,10 @@ export default function ClientProfileScreen({ navigation }) {
           <Text style={styles.helper}>
             {t('profile.vehicleAccessHelper')}
           </Text>
+        </FloatingCard>
+
+        <FloatingCard>
+          <DeleteAccountSection variant="card" />
         </FloatingCard>
 
         {saving && <ActivityIndicator animating size="small" />}
