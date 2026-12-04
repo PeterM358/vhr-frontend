@@ -101,8 +101,8 @@ export default function useOrgHeaderChrome({ loadCalendarBadge = true } = {}) {
   }, [navigation]);
 
   const openProfile = useCallback(() => {
-    // Org chrome profile → Company account hub (not personal Client Profile).
-    navigateToOrgCompanyAccount(navigation, { orgId: activeOrgId });
+    // Org chrome profile → Company hub on personal Account tab first.
+    navigateToOrgCompanyAccount(navigation, { orgId: activeOrgId, tab: 'account' });
   }, [activeOrgId, navigation]);
 
   const openMenu = useCallback(() => {

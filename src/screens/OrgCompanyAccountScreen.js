@@ -253,6 +253,10 @@ export default function OrgCompanyAccountScreen({ navigation, route }) {
   const tabButtons = useMemo(
     () => [
       {
+        value: 'account',
+        label: t('org.companyAccount.tabs.account', null, 'Account'),
+      },
+      {
         value: 'company',
         label: t('org.companyAccount.tabs.company', null, 'Company'),
       },
@@ -263,10 +267,6 @@ export default function OrgCompanyAccountScreen({ navigation, route }) {
       {
         value: 'public',
         label: t('org.companyAccount.tabs.public', null, 'Public'),
-      },
-      {
-        value: 'account',
-        label: t('org.companyAccount.tabs.account', null, 'Account'),
       },
     ],
     [t],

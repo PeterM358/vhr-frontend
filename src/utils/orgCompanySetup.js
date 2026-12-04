@@ -3,7 +3,8 @@
  * Uses existing activities / public-profile / legal-entity payloads.
  */
 
-export const ORG_ACCOUNT_TABS = ['company', 'activities', 'public', 'account'];
+/** Personal Account first — org chrome / default entry opens user settings before company legal. */
+export const ORG_ACCOUNT_TABS = ['account', 'company', 'activities', 'public'];
 
 export function normalizeOrgAccountTab(raw) {
   const value = String(raw || '').trim().toLowerCase();
@@ -14,7 +15,7 @@ export function normalizeOrgAccountTab(raw) {
   }
   if (value === 'profile' || value === 'my-account' || value === 'account') return 'account';
   if (value === 'location' || value === 'address' || value === 'map') return 'company';
-  return ORG_ACCOUNT_TABS.includes(value) ? value : 'company';
+  return ORG_ACCOUNT_TABS.includes(value) ? value : 'account';
 }
 
 /**
