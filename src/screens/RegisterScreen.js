@@ -1,7 +1,8 @@
 import React, { useContext, useState, useMemo } from 'react';
-import { Platform, ScrollView, StyleSheet, View, Pressable } from 'react-native';
+import { Platform, StyleSheet, View, Pressable } from 'react-native';
 import { Text, TextInput, Button, Portal, Dialog, ActivityIndicator, useTheme } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { composeAuthPhone, register, googleLogin, appleLogin } from '../api/auth';
 import { AuthContext } from '../context/AuthManager';
@@ -125,6 +126,11 @@ export default function RegisterScreen({ navigation }) {
         setDialogVisible(true);
         return;
       }
+      if (!identifier.includes('@')) {
+        setDialogMessage(t('auth.emailInvalid'));
+        setDialogVisible(true);
+        return;
+      }
     } else {
       identifier = composeAuthPhone(phonePrefix, phoneNational);
       if (!identifier || !identifier.startsWith('+')) {
@@ -198,13 +204,19 @@ export default function RegisterScreen({ navigation }) {
 
   return (
     <ScreenBackground safeArea={false}>
-      <ScrollView
+      <KeyboardAwareScrollView
+        style={styles.flex}
         keyboardShouldPersistTaps="handled"
+        enableOnAndroid
+        enableAutomaticScroll
+        extraScrollHeight={96}
+        keyboardOpeningTime={0}
         contentContainerStyle={[
           styles.scroll,
           {
             paddingTop: Math.max(insets.top, 12) + 12,
-            paddingBottom: Math.max(insets.bottom, 24) + 24,
+            // Extra room so password + submit stay scrollable above the keyboard.
+            paddingBottom: Math.max(insets.bottom, 24) + 180,
           },
         ]}
       >
@@ -354,7 +366,7 @@ export default function RegisterScreen({ navigation }) {
           </Button>
         </DashboardCard>
         <AuthLegalLinks />
-      </ScrollView>
+      </KeyboardAwareScrollView>
 
       <Portal>
         <Dialog visible={dialogVisible} onDismiss={() => setDialogVisible(false)}>
@@ -374,6 +386,9 @@ export default function RegisterScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
+  flex: {
+    flex: 1,
+  },
   scroll: {
     flexGrow: 1,
     justifyContent: 'center',

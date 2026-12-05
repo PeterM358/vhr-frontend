@@ -343,6 +343,10 @@ export const register = async (emailOrPhone, password, isClient, isShop, languag
         language: authLanguage,
       };
     } else {
+      // Incomplete email (missing @) used to hit this branch and show a phone error.
+      if (raw.includes('.') && !raw.startsWith('+') && /[a-zA-Z]/.test(raw)) {
+        throw new Error('Enter a valid email address (must include @).');
+      }
       if (!phone.startsWith('+')) {
         throw new Error('Phone number must include country code prefix (e.g. +359).');
       }

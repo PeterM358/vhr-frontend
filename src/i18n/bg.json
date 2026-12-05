@@ -1895,6 +1895,7 @@
     "phoneCountryAll": "Всички държави",
     "phoneCountryEmpty": "Няма съвпадение",
     "emailRequired": "Имейлът е задължителен.",
+    "emailInvalid": "Въведете валиден имейл (трябва да съдържа @).",
     "phoneRequired": "Телефонният номер е задължителен.",
     "passwordRequired": "Паролата не може да е празна.",
     "signUpTitle": "Създайте акаунт",

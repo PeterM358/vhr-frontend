@@ -1895,6 +1895,7 @@
     "phoneCountryAll": "All countries",
     "phoneCountryEmpty": "No matching countries",
     "emailRequired": "Email is required.",
+    "emailInvalid": "Enter a valid email address (must include @).",
     "phoneRequired": "Phone number is required.",
     "passwordRequired": "Password cannot be empty.",
     "signUpTitle": "Create your account",

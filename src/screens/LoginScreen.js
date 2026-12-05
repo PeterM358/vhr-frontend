@@ -1,8 +1,9 @@
 import React, { useCallback, useContext, useState, useEffect, useMemo } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Text, TextInput, Button, ActivityIndicator, useTheme } from 'react-native-paper';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 import { composeAuthPhone, login, googleLogin, appleLogin } from '../api/auth';
 import { buildShopAuthReset, resolveShopEntryRoute } from '../utils/shopAuthNavigation';
 import {
@@ -174,9 +175,15 @@ export default function LoginScreen({ navigation, route }) {
       loginMethod === 'phone'
         ? composeAuthPhone(phonePrefix, phoneNational)
         : (email || '').trim();
-    if (loginMethod === 'email' && !identifier) {
-      setError(t('auth.emailRequired'));
-      return;
+    if (loginMethod === 'email') {
+      if (!identifier) {
+        setError(t('auth.emailRequired'));
+        return;
+      }
+      if (!identifier.includes('@')) {
+        setError(t('auth.emailInvalid'));
+        return;
+      }
     }
     if (loginMethod === 'phone' && (!identifier || !identifier.startsWith('+'))) {
       setError(t('auth.phoneRequired'));
@@ -300,13 +307,19 @@ export default function LoginScreen({ navigation, route }) {
 
   return (
     <ScreenBackground safeArea={false}>
-      <ScrollView
+      <KeyboardAwareScrollView
+        style={styles.flex}
         keyboardShouldPersistTaps="handled"
+        enableOnAndroid
+        enableAutomaticScroll
+        extraScrollHeight={96}
+        keyboardOpeningTime={0}
         contentContainerStyle={[
           styles.scroll,
           {
             paddingTop: Math.max(insets.top, 12) + 12,
-            paddingBottom: Math.max(insets.bottom, 24) + 24,
+            // Extra room so password + submit stay scrollable above the keyboard.
+            paddingBottom: Math.max(insets.bottom, 24) + 180,
           },
         ]}
       >
@@ -420,12 +433,15 @@ export default function LoginScreen({ navigation, route }) {
           </Button>
         </DashboardCard>
         <AuthLegalLinks />
-      </ScrollView>
+      </KeyboardAwareScrollView>
     </ScreenBackground>
   );
 }
 
 const styles = StyleSheet.create({
+  flex: {
+    flex: 1,
+  },
   loadingCenter: {
     flex: 1,
     justifyContent: 'center',
