@@ -58,7 +58,9 @@ export default {
       buildNumber: "3",
       usesAppleSignIn: true,
       // Exempt encryption (HTTPS only) — skips App Store Connect compliance prompt each build.
+      // Home-screen label (ASC name can differ; CFBundleDisplayName is what users see under the icon).
       infoPlist: {
+        CFBundleDisplayName: 'Veversal',
         ITSAppUsesNonExemptEncryption: false,
       },
       // Universal Links: https://…/path opens the installed app (emails, share).
