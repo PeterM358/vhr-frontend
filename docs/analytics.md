@@ -22,9 +22,11 @@ You may set either naming style in `.env.staging` / `.env.production` / `.env.lo
 
 | Environment | `VITE_ENABLE_ANALYTICS` | `VITE_GA_MEASUREMENT_ID` |
 |-------------|-------------------------|--------------------------|
-| **Production** (`app.veversal.com`) | `true` | `G-MP75X85E34` |
-| **Beta / staging** (`beta.veversal.com`) | `false` | `G-MP75X85E34` (ignored when disabled) |
-| **Local** | `false` | optional |
+| **Soft-promote live** (`www.veversal.com` via `.env.staging`) | `true` | `G-MP75X85E34` |
+| **Isolated production** (future `.env.production` / separate compose) | `true` | `G-MP75X85E34` |
+| **Local** | `false` (opt-in) | optional |
+
+`beta.veversal.com` is an alias of the same soft-promote stack — same GA4 flag as live.
 
 No requests are sent to Google when disabled, regardless of hostname or measurement ID.
 
@@ -71,14 +73,14 @@ FRONTEND_WEB_ROOT=/opt/veversal/frontend/dist
 
 `build:web:staging` runs `node scripts/with-env.js .env.staging npx expo export --platform web`, which loads **`/opt/veversal/frontend/.env.staging`**.
 
-**Required beta values** in `/opt/veversal/frontend/.env.staging`:
+**Required soft-promote values** in `/opt/veversal/frontend/.env.staging`:
 
 ```bash
-VITE_ENABLE_ANALYTICS=false
+VITE_ENABLE_ANALYTICS=true
 VITE_GA_MEASUREMENT_ID=G-MP75X85E34
 ```
 
-Deploy scripts fail the build if analytics is enabled on beta.
+Deploy scripts warn (do not fail) if analytics is still disabled — live traffic would not reach GA4.
 
 **After editing `.env.staging`**, redeploy frontend (rebuild + recreate nginx):
 
