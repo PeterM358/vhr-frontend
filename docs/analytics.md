@@ -34,6 +34,8 @@ No requests are sent to Google when disabled, regardless of hostname or measurem
 
 The Expo web app is a **static export** — there is **no frontend Dockerfile**. GA4 vars are **build-time only**: they are read when `npm run build:web:*` runs, embedded into `dist/_expo/static/js/*`, and served as plain files by Nginx.
 
+**Metro inlining:** use **static** `process.env.EXPO_PUBLIC_*` in app code (see `src/services/analytics.js`). Dynamic `process.env[key]` is empty in the browser bundle even when `.env.staging` is correct — that bug left `G-MP75X85E34` out of production JS until fixed (2026-12-08).
+
 ### Where to set variables on the server
 
 | File | Purpose |

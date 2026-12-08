@@ -6,22 +6,11 @@ const ANALYTICS_ENDPOINT = '/api/analytics/search/';
 
 let activeTransport = null;
 
-function envValue(...keys) {
-  for (const key of keys) {
-    const value = process.env[key];
-    if (typeof value === 'string' && value.trim().length > 0) {
-      return value.trim();
-    }
-  }
-  return '';
-}
-
 /** @returns {boolean} */
 export function isInternalSearchAnalyticsEnabled() {
-  return (
-    envValue('EXPO_PUBLIC_ENABLE_INTERNAL_ANALYTICS', 'VITE_ENABLE_INTERNAL_ANALYTICS') ===
-    'true'
-  );
+  // Static EXPO_PUBLIC_* only — Metro does not inline process.env[key].
+  const flag = process.env.EXPO_PUBLIC_ENABLE_INTERNAL_ANALYTICS;
+  return typeof flag === 'string' && flag.trim() === 'true';
 }
 
 function readQueue() {

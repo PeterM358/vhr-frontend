@@ -1,8 +1,11 @@
 /**
  * Google Analytics 4 (GA4) for the Veversal web app.
  *
- * Disabled unless EXPO_PUBLIC_ENABLE_ANALYTICS (or VITE_ENABLE_ANALYTICS via with-env.js)
+ * Disabled unless EXPO_PUBLIC_ENABLE_ANALYTICS (mapped from VITE_* via with-env.js)
  * is exactly "true" and a measurement ID is set. Does not run on native platforms.
+ *
+ * Expo/Metro only inlines *static* process.env.EXPO_PUBLIC_* access.
+ * Dynamic process.env[key] stays empty in the web bundle (same as googleOAuthConfig.js).
  *
  * Veversal search intelligence lives in src/analytics/searchAnalytics.js — keep that separate.
  */
@@ -14,14 +17,17 @@ import { hasAnalyticsConsent, loadConsentState } from './cookieConsent';
 let initialized = false;
 let lastTrackedPagePath = null;
 
-function envValue(...keys) {
-  for (const key of keys) {
-    const value = process.env[key];
-    if (typeof value === 'string' && value.trim().length > 0) {
-      return value.trim();
-    }
-  }
-  return '';
+function trimEnv(value) {
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+function analyticsFlag() {
+  // Static keys only — required for Metro web inlining.
+  return trimEnv(process.env.EXPO_PUBLIC_ENABLE_ANALYTICS);
+}
+
+function analyticsMeasurementId() {
+  return trimEnv(process.env.EXPO_PUBLIC_GA_MEASUREMENT_ID);
 }
 
 /** @returns {boolean} */
@@ -29,13 +35,7 @@ export function isAnalyticsEnabled() {
   if (Platform.OS !== 'web') {
     return false;
   }
-  const enabled =
-    envValue('EXPO_PUBLIC_ENABLE_ANALYTICS', 'VITE_ENABLE_ANALYTICS') === 'true';
-  const measurementId = envValue(
-    'EXPO_PUBLIC_GA_MEASUREMENT_ID',
-    'VITE_GA_MEASUREMENT_ID'
-  );
-  return enabled && measurementId.length > 0;
+  return analyticsFlag() === 'true' && analyticsMeasurementId().length > 0;
 }
 
 function resolvePagePath(path) {
@@ -65,10 +65,7 @@ export async function initializeAnalytics(consent) {
     return false;
   }
 
-  const measurementId = envValue(
-    'EXPO_PUBLIC_GA_MEASUREMENT_ID',
-    'VITE_GA_MEASUREMENT_ID'
-  );
+  const measurementId = analyticsMeasurementId();
 
   ReactGA.initialize(measurementId);
   initialized = true;
