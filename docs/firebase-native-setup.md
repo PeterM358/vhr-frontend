@@ -278,16 +278,15 @@ Do not run paid EAS builds without explicit approval.
 
 Config alignment alone does not enable iOS push. Still required:
 
-- [ ] Apple Developer Program membership
-- [ ] App ID registered for `com.mihailovv.vhrfrontend`
-- [ ] **Push Notifications** capability enabled on the App ID
-- [ ] APNs authentication key (`.p8`) created in Apple Developer
-- [ ] Key ID and Team ID recorded
-- [ ] Upload APNs key to Firebase Console → **veversal-app** → Cloud Messaging → Apple app configuration
-- [ ] Configure signing in EAS / Xcode for the aligned bundle ID
-- [ ] Physical iPhone (simulator does not receive remote push)
-- [ ] New native build after plist + APNs setup
-- [ ] Update `vhrfrontend.entitlements` `aps-environment` to `production` for App Store / TestFlight builds
+- [x] Apple Developer Program membership
+- [x] App ID registered for `com.mihailovv.vhrfrontend`
+- [x] **Push Notifications** capability (entitlements `aps-environment=production`)
+- [x] APNs authentication key (`.p8`) in Firebase — Key ID `Y835HS67R7`, Team `GR95RKY24P` (Dev + Production)
+- [x] `GOOGLE_SERVICES_PLIST_BASE64` on EAS **production**
+- [ ] `GOOGLE_SERVICES_PLIST_BASE64` also on EAS **preview** if building iOS preview
+- [x] Physical iPhone for QA
+- [ ] New native build with `UIBackgroundModes: remote-notification` + messaging fallback (TestFlight after 2026-12-08 FE commit)
+- [x] `vhrfrontend.entitlements` `aps-environment` = `production`
 
 Do not commit `.p8` files to the frontend repository.
 
