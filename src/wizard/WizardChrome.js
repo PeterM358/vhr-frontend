@@ -5,7 +5,8 @@
 //   - Interactive step bar (clickable; completed/started/required/optional)
 //   - Scrollable step body (keyboard-aware)
 //   - Bottom action bar in document flow (not absolute) — stays above the keyboard
-//   - On compact + keyboard: hide CTA so the focused field is never covered
+//   - On compact + keyboard: collapse step header; keep Continue on native
+//     (web may still hide the sticky footer while typing)
 //   - "Finish later" affordance + inline loading / error
 //
 // Callers can replace this entirely and drive the wizard from useWizard().
@@ -128,8 +129,11 @@ export default function WizardChrome({
   const chromeBottom = useMobileWebBrowserChromeBottom();
   const isCompact = useIsCompactChrome();
   const hideActionsForKeyboard = useHideStickyChromeForKeyboard();
+  // Collapse step header while typing for viewport space — but never hide Continue /
+  // Finish on native (iPhone soft keyboard has no reliable dismiss; users got stuck).
   const editingChrome = hideActionsForKeyboard;
-  const footerSafeBottom = editingChrome
+  const hideFooterForKeyboard = editingChrome && Platform.OS === 'web';
+  const footerSafeBottom = hideFooterForKeyboard
     ? 0
     : Math.max(insets.bottom, chromeBottom, 12);
   const {
@@ -250,13 +254,20 @@ export default function WizardChrome({
         style={styles.scroll}
         contentContainerStyle={[
           styles.body,
-          { paddingBottom: editingChrome ? 16 : 20 },
+          {
+            paddingBottom: hideFooterForKeyboard
+              ? 16
+              : editingChrome
+                ? 88
+                : 20,
+          },
           contentContainerStyle,
         ]}
         keyboardShouldPersistTaps="always"
+        keyboardDismissMode="on-drag"
         enableOnAndroid
         enableAutomaticScroll
-        extraScrollHeight={isCompact ? 72 : 24}
+        extraScrollHeight={isCompact ? 120 : 24}
         keyboardOpeningTime={0}
         enableResetScrollToCoords={false}
       >
@@ -264,8 +275,8 @@ export default function WizardChrome({
         {error ? <Text style={styles.errorText}>{error}</Text> : null}
       </KeyboardAwareScrollView>
 
-      {/* In-flow actions (not absolute). Hidden while typing on compact so fields stay visible. */}
-      {!editingChrome ? (
+      {/* In-flow actions (not absolute). Native always keeps Continue visible. */}
+      {!hideFooterForKeyboard ? (
         <View
           style={[styles.footer, { paddingBottom: footerSafeBottom }]}
           accessibilityRole="toolbar"

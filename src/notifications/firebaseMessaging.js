@@ -16,14 +16,21 @@ let listenersInitialized = false;
 
 function isFirebaseMessagingConfigured() {
   const flags = Constants.expoConfig?.extra?.firebaseMessagingEnabled;
-  if (!flags || typeof flags !== 'object') {
-    return false;
+  if (flags && typeof flags === 'object') {
+    if (Platform.OS === 'ios' && flags.ios === true) return true;
+    if (Platform.OS === 'android' && flags.android === true) return true;
   }
-  if (Platform.OS === 'ios') {
-    return flags.ios === true;
-  }
-  if (Platform.OS === 'android') {
-    return flags.android === true;
+  // Fallback: native binary may still include Firebase even when the Expo
+  // extra flag was baked false (e.g. plist written after config snapshot).
+  // Prefer attempting the native module over silently skipping permission.
+  if (Platform.OS === 'ios' || Platform.OS === 'android') {
+    try {
+      require('@react-native-firebase/app');
+      require('@react-native-firebase/messaging');
+      return true;
+    } catch {
+      return false;
+    }
   }
   return false;
 }

@@ -62,6 +62,9 @@ export default {
       infoPlist: {
         CFBundleDisplayName: 'Veversal',
         ITSAppUsesNonExemptEncryption: false,
+        // Required for APNs/FCM background delivery; expo-notifications usually
+        // injects this on prebuild, but the checked-in ios/ tree was missing it.
+        UIBackgroundModes: ['remote-notification'],
       },
       // Universal Links: https://…/path opens the installed app (emails, share).
       // Requires apple-app-site-association on the host + TEAMID replaced (see docs).

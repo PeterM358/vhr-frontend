@@ -44,12 +44,18 @@ function resolvePublicSlug(shopOrSlug, params = {}) {
 }
 
 /** Open the service centers map from any entry point. */
-export function openServiceCenters(navigation, params) {
+export function openServiceCenters(navigation, params = {}) {
   const root = getRootNavigation(navigation);
   if (Platform.OS === 'web') {
     root.navigate('ShopMap', params);
     syncWebPath(serviceCenters(params));
     requestAnimationFrame(() => syncWebPath(serviceCenters(params)));
+    return;
+  }
+  // Request Service "Choose on map" must not reset the drawer stack — that wiped
+  // the in-progress wizard. preserveStack / returnTo=CreateRepair keeps history.
+  if (params.preserveStack || params.returnTo === 'CreateRepair') {
+    root.navigate('ShopMap', params);
     return;
   }
   resetFromClientDrawer(navigation, 'ShopMap', params);

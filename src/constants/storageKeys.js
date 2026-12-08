@@ -35,4 +35,6 @@ export const STORAGE_KEYS = {
   logServiceRecordDraftKey: (vehicleId) => `@log_service_record_draft_${vehicleId}`,
   serviceRecordDraftKey: (vehicleId) => `serviceRecordDraft:${vehicleId}`,
   serviceRecordManualDraftKey: (vehicleId) => `serviceRecordManualDraft:${vehicleId}`,
+  /** Mid-flight Request Service wizard (survives Choose-on-map detour). */
+  REPAIR_REQUEST_DRAFT: '@repair_request_intake_draft_v1',
 };

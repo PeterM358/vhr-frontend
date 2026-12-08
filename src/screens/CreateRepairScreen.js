@@ -41,6 +41,12 @@ import { openServiceCenters } from '../navigation/serviceCentersNavigation';
 import { useTranslation } from '../i18n';
 import { WizardEngine, createMemoryAdapter } from '../wizard';
 import {
+  clearRepairRequestDraft,
+  createRepairRequestDraftAdapter,
+  loadRepairRequestDraft,
+  saveRepairRequestDraft,
+} from '../utils/repairRequestDraft';
+import {
   RepairRequestVehicleStep,
   RepairRequestProblemStep,
   RepairRequestPhotosStep,
@@ -420,10 +426,62 @@ export default function CreateRepairScreen({ navigation, route }) {
               : [];
           setExistingMedia(existing);
           setShowVehiclePicker(false);
+        } else if (!isEditMode) {
+          // Restore mid-flight wizard after Choose-on-map (or app background).
+          const draft = await loadRepairRequestDraft();
+          const form = draft?.form && typeof draft.form === 'object' ? draft.form : {};
+          if (!preselectedVehicleId && form.vehicleId) {
+            setVehicleId(String(form.vehicleId));
+          }
+          if (!route.params?.repairTypeId && form.repairTypeId) {
+            setRepairTypeId(String(form.repairTypeId));
+          }
+          if (form.symptoms != null && form.symptoms !== '') setSymptoms(String(form.symptoms));
+          if (form.visitDayOffset != null && Number.isFinite(Number(form.visitDayOffset))) {
+            setVisitDayOffset(Number(form.visitDayOffset));
+          }
+          if (form.visitTimeSlot) setVisitTimeSlot(String(form.visitTimeSlot));
+          if (form.visitExtraNotes != null) setVisitExtraNotes(String(form.visitExtraNotes));
+          if (form.availabilityNotes != null) setAvailabilityNotes(String(form.availabilityNotes));
+          if (form.kilometers != null) setKilometers(String(form.kilometers));
+          if (typeof form.requiresGuarantee === 'boolean') {
+            setRequiresGuarantee(form.requiresGuarantee);
+          }
+          if (form.preferredRadiusKm != null) {
+            setPreferredRadiusKm(String(form.preferredRadiusKm));
+          }
+          if (typeof form.showVehiclePicker === 'boolean') {
+            setShowVehiclePicker(form.showVehiclePicker);
+          }
+          // Shop picked on map wins; otherwise restore draft centers.
+          if (preselectedShopId) {
+            setTargetingMode('selected_centers');
+            setSelectedCenterIds([preselectedShopId]);
+            setCenterPickerUnlocked(true);
+          } else {
+            if (form.targetingMode === 'selected_centers' || form.targetingMode === 'operator_assisted') {
+              setTargetingMode(form.targetingMode);
+            }
+            if (Array.isArray(form.selectedCenterIds) && form.selectedCenterIds.length) {
+              setSelectedCenterIds(
+                form.selectedCenterIds.map((id) => Number(id)).filter((id) => !Number.isNaN(id)),
+              );
+            }
+            if (typeof form.centerPickerUnlocked === 'boolean') {
+              setCenterPickerUnlocked(form.centerPickerUnlocked);
+            }
+          }
         }
 
-        if (!isEditMode && !vehicleId && Array.isArray(vehicleData) && vehicleData.length > 0) {
-          setVehicleId(vehicleData[0].id.toString());
+        if (!isEditMode && !preselectedVehicleId) {
+          // After draft hydrate, fall back to first garage vehicle only if still empty.
+          setVehicleId((current) => {
+            if (current) return current;
+            if (Array.isArray(vehicleData) && vehicleData.length > 0) {
+              return vehicleData[0].id.toString();
+            }
+            return current;
+          });
         }
       } catch (err) {
         if (err?.code === 'AUTH_REQUIRED' || err?.message === 'AUTH_REQUIRED') {
@@ -550,12 +608,56 @@ export default function CreateRepairScreen({ navigation, route }) {
     setTargetingMode('selected_centers');
   }, []);
 
-  /** Open discovery map to pick a center — starts a new request with that shop (+ vehicle if set). */
-  const handleChooseOnMap = useCallback(() => {
-    const params = {};
+  /** Persist wizard fields so Choose-on-map (and return) do not wipe progress. */
+  const persistDraft = useCallback(async () => {
+    if (isEditMode) return;
+    await saveRepairRequestDraft({
+      form: {
+        vehicleId,
+        repairTypeId,
+        symptoms,
+        visitDayOffset,
+        visitTimeSlot,
+        visitExtraNotes,
+        availabilityNotes,
+        kilometers,
+        targetingMode,
+        selectedCenterIds,
+        requiresGuarantee,
+        preferredRadiusKm,
+        centerPickerUnlocked,
+        showVehiclePicker,
+      },
+    });
+  }, [
+    availabilityNotes,
+    centerPickerUnlocked,
+    isEditMode,
+    kilometers,
+    preferredRadiusKm,
+    repairTypeId,
+    requiresGuarantee,
+    selectedCenterIds,
+    showVehiclePicker,
+    symptoms,
+    targetingMode,
+    vehicleId,
+    visitDayOffset,
+    visitExtraNotes,
+    visitTimeSlot,
+  ]);
+
+  /** Open discovery map to pick a center — keep draft + stack (do not reset wizard). */
+  const handleChooseOnMap = useCallback(async () => {
+    await persistDraft();
+    const params = {
+      returnTo: 'CreateRepair',
+      preserveStack: true,
+      pickForRequest: true,
+    };
     if (vehicleId) params.vehicleId = vehicleId;
     openServiceCenters(navigation, params);
-  }, [navigation, vehicleId]);
+  }, [navigation, persistDraft, vehicleId]);
 
   const inferredTypePreview = useMemo(() => {
     if (repairTypeId) return null;
@@ -681,6 +783,7 @@ export default function CreateRepairScreen({ navigation, route }) {
       } else {
         const createdRepair = await createRepair(token, body);
         savedRepairId = createdRepair?.id;
+        await clearRepairRequestDraft();
       }
 
       let mediaUploadFailed = false;
@@ -951,7 +1054,10 @@ export default function CreateRepairScreen({ navigation, route }) {
     return steps;
   }, [isEditMode, validateProblemStep, validateRoutingStep, validateVehicleStep, validateWhenStep]);
 
-  const adapter = useMemo(() => createMemoryAdapter({}), []);
+  const adapter = useMemo(
+    () => (isEditMode ? createMemoryAdapter({}) : createRepairRequestDraftAdapter()),
+    [isEditMode],
+  );
 
   const onWizardFinish = useCallback(async () => {
     await handleSubmitRequest();

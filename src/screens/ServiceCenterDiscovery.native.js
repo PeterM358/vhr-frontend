@@ -668,6 +668,9 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
       repairType,
       vehicleType,
       vehicleId: route.params?.vehicleId,
+      // Returning from Choose-on-map — CreateRepair hydrates AsyncStorage draft.
+      returnTo: route.params?.returnTo === 'CreateRepair' ? undefined : route.params?.returnTo,
+      fromMapPick: route.params?.pickForRequest === true || route.params?.returnTo === 'CreateRepair',
     });
   };
 
