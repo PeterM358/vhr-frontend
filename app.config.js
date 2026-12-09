@@ -23,7 +23,7 @@ export default {
     slug: "vhr-frontend",
     // Primary deep-link scheme is veversal://. Keep service1001 for older installs.
     scheme: ["veversal", "service1001"],
-    version: "1.0.5",
+    version: "1.0.6",
     orientation: "portrait",
     icon: "./src/assets/icons/icon.png",
     userInterfaceStyle: "light",
