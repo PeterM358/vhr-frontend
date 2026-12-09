@@ -39,7 +39,12 @@
     "test:e2e": "playwright test",
     "test:e2e:headed": "playwright test --headed",
     "test:e2e:ui": "playwright test --ui",
-    "eas-build-pre-install": "./eas-build-pre-install.sh"
+    "eas-build-pre-install": "./eas-build-pre-install.sh",
+    "store:prepare-ios": "node scripts/prepare-ios-store-build.js",
+    "store:check-ios": "node scripts/prepare-ios-store-build.js --check",
+    "store:mark-ios-train-closed": "node scripts/prepare-ios-store-build.js --mark-closed",
+    "eas:ios": "node scripts/prepare-ios-store-build.js && eas build --profile production --platform ios",
+    "eas:ios:submit": "eas submit --profile production --platform ios --latest"
   },
   "dependencies": {
     "@expo/metro-runtime": "^5.0.4",
