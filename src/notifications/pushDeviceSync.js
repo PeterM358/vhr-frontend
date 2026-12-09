@@ -59,10 +59,15 @@ export async function syncPushDeviceToken(authToken, { isAuthenticated = true } 
   if (!authToken) {
     return;
   }
-  if (!isMessagingAvailable()) {
-    return;
-  }
   try {
+    // Always attempt the OS permission prompt (even if FCM is not ready yet).
+    await requestFirebasePermission();
+
+    if (!isMessagingAvailable()) {
+      safeWarn('Push sync: messaging unavailable after permission request');
+      return;
+    }
+
     if (!pushInitDone) {
       initializeNativePushNotifications({
         onTokenRefresh: async (newToken) => {
@@ -79,7 +84,6 @@ export async function syncPushDeviceToken(authToken, { isAuthenticated = true } 
       pushInitDone = true;
     }
 
-    await requestFirebasePermission();
     const token = await getFirebaseToken();
     if (!token) {
       return;

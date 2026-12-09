@@ -8,11 +8,12 @@ import { isWsConnected } from './wsConnectionState';
 
 /** Native FCM via @react-native-firebase/messaging (not available on web / many simulators). */
 let messagingInstance = null;
-let messagingUnavailable = false;
+let messagingModuleMissing = false;
 let foregroundUnsub = null;
 let tokenRefreshUnsub = null;
 let notificationOpenedUnsub = null;
 let listenersInitialized = false;
+let backgroundHandlerRegistered = false;
 
 function isFirebaseMessagingConfigured() {
   const flags = Constants.expoConfig?.extra?.firebaseMessagingEnabled;
@@ -20,9 +21,7 @@ function isFirebaseMessagingConfigured() {
     if (Platform.OS === 'ios' && flags.ios === true) return true;
     if (Platform.OS === 'android' && flags.android === true) return true;
   }
-  // Fallback: native binary may still include Firebase even when the Expo
-  // extra flag was baked false (e.g. plist written after config snapshot).
-  // Prefer attempting the native module over silently skipping permission.
+  // Fallback: try native modules even if Expo extra was baked false.
   if (Platform.OS === 'ios' || Platform.OS === 'android') {
     try {
       require('@react-native-firebase/app');
@@ -44,10 +43,10 @@ function getNativeMessaging() {
   if (Platform.OS === 'web') {
     return null;
   }
-  if (!isFirebaseMessagingConfigured()) {
+  if (messagingModuleMissing) {
     return null;
   }
-  if (messagingUnavailable) {
+  if (!isFirebaseMessagingConfigured()) {
     return null;
   }
   if (messagingInstance) {
@@ -59,8 +58,13 @@ function getNativeMessaging() {
     messagingInstance = getMessaging(getApp());
     return messagingInstance;
   } catch (err) {
+    // Do NOT permanently disable — early index.js init can run before Firebase is ready.
+    // Only lock out when the native module itself is missing.
+    const message = String(err?.message || err || '');
+    if (/cannot find module|not found|Native module/i.test(message)) {
+      messagingModuleMissing = true;
+    }
     safeWarn('Firebase messaging module unavailable', err);
-    messagingUnavailable = true;
     return null;
   }
 }
@@ -113,6 +117,9 @@ async function ensureAndroidChannels() {
 
 /** Register background handler — call once from app entry (index.js). */
 export function registerBackgroundMessageHandler() {
+  if (backgroundHandlerRegistered) {
+    return;
+  }
   const messaging = getNativeMessaging();
   if (!messaging) {
     return;
@@ -127,34 +134,71 @@ export function registerBackgroundMessageHandler() {
         markNotificationSeen(notificationId, eventKey);
       }
     });
+    backgroundHandlerRegistered = true;
   } catch (err) {
     safeWarn('Background message handler not registered', err);
   }
 }
 
+/**
+ * Ask iOS/Android for notification permission.
+ * Uses expo-notifications for the system dialog (reliable), then RNFB requestPermission.
+ */
 export async function requestFirebasePermission() {
+  // Always try the system prompt via expo-notifications first on native.
+  // This creates the Settings → Notifications row even if FCM init is delayed.
+  if (Platform.OS === 'ios' || Platform.OS === 'android') {
+    try {
+      const Notifications = require('expo-notifications');
+      const current = await Notifications.getPermissionsAsync();
+      if (current.status !== 'granted') {
+        devLog('[push-token] requesting system notification permission (expo-notifications)');
+        const asked = await Notifications.requestPermissionsAsync();
+        devLog('[push-token] system permission', asked.status);
+      } else {
+        devLog('[push-token] system notification permission already granted');
+      }
+    } catch (err) {
+      safeWarn('expo-notifications permission request failed', err);
+    }
+  }
+
   const messaging = getNativeMessaging();
   if (!messaging) {
     return false;
   }
   try {
-    const { AuthorizationStatus, hasPermission, requestPermission } = loadMessagingModular();
+    const {
+      AuthorizationStatus,
+      hasPermission,
+      requestPermission,
+      registerDeviceForRemoteMessages,
+    } = loadMessagingModular();
+
+    if (Platform.OS === 'ios' && typeof registerDeviceForRemoteMessages === 'function') {
+      try {
+        await registerDeviceForRemoteMessages(messaging);
+      } catch (err) {
+        safeWarn('registerDeviceForRemoteMessages failed', err);
+      }
+    }
+
     if (Platform.OS === 'ios') {
       const current = await hasPermission(messaging);
       const authorized =
         current === AuthorizationStatus.AUTHORIZED ||
         current === AuthorizationStatus.PROVISIONAL;
       if (authorized) {
-        devLog('[push-token] iOS permission already granted');
+        devLog('[push-token] iOS FCM permission already granted');
         return true;
       }
-      devLog('[push-token] requesting iOS notification permission');
+      devLog('[push-token] requesting iOS FCM notification permission');
     }
     const authStatus = await requestPermission(messaging);
     const granted =
       authStatus === AuthorizationStatus.AUTHORIZED ||
       authStatus === AuthorizationStatus.PROVISIONAL;
-    devLog('[push-token] permission result', granted ? 'granted' : 'denied');
+    devLog('[push-token] FCM permission result', granted ? 'granted' : 'denied');
     return granted;
   } catch (err) {
     safeWarn('Firebase permission request failed', err);
@@ -175,8 +219,6 @@ function attachForegroundListener(messaging) {
     if (shouldSuppressForegroundAlert(remoteMessage)) {
       return;
     }
-    // Partner foreground: PartnerInAppBannerHost owns visible alerts when WS delivers.
-    // Keep a lightweight Alert only when WS is down and this is a true FCM-only path.
     const { Alert } = require('react-native');
     const title = remoteMessage?.notification?.title || remoteMessage?.data?.title || 'Notification';
     const body = remoteMessage?.notification?.body || remoteMessage?.data?.body || '';
@@ -216,6 +258,9 @@ export function initializeNativePushNotifications({ onTokenRefresh } = {}) {
   }
   listenersInitialized = true;
 
+  // Retry background handler registration now that Firebase is likely ready.
+  registerBackgroundMessageHandler();
+
   ensureAndroidChannels();
   attachForegroundListener(messaging);
   attachNotificationOpenListeners(messaging);
@@ -253,7 +298,14 @@ export async function getFirebaseToken() {
     return null;
   }
   try {
-    const { getToken } = loadMessagingModular();
+    const { getToken, registerDeviceForRemoteMessages } = loadMessagingModular();
+    if (Platform.OS === 'ios' && typeof registerDeviceForRemoteMessages === 'function') {
+      try {
+        await registerDeviceForRemoteMessages(messaging);
+      } catch (err) {
+        safeWarn('registerDeviceForRemoteMessages before getToken failed', err);
+      }
+    }
     const token = await getToken(messaging);
     if (token) {
       devLog('[push-token] obtained');

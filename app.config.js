@@ -32,6 +32,8 @@ export default {
     plugins: [
       "expo-notifications",
       "expo-apple-authentication",
+      "@react-native-firebase/app",
+      "@react-native-firebase/messaging",
       [
         "expo-build-properties",
         {
