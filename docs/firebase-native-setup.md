@@ -285,7 +285,9 @@ Config alignment alone does not enable iOS push. Still required:
 - [x] `GOOGLE_SERVICES_PLIST_BASE64` on EAS **production**
 - [ ] `GOOGLE_SERVICES_PLIST_BASE64` also on EAS **preview** if building iOS preview
 - [x] Physical iPhone for QA
-- [ ] New native build with `UIBackgroundModes: remote-notification` + messaging fallback (TestFlight after 2026-12-08 FE commit)
+- [x] `FirebaseApp.configure()` in `AppDelegate.swift` (was missing — blocked all iOS permission prompts)
+- [x] `UIBackgroundModes: remote-notification` + messaging fallback
+- [x] TestFlight QA 2026-12-09: shop iPhone received notifications after login / Allow
 - [x] `vhrfrontend.entitlements` `aps-environment` = `production`
 
 Do not commit `.p8` files to the frontend repository.
