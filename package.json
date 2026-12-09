@@ -44,7 +44,9 @@
     "store:check-ios": "node scripts/prepare-ios-store-build.js --check",
     "store:mark-ios-train-closed": "node scripts/prepare-ios-store-build.js --mark-closed",
     "eas:ios": "node scripts/prepare-ios-store-build.js && eas build --profile production --platform ios",
-    "eas:ios:submit": "eas submit --profile production --platform ios --latest"
+    "eas:ios:submit": "eas submit --profile production --platform ios --latest",
+    "eas:ios:release": "bash scripts/eas-ios-release.sh",
+    "eas:ios:build-only": "bash scripts/eas-ios-release.sh --no-submit"
   },
   "dependencies": {
     "@expo/metro-runtime": "^5.0.4",
