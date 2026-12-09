@@ -98,6 +98,8 @@ function calendarParams(item, repairId) {
   return {
     focusRepairId: repairId || undefined,
     focusDate: preferredStartFrom(item) || undefined,
+    // Days/timeline — month board hides which request to act on.
+    focusLayout: 'timeline',
     returnTo: 'ShopDashboard',
     backLabel: 'Home',
   };
@@ -189,6 +191,24 @@ export function resolveShopNotificationTarget(item) {
   }
 
   return null;
+}
+
+/** Force repair detail (secondary action from calendar-bound notifications). */
+export function navigateShopNotificationRepairDetail(navigation, item) {
+  const repairId = repairIdFrom(item);
+  if (!repairId) return false;
+  const target = partnerRepairDetailTarget(repairId);
+  const root = getRootNavigation(navigation);
+  if (!isShopDrawerNavigation(navigation)) {
+    navigateToPartnerRepairDetail(root, target.params.repairId, target.params);
+    return true;
+  }
+  if (Platform.OS === 'web') {
+    navigateToPartnerRepairDetail(navigation, target.params.repairId, target.params);
+    return true;
+  }
+  navigation.navigate(target.route, target.params);
+  return true;
 }
 
 export function navigateShopNotification(navigation, item) {

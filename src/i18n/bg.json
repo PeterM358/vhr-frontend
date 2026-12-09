@@ -2364,7 +2364,8 @@
       "emptyUnreadSubtitle": "Всичко е прегледано.",
       "hints": {
         "new_repair_request": "Докоснете, за да прегледате заявката",
-        "new_repair_request_calendar": "Докоснете, за да потвърдите в календара",
+        "new_repair_request_calendar": "Потвърди в календара",
+        "open_request_detail": "Отвори заявката",
         "promotion_booked": "Докоснете, за да отворите промоцията",
         "promotion_booking_cancelled": "Докоснете, за да отворите промоцията",
         "offer_booked": "Докоснете, за да отворите записания ремонт",
@@ -2755,6 +2756,7 @@
       "noDateYet": "Без дата",
       "noDateYetHint": "Отворени заявки, чакащи да изберете ден и час",
       "unscheduledBanner": "{count} без час — натиснете Насрочи когато сте готови",
+      "focusDayHint": "Заявен ден",
       "schedule": "Насрочи",
       "notNow": "Не сега",
       "vehicleAtCenter": "Автомобилът е в сервиза",

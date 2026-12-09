@@ -85,6 +85,8 @@ import {
 import { isCalendarNotification } from '../utils/shopNotificationRouting';
 import { normalizeNotification } from '../utils/normalizeNotification';
 import {
+  canAutoOpenFocusedRepair,
+  findCalendarJobById,
   sameCalendarDay,
   scheduleModalStatusKey,
 } from '../utils/shopCalendarScheduleModal';
@@ -283,6 +285,7 @@ function CompactJobCard({
   occupancyRole = null,
   bayNumber = null,
   dense = false,
+  highlighted = false,
   t,
   locale,
 }) {
@@ -463,6 +466,7 @@ function CompactJobCard({
           styles.compactCardDense,
           styles.compactCardRow,
           isRequest && styles.compactCardRequest,
+          highlighted && styles.compactCardHighlighted,
           bayAccent && {
             borderLeftWidth: 3,
             borderLeftColor: bayAccent.border,
@@ -508,6 +512,7 @@ function CompactJobCard({
       style={[
         styles.compactCard,
         isRequest && styles.compactCardRequest,
+        highlighted && styles.compactCardHighlighted,
         bayAccent && {
           borderLeftWidth: 3,
           borderLeftColor: bayAccent.border,
@@ -547,7 +552,7 @@ function CompactJobCard({
   );
 }
 
-function QueueJobRow({ item, onSchedule, onDismiss, dismissing, t, locale }) {
+function QueueJobRow({ item, onSchedule, onDismiss, dismissing, highlighted, t, locale }) {
   return (
     <CompactJobCard
       item={item}
@@ -557,6 +562,7 @@ function QueueJobRow({ item, onSchedule, onDismiss, dismissing, t, locale }) {
       onSecondary={onDismiss}
       loadingSecondary={dismissing}
       secondaryDestructive={false}
+      highlighted={highlighted}
       t={t}
       locale={locale}
     />
@@ -574,6 +580,7 @@ function DayJobCard({
   declining,
   bayNumber = null,
   dense = false,
+  highlighted = false,
   t,
   locale,
 }) {
@@ -611,6 +618,7 @@ function DayJobCard({
         occupancyRole={occupancyRole}
         bayNumber={bayNumber}
         dense={dense}
+        highlighted={highlighted}
         onOpen={onOpen}
         primaryLabel={t('partnerDashboard.calendar.scheduleVisit')}
         onPrimary={onReschedule}
@@ -633,6 +641,7 @@ function DayJobCard({
       occupancyRole={occupancyRole}
       bayNumber={bayNumber}
       dense={dense}
+      highlighted={highlighted}
       onOpen={onOpen}
       primaryLabel={showActions && canConfirmArrival ? t('partnerDashboard.calendar.arrived') : null}
       onPrimary={showActions && canConfirmArrival ? onConfirmArrival : null}
@@ -703,6 +712,11 @@ export default function ShopCalendarScreen() {
   /** repairId → statusKey dismissed for this screen session (Cancel). */
   const sessionDismissedFocusRef = useRef(new Map());
   const consumedDeepLinkRef = useRef(null);
+  /** Deep-link repair to open/highlight after calendar rows load. */
+  const pendingFocusRepairIdRef = useRef(null);
+  const deepLinkOpenedKeyRef = useRef(null);
+  const [highlightedRepairId, setHighlightedRepairId] = useState(null);
+  const [highlightedDay, setHighlightedDay] = useState(null);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -836,16 +850,22 @@ export default function ShopCalendarScreen() {
     loadCalendarRef.current?.({ force: true, quiet: true });
   }, [notifications]);
 
-  // Apply deep-link focusDate once; clear sticky focusRepairId so drawer re-opens
-  // do not keep forcing the schedule modal (React Navigation merges params).
+  // Deep-link from notifications: land on Days (timeline), jump to the day,
+  // then after rows load highlight + open schedule modal for that repair.
   useEffect(() => {
     const focusRepairId = route.params?.focusRepairId;
     const focusDate = route.params?.focusDate;
-    if (focusRepairId == null && !focusDate) return;
+    const focusLayout = route.params?.focusLayout;
+    if (focusRepairId == null && !focusDate && !focusLayout) return;
 
-    const token = `${focusRepairId ?? ''}|${focusDate ?? ''}`;
+    const token = `${focusRepairId ?? ''}|${focusDate ?? ''}|${focusLayout ?? ''}`;
     if (consumedDeepLinkRef.current === token) return;
     consumedDeepLinkRef.current = token;
+
+    // Notification / push: always show day list (not month occupancy board).
+    if (focusLayout === 'timeline' || focusRepairId != null || focusDate) {
+      setLayoutMode('timeline');
+    }
 
     if (focusDate) {
       const parsed = new Date(focusDate);
@@ -855,11 +875,26 @@ export default function ShopCalendarScreen() {
         const y = parsed.getFullYear();
         const m = String(parsed.getMonth() + 1).padStart(2, '0');
         setMonthIso(`${y}-${m}`);
+        setHighlightedDay(parsed);
       }
     }
 
-    navigation.setParams({ focusRepairId: undefined, focusDate: undefined });
-  }, [route.params?.focusRepairId, route.params?.focusDate, navigation]);
+    if (focusRepairId != null) {
+      pendingFocusRepairIdRef.current = Number(focusRepairId);
+      setHighlightedRepairId(Number(focusRepairId));
+    }
+
+    navigation.setParams({
+      focusRepairId: undefined,
+      focusDate: undefined,
+      focusLayout: undefined,
+    });
+  }, [
+    route.params?.focusRepairId,
+    route.params?.focusDate,
+    route.params?.focusLayout,
+    navigation,
+  ]);
 
   const syncBringPickerMeta = (nextBring) => {
     const offset = dayOffsetFromToday(nextBring);
@@ -933,6 +968,47 @@ export default function ShopCalendarScreen() {
     setPickupDate(basePickup);
     syncPickupPickerMeta(basePickup, baseBring);
   };
+  const openMoveModalRef = useRef(openMoveModal);
+  openMoveModalRef.current = openMoveModal;
+
+  // Apply pending focusRepairId once calendar rows for the focused range are loaded.
+  useEffect(() => {
+    const focusId = pendingFocusRepairIdRef.current;
+    if (focusId == null || loading) return;
+
+    const job = findCalendarJobById(calendar, focusId);
+    if (!job) return;
+
+    pendingFocusRepairIdRef.current = null;
+    setHighlightedRepairId(Number(focusId));
+
+    const preferred =
+      job.client_preferred_start || job.display_start || job.scheduled_start;
+    if (preferred) {
+      const parsed = new Date(preferred);
+      if (!Number.isNaN(parsed.getTime())) {
+        setHighlightedDay(parsed);
+      }
+    }
+
+    if (
+      canAutoOpenFocusedRepair({
+        focusRepairId: focusId,
+        job,
+        sessionDismissedMap: sessionDismissedFocusRef.current,
+        alreadyOpenedKey: deepLinkOpenedKeyRef.current,
+        allowAutoOpen: true,
+      })
+    ) {
+      deepLinkOpenedKeyRef.current = scheduleModalStatusKey(job);
+      openMoveModalRef.current?.(job);
+    }
+
+    const clearHighlight = setTimeout(() => {
+      setHighlightedRepairId((prev) => (prev === Number(focusId) ? null : prev));
+    }, 12000);
+    return () => clearTimeout(clearHighlight);
+  }, [calendar, loading]);
 
   const openMoveModalForDay = useCallback(
     (job, startDayIso, endDayIso) => {
@@ -1427,6 +1503,7 @@ export default function ShopCalendarScreen() {
                   onSchedule={openMoveModal}
                   onDismiss={dismissUnscheduled}
                   dismissing={dismissingId === job.id}
+                  highlighted={highlightedRepairId === Number(job.id)}
                   t={t}
                   locale={locale}
                 />
@@ -1480,6 +1557,7 @@ export default function ShopCalendarScreen() {
                   onSchedule={openMoveModal}
                   onDismiss={dismissUnscheduled}
                   dismissing={dismissingId === job.id}
+                  highlighted={highlightedRepairId === Number(job.id)}
                   t={t}
                   locale={locale}
                 />
@@ -1489,9 +1567,16 @@ export default function ShopCalendarScreen() {
 
           {dayBuckets.map((bucket) => {
             const loadRow = getDayLoadRow(dailyLoadMap, bucket.date);
+            const dayFocused = highlightedDay && sameCalendarDay(bucket.date, highlightedDay);
             return (
-            <View key={bucket.date.toISOString()} style={styles.section}>
-              <Text style={styles.sectionTitle}>{formatDayLabel(bucket.date, locale)}</Text>
+            <View
+              key={bucket.date.toISOString()}
+              style={[styles.section, dayFocused && styles.sectionFocused]}
+            >
+              <Text style={[styles.sectionTitle, dayFocused && styles.sectionTitleFocused]}>
+                {formatDayLabel(bucket.date, locale)}
+                {dayFocused ? ` · ${t('partnerDashboard.calendar.focusDayHint')}` : ''}
+              </Text>
               <DayLaborSummary loadRow={loadRow} t={t} />
               {bucket.items.length === 0 ? (
                 <Text style={styles.emptyDay}>—</Text>
@@ -1503,6 +1588,7 @@ export default function ShopCalendarScreen() {
                     dayDate={bucket.date}
                     bayNumber={bayByJobId.get(job.id) || null}
                     dense={isWideWeb}
+                    highlighted={highlightedRepairId === Number(job.id)}
                     onOpen={openRepairDetail}
                     onReschedule={openMoveModal}
                     onConfirmArrival={confirmArrival}
@@ -1793,8 +1879,18 @@ const styles = StyleSheet.create({
   loader: { marginTop: 24 },
   scroll: { paddingHorizontal: 12, paddingBottom: 24 },
   section: { marginBottom: 16 },
+  sectionFocused: {
+    borderRadius: 12,
+    paddingHorizontal: 8,
+    paddingTop: 8,
+    marginHorizontal: 4,
+    backgroundColor: 'rgba(56, 189, 248, 0.12)',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(125, 211, 252, 0.55)',
+  },
   sectionTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 },
   sectionTitle: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  sectionTitleFocused: { color: '#7dd3fc' },
   countBadge: { backgroundColor: '#DC2626' },
   sectionHint: { color: 'rgba(255,255,255,0.75)', fontSize: 12, marginBottom: 8 },
   emptyDay: { color: 'rgba(255,255,255,0.35)', fontSize: 12, marginBottom: 4, marginLeft: 4 },
@@ -1838,6 +1934,11 @@ const styles = StyleSheet.create({
   compactIdentity: {
     flex: 1,
     minWidth: 0,
+  },
+  compactCardHighlighted: {
+    borderColor: '#38bdf8',
+    borderWidth: 2,
+    backgroundColor: 'rgba(56, 189, 248, 0.16)',
   },
   compactCardRequest: {
     borderLeftWidth: 3,

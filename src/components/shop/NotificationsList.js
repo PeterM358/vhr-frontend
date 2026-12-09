@@ -25,7 +25,9 @@ import {
   TEXT_MUTED,
 } from '../../constants/colors';
 import {
+  isDirectAppointmentNotification,
   navigateShopNotification,
+  navigateShopNotificationRepairDetail,
   shopNotificationCategory,
 } from '../../utils/shopNotificationRouting';
 import { normalizeNotification } from '../../utils/normalizeNotification';
@@ -141,15 +143,16 @@ export default function NotificationsList() {
     }
   };
 
+  const markReadIfNeeded = async (item) => {
+    if (item.is_read) return;
+    const token = await AsyncStorage.getItem('@access_token');
+    await markNotificationRead(token, item.id);
+    await markReadLocally(item.id);
+  };
+
   const handlePress = async (item) => {
     try {
-      const token = await AsyncStorage.getItem('@access_token');
-
-      if (!item.is_read) {
-        await markNotificationRead(token, item.id);
-        await markReadLocally(item.id);
-      }
-
+      await markReadIfNeeded(item);
       const opened = navigateShopNotification(navigation, item);
       if (!opened) {
         console.warn('Notification missing repairId', item);
@@ -157,6 +160,19 @@ export default function NotificationsList() {
       }
     } catch (err) {
       console.error('Error marking as read or navigating', err);
+      Alert.alert(t('common.error'), t('notifications.openError'));
+    }
+  };
+
+  const handleOpenRequest = async (item) => {
+    try {
+      await markReadIfNeeded(item);
+      const opened = navigateShopNotificationRepairDetail(navigation, item);
+      if (!opened) {
+        Alert.alert(t('common.notice'), t('notifications.noLinkedDetail'));
+      }
+    } catch (err) {
+      console.error('Error opening request from notification', err);
       Alert.alert(t('common.error'), t('notifications.openError'));
     }
   };
@@ -203,6 +219,7 @@ export default function NotificationsList() {
     const hint = translateShopNotificationHint(item, t);
     const title = translateShopNotificationTitle(item, t);
     const body = translateShopNotificationBody(item, t);
+    const dualCalendarActions = isDirectAppointmentNotification(item);
     return (
       <FloatingCard
         onPress={() => handlePress(item)}
@@ -225,7 +242,35 @@ export default function NotificationsList() {
           </Text>
         )}
 
-        {hint ? <Text style={styles.hint}>{hint}</Text> : null}
+        {dualCalendarActions ? (
+          <View style={styles.actionRow}>
+            <Pressable
+              onPress={(e) => {
+                e?.stopPropagation?.();
+                handlePress(item);
+              }}
+              hitSlop={8}
+            >
+              <Text style={styles.hint}>
+                {t('partnerDashboard.notifications.hints.new_repair_request_calendar')}
+              </Text>
+            </Pressable>
+            <Text style={styles.actionSep}>·</Text>
+            <Pressable
+              onPress={(e) => {
+                e?.stopPropagation?.();
+                handleOpenRequest(item);
+              }}
+              hitSlop={8}
+            >
+              <Text style={styles.hintSecondary}>
+                {t('partnerDashboard.notifications.hints.open_request_detail')}
+              </Text>
+            </Pressable>
+          </View>
+        ) : hint ? (
+          <Text style={styles.hint}>{hint}</Text>
+        ) : null}
 
         <Text style={styles.timestamp}>
           {formatNotificationTimestamp(item.created_at, locale)}
@@ -469,6 +514,23 @@ const styles = StyleSheet.create({
     color: TEXT_MUTED,
     lineHeight: 18,
     marginBottom: 6,
+  },
+  actionRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 4,
+  },
+  actionSep: {
+    color: TEXT_MUTED,
+    fontSize: 12,
+  },
+  hintSecondary: {
+    fontSize: 12,
+    color: TEXT_MUTED,
+    fontWeight: '600',
+    textDecorationLine: 'underline',
   },
   hint: {
     fontSize: 12,

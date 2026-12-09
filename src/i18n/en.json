@@ -2364,7 +2364,8 @@
       "emptyUnreadSubtitle": "You are all caught up.",
       "hints": {
         "new_repair_request": "Tap to review request",
-        "new_repair_request_calendar": "Tap to confirm on calendar",
+        "new_repair_request_calendar": "Confirm on calendar",
+        "open_request_detail": "Open request",
         "promotion_booked": "Tap to open promotion",
         "promotion_booking_cancelled": "Tap to open promotion",
         "offer_booked": "Tap to open booked repair",
@@ -2755,6 +2756,7 @@
       "noDateYet": "No date yet",
       "noDateYetHint": "Open requests waiting for you to pick a day and time",
       "unscheduledBanner": "{count} unscheduled — tap Schedule when ready",
+      "focusDayHint": "Requested day",
       "schedule": "Schedule",
       "notNow": "Not now",
       "vehicleAtCenter": "Vehicle at center",

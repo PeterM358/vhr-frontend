@@ -26,8 +26,9 @@ export function shouldAutoOpenScheduleModal(job) {
 }
 
 /**
- * Whether a deep-link focusRepairId should open the modal once.
- * Auto-open is off by default (list + tap Schedule). Kept for optional callers.
+ * Whether a deep-link focusRepairId should open the schedule modal once.
+ * Notification / push opens pass allowAutoOpen=true so the shop lands on the
+ * right job instead of a busy calendar with no cue.
  */
 export function canAutoOpenFocusedRepair({
   focusRepairId,
@@ -44,6 +45,20 @@ export function canAutoOpenFocusedRepair({
   if (sessionDismissedMap?.get(Number(focusRepairId)) === statusKey) return false;
   if (alreadyOpenedKey === statusKey) return false;
   return true;
+}
+
+/** Find a calendar job by id in scheduled + unscheduled rows. */
+export function findCalendarJobById(calendar, repairId) {
+  if (repairId == null || !calendar) return null;
+  const id = Number(repairId);
+  if (!Number.isFinite(id)) return null;
+  const scheduled = Array.isArray(calendar.scheduled) ? calendar.scheduled : [];
+  const unscheduled = Array.isArray(calendar.unscheduled) ? calendar.unscheduled : [];
+  return (
+    scheduled.find((row) => Number(row?.id) === id) ||
+    unscheduled.find((row) => Number(row?.id) === id) ||
+    null
+  );
 }
 
 export function sameCalendarDay(a, b) {
