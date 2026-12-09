@@ -13,6 +13,7 @@ import React, {
 } from 'react';
 import {
   ActivityIndicator,
+  Keyboard,
   Pressable,
   StyleSheet,
   Text,
@@ -50,22 +51,31 @@ const DiscoverySearchInput = forwardRef(function DiscoverySearchInput(
   const [suggestLoading, setSuggestLoading] = useState(false);
   const debounceRef = useRef(null);
   const requestIdRef = useRef(0);
+  const inputRef = useRef(null);
 
   useEffect(() => {
     setDraft(String(committedValue || ''));
   }, [committedValue]);
+
+  const dismissKeyboard = useCallback(() => {
+    inputRef.current?.blur?.();
+    Keyboard.dismiss();
+    setSuggestions([]);
+    setSuggestOpen(false);
+  }, []);
 
   useImperativeHandle(
     ref,
     () => ({
       getDraft: () => draft,
       submit: () => onSubmit?.(draft),
+      blur: dismissKeyboard,
       clearSuggestions: () => {
         setSuggestions([]);
         setSuggestOpen(false);
       },
     }),
-    [draft, onSubmit],
+    [draft, onSubmit, dismissKeyboard],
   );
 
   const fetchSuggestions = useCallback(
@@ -117,27 +127,27 @@ const DiscoverySearchInput = forwardRef(function DiscoverySearchInput(
     (city) => {
       const label = city?.name || formatCitySuggestionLabel(city, locale) || '';
       setDraft(label);
-      setSuggestions([]);
-      setSuggestOpen(false);
+      dismissKeyboard();
       if (typeof onSelectCity === 'function') {
         onSelectCity(city);
         return;
       }
       onSubmit?.(label);
     },
-    [locale, onSelectCity, onSubmit],
+    [dismissKeyboard, locale, onSelectCity, onSubmit],
   );
 
   const handleSubmit = useCallback(() => {
-    setSuggestOpen(false);
+    dismissKeyboard();
     onSubmit?.(draft);
-  }, [draft, onSubmit]);
+  }, [dismissKeyboard, draft, onSubmit]);
 
   return (
     <View style={wrapStyle}>
       <View style={styles.row}>
         <MaterialCommunityIcons name="magnify" size={18} color={iconColor} style={styles.searchIcon} />
         <TextInput
+          ref={inputRef}
           testID={testID}
           placeholder={placeholder}
           value={draft}
@@ -151,6 +161,7 @@ const DiscoverySearchInput = forwardRef(function DiscoverySearchInput(
           placeholderTextColor={placeholderTextColor}
           autoCorrect={false}
           autoCapitalize="none"
+          blurOnSubmit
         />
         {suggestLoading ? (
           <ActivityIndicator size="small" color={iconColor} style={styles.spinner} />

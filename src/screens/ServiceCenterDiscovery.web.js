@@ -572,11 +572,12 @@ export default function ServiceCenterDiscovery({ partnerMode = false }) {
 
   const handleSelectCityFilter = useCallback(
     (city) => {
-      selectCity(city);
       setSelectedListId(null);
-      if (city) {
-        setUserLocatedExplicitly(false);
-      }
+      Promise.resolve(selectCity(city))
+        .then((resolved) => {
+          if (resolved) setUserLocatedExplicitly(false);
+        })
+        .catch(() => {});
     },
     [selectCity, setUserLocatedExplicitly]
   );
@@ -606,6 +607,7 @@ export default function ServiceCenterDiscovery({ partnerMode = false }) {
     showClosed,
     setShowClosed,
     citySlug,
+    cityLabel: matchedCity?.name || '',
     onSelectCity: handleSelectCityFilter,
   };
 

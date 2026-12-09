@@ -5017,6 +5017,13 @@
     "any": "Any",
     "city": "City",
     "anyCity": "Near me / any",
+    "cityPickerTitle": "Choose city",
+    "cityPickerSearchPlaceholder": "Search city (Bansko, Sofia…)",
+    "cityPickerPopular": "Popular",
+    "cityPickerResults": "Results",
+    "cityPickerEmpty": "No cities match that search.",
+    "cityPickerClear": "Clear · {city}",
+    "cityPickerHint": "Pick a popular city or search any town. Add a distance filter for shops nearby.",
     "cities": {
       "sofia": "Sofia",
       "plovdiv": "Plovdiv",

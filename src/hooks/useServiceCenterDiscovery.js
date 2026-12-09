@@ -278,22 +278,33 @@ export function useServiceCenterDiscovery({
       if (minRating != null) filters.min_rating = minRating;
       if (selectedBrand) filters.brand = selectedBrand;
       // Soft nearby radius by default — full national dumps make the map feel stuck.
-      // City slug searches stay city-scoped; explicit distance filter overrides radius.
+      // City alone → city_slug scope. City + distance → geo circle around city center
+      // (so Bansko + 50km includes nearby shops, not only city_slug matches).
       const loc = userLocRef.current;
       const hasCityScope = Boolean(currentCitySlug);
-      if (loc) {
+      const cityLat = Number(currentCity?.latitude);
+      const cityLon = Number(currentCity?.longitude);
+      const hasCityCoords =
+        Number.isFinite(cityLat)
+        && Number.isFinite(cityLon)
+        && Math.abs(cityLat) <= 90
+        && Math.abs(cityLon) <= 180;
+
+      if (radiusKm != null && hasCityCoords) {
+        filters.lat = cityLat;
+        filters.lon = cityLon;
+        filters.radius_km = radiusKm;
+        delete filters.city_slug;
+      } else if (hasCityScope) {
+        // Keep city_slug already set; no soft GPS radius while city-scoped.
+      } else if (loc) {
         filters.lat = loc[0];
         filters.lon = loc[1];
-      } else if (!hasCityScope) {
+        filters.radius_km = radiusKm != null ? radiusKm : DEFAULT_NEARBY_RADIUS_KM;
+      } else {
         filters.lat = DISCOVERY_DEFAULT_CENTER.lat;
         filters.lon = DISCOVERY_DEFAULT_CENTER.lon;
-      }
-      if (!hasCityScope || radiusKm != null) {
-        if (radiusKm != null) {
-          filters.radius_km = radiusKm;
-        } else if (filters.lat != null && filters.lon != null) {
-          filters.radius_km = DEFAULT_NEARBY_RADIUS_KM;
-        }
+        filters.radius_km = radiusKm != null ? radiusKm : DEFAULT_NEARBY_RADIUS_KM;
       }
 
       const headers = hadValidToken ? { Authorization: `Bearer ${token}` } : {};
@@ -449,24 +460,48 @@ export function useServiceCenterDiscovery({
       setAddressQuery('');
       setActiveSearchTerm('');
       activeSearchRef.current = '';
-      return;
+      return Promise.resolve(null);
     }
     const slug = citySlugFromMatch(cityOrNull);
     const label = cityOrNull.name || cityOrNull.slug_en || slug || '';
-    const next = {
-      name: label,
-      slug_en: cityOrNull.slug_en || slug,
-      slug_bg: cityOrNull.slug_bg || null,
-      latitude: cityOrNull.latitude,
-      longitude: cityOrNull.longitude,
+    const apply = (row) => {
+      const next = {
+        name: row?.name || label,
+        slug_en: row?.slug_en || cityOrNull.slug_en || slug,
+        slug_bg: row?.slug_bg || cityOrNull.slug_bg || null,
+        latitude: row?.latitude ?? cityOrNull.latitude ?? null,
+        longitude: row?.longitude ?? cityOrNull.longitude ?? null,
+      };
+      setMatchedCity(next);
+      matchedCityRef.current = next;
+      setCitySlug(citySlugFromMatch(next) || slug);
+      citySlugRef.current = citySlugFromMatch(next) || slug;
+      setAddressQuery(next.name);
+      setActiveSearchTerm('');
+      activeSearchRef.current = '';
+      return next;
     };
-    setMatchedCity(next);
-    matchedCityRef.current = next;
-    setCitySlug(slug);
-    citySlugRef.current = slug;
-    setAddressQuery(label);
-    setActiveSearchTerm('');
-    activeSearchRef.current = '';
+
+    const hasCoords =
+      Number.isFinite(Number(cityOrNull.latitude))
+      && Number.isFinite(Number(cityOrNull.longitude));
+    if (hasCoords) {
+      return Promise.resolve(apply(cityOrNull));
+    }
+
+    // Popular chips often lack lat/lon — resolve from City API so radius works.
+    const lookup = label || slug;
+    return searchDiscoveryCities(lookup, { country: 'BG', limit: 8 })
+      .then((rows) => {
+        const list = Array.isArray(rows) ? rows : [];
+        const match =
+          list.find((c) => citySlugFromMatch(c) === slug)
+          || list.find((c) => normalizeDiscoverySearchTerm(c.name) === normalizeDiscoverySearchTerm(label))
+          || list[0]
+          || null;
+        return apply(match || cityOrNull);
+      })
+      .catch(() => apply(cityOrNull));
   }, []);
 
   const showAllInMatchedCity = useCallback(async () => {

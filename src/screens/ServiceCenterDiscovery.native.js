@@ -9,6 +9,7 @@ import {
   StyleSheet,
   Pressable,
   ActivityIndicator,
+  Keyboard,
   Platform,
   Dimensions,
 } from 'react-native';
@@ -165,6 +166,12 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
   const insets = useSafeAreaInsets();
   const mapRef = useRef(null);
   const listRef = useRef(null);
+  const searchInputRef = useRef(null);
+
+  const dismissSearchKeyboard = useCallback(() => {
+    searchInputRef.current?.blur?.();
+    Keyboard.dismiss();
+  }, []);
   const sheetRef = useRef(null);
   const skipNextRegionSyncRef = useRef(false);
   const autoFitRegionRef = useRef(true);
@@ -247,9 +254,10 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
   const closeFilters = useCallback(() => setFiltersOpen(false), []);
 
   const openFilters = useCallback(() => {
+    dismissSearchKeyboard();
     setFiltersOpen(true);
     loadFilterTaxonomy().catch(() => {});
-  }, [loadFilterTaxonomy]);
+  }, [dismissSearchKeyboard, loadFilterTaxonomy]);
 
   const pickForServiceRecord = Boolean(route.params?.pickShopForServiceRecord);
   const authorizeVehicleId = resolveAuthorizeVehicleId(route.params);
@@ -692,16 +700,16 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
 
   const handleSelectCityFilter = useCallback(
     (city) => {
-      selectCity(city);
       deselectShop();
-      if (city) {
-        setUserLocatedExplicitly(false);
-        autoFitRegionRef.current = true;
-        const region = resolveCityMapRegion(city);
-        if (region) {
-          applyMapRegion(region);
-        }
-      }
+      Promise.resolve(selectCity(city))
+        .then((resolved) => {
+          if (!resolved) return;
+          setUserLocatedExplicitly(false);
+          autoFitRegionRef.current = true;
+          const region = resolveCityMapRegion(resolved);
+          if (region) applyMapRegion(region);
+        })
+        .catch(() => {});
     },
     [applyMapRegion, deselectShop, selectCity, setUserLocatedExplicitly]
   );
@@ -727,6 +735,7 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
     verifiedOnly,
     setVerifiedOnly,
     citySlug,
+    cityLabel: matchedCity?.name || '',
     onSelectCity: handleSelectCityFilter,
   };
 
@@ -760,6 +769,7 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
 
   const selectShopOnMap = useCallback(
     (shop) => {
+      dismissSearchKeyboard();
       const listId = shopListId(shop);
       const isReselect = lastSelectedListIdRef.current === listId;
       setSelectedListId(listId);
@@ -781,7 +791,7 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
 
       expandSheetForSelection(1);
     },
-    [expandSheetForSelection]
+    [dismissSearchKeyboard, expandSheetForSelection]
   );
 
   const sheetShops = useMemo(() => {
@@ -890,6 +900,7 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
           region={mapRegion}
           onMapReady={handleMapReady}
           onRegionChangeComplete={handleRegionChangeComplete}
+          onPress={dismissSearchKeyboard}
           mapPadding={{
             top: insets.top + 120,
             right: 16,
@@ -935,9 +946,11 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
           </View>
 
           <DiscoverySearchInput
+            ref={searchInputRef}
             committedValue={addressQuery}
             onSubmit={(term) => handleSearch(term).catch(() => {})}
             onSelectCity={(city) => {
+              dismissSearchKeyboard();
               handleSelectCityFilter(city);
               handleSearch(city?.name || '').catch(() => {});
             }}

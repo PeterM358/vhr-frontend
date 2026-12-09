@@ -4969,6 +4969,13 @@
     "any": "Всички",
     "city": "Град",
     "anyCity": "Около мен / всички",
+    "cityPickerTitle": "Избери град",
+    "cityPickerSearchPlaceholder": "Търси град (Банско, София…)",
+    "cityPickerPopular": "Популярни",
+    "cityPickerResults": "Резултати",
+    "cityPickerEmpty": "Няма градове за това търсене.",
+    "cityPickerClear": "Изчисти · {city}",
+    "cityPickerHint": "Избери популярен град или потърси всеки град. Добави разстояние за сервизи наоколо.",
     "cities": {
       "sofia": "София",
       "plovdiv": "Пловдив",

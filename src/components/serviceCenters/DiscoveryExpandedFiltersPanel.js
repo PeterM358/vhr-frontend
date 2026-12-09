@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 
 import { DISCOVERY_QUICK_VEHICLE_CHIPS } from '../../api/serviceCenters';
 import {
@@ -7,9 +8,10 @@ import {
   DISTANCE_FILTER_OPTIONS,
 } from '../../hooks/useServiceCenterDiscovery';
 import { DiscoveryFilterChip } from './DiscoveryFilterChip';
+import DiscoveryCityPickerModal from './DiscoveryCityPickerModal';
 import { useTranslation } from '../../i18n';
 import { chipIconGlyph } from '../../utils/discoveryFilterTaxonomy';
-import { DISCOVERY_CITY_CHIPS } from '../../utils/discoverySearch';
+import { COLORS } from '../../styles/colors';
 
 const RATING_FILTER_KEYS = {
   null: 'any',
@@ -65,31 +67,39 @@ export default function DiscoveryExpandedFiltersPanel({
   repairTypeChipOptions,
   brands,
   citySlug = null,
+  cityLabel = '',
   onSelectCity,
 }) {
   const { t } = useTranslation();
+  const [cityPickerOpen, setCityPickerOpen] = useState(false);
+  const selectedCityLabel = cityLabel || (citySlug ? String(citySlug) : t('serviceCenters.anyCity'));
 
   return (
     <View style={styles.panel}>
       {typeof onSelectCity === 'function' ? (
-        <FilterSection title={t('serviceCenters.city')}>
-          <DiscoveryFilterChip
-            label={t('serviceCenters.anyCity')}
-            selected={!citySlug}
-            onPress={() => onSelectCity(null)}
+        <View style={styles.cityBlock}>
+          <Text style={styles.sectionTitle}>{t('serviceCenters.city')}</Text>
+          <Pressable
+            style={styles.cityField}
+            onPress={() => setCityPickerOpen(true)}
+            accessibilityRole="button"
+            accessibilityLabel={t('serviceCenters.cityPickerTitle')}
+          >
+            <MaterialCommunityIcons name="map-marker-outline" size={18} color={COLORS.primary} />
+            <Text style={styles.cityFieldText} numberOfLines={1}>
+              {selectedCityLabel}
+            </Text>
+            <MaterialCommunityIcons name="chevron-down" size={20} color="#64748b" />
+          </Pressable>
+          <Text style={styles.cityHint}>{t('serviceCenters.cityPickerHint')}</Text>
+          <DiscoveryCityPickerModal
+            visible={cityPickerOpen}
+            onClose={() => setCityPickerOpen(false)}
+            onSelectCity={onSelectCity}
+            citySlug={citySlug}
+            cityLabel={cityLabel || selectedCityLabel}
           />
-          {DISCOVERY_CITY_CHIPS.map((city) => {
-            const selected = citySlug === city.slug_en || citySlug === city.slug_bg;
-            return (
-              <DiscoveryFilterChip
-                key={city.slug_en}
-                label={t(`serviceCenters.cities.${city.nameKey}`, null, city.slug_en)}
-                selected={selected}
-                onPress={() => onSelectCity(selected ? null : city)}
-              />
-            );
-          })}
-        </FilterSection>
+        </View>
       ) : null}
 
       <View style={styles.mapLangBlock}>
@@ -253,5 +263,32 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 18,
     color: '#64748b',
+  },
+  cityBlock: {
+    marginBottom: 14,
+    gap: 6,
+  },
+  cityField: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    borderRadius: 12,
+    backgroundColor: '#f8fafc',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(15,23,42,0.12)',
+  },
+  cityFieldText: {
+    flex: 1,
+    fontSize: 15,
+    fontWeight: '600',
+    color: '#0f172a',
+  },
+  cityHint: {
+    fontSize: 12,
+    lineHeight: 16,
+    color: '#64748b',
+    paddingHorizontal: 2,
   },
 });
