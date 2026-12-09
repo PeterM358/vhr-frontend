@@ -24,11 +24,13 @@ echo "==> prepare marketing version (closed-train guard)"
 node scripts/prepare-ios-store-build.js
 
 echo "==> eas build --profile production --platform ios (wait until finished)"
-eas build --profile production --platform ios --non-interactive --wait
+echo "    (interactive — Apple/Expo auth prompts OK)"
+eas build --profile production --platform ios --wait
 
 if [[ "$SUBMIT" -eq 1 ]]; then
   echo "==> eas submit --profile production --platform ios --latest"
-  eas submit --profile production --platform ios --latest --non-interactive
+  echo "    (interactive — ASC auth prompts OK)"
+  eas submit --profile production --platform ios --latest
   echo "==> Done. IPA is in App Store Connect / TestFlight processing."
   echo "    After Apple APPROVES this marketing version, run:"
   echo "    npm run store:mark-ios-train-closed -- <version>"
