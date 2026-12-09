@@ -1,12 +1,28 @@
 import React, { useMemo } from 'react';
 import { Linking, Platform, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import Constants from 'expo-constants';
 
 import { useTranslation } from '../../i18n';
 import { localizedPolicyPath, openPolicyPath } from '../../policies/policyPaths';
 import { POLICY_SLUGS } from '../../policies/policySlugs';
 
 const CONTACT_HREF = 'mailto:[SUPPORT_EMAIL_PLACEHOLDER]';
+
+function resolveAppVersionLabel(t) {
+  const version =
+    Constants.expoConfig?.version ||
+    Constants.nativeAppVersion ||
+    '';
+  const build = Constants.nativeBuildVersion || '';
+  if (!version) {
+    return t('footer.version');
+  }
+  if (build && Platform.OS !== 'web') {
+    return t('footer.versionWithBuild', { version, build });
+  }
+  return t('footer.versionWithNumber', { version });
+}
 
 /**
  * Lightweight, authenticated-only app footer.
@@ -17,6 +33,7 @@ export default function AppFooter() {
   const { width } = useWindowDimensions();
   const { t, locale } = useTranslation();
   const isMobile = width < 768;
+  const versionLabel = useMemo(() => resolveAppVersionLabel(t), [t]);
 
   const openHref = (href, { internalPolicySlug } = {}) => {
     if (internalPolicySlug) {
@@ -40,9 +57,9 @@ export default function AppFooter() {
       { label: t('footer.cookiePolicy'), policySlug: POLICY_SLUGS.cookies },
       { label: t('footer.contact'), href: CONTACT_HREF },
       { label: t('footer.support'), policySlug: POLICY_SLUGS.support },
-      { label: t('footer.version') },
+      { label: versionLabel },
     ],
-    [t]
+    [t, versionLabel]
   );
 
   const mobileMain = useMemo(
@@ -52,9 +69,9 @@ export default function AppFooter() {
       { label: t('footer.refund'), policySlug: POLICY_SLUGS.refund },
       { label: t('footer.cookiePolicy'), policySlug: POLICY_SLUGS.cookies },
       { label: t('footer.support'), policySlug: POLICY_SLUGS.support },
-      { label: t('footer.versionMobile') },
+      { label: versionLabel },
     ],
-    [t]
+    [t, versionLabel]
   );
 
   const mainItems = isMobile ? mobileMain : desktopMain;
