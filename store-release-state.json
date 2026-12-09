@@ -1,6 +1,6 @@
 {
   "ios": {
     "lastClosedTrainVersion": "1.0.5",
-    "note": "After App Store approves a marketing version, set lastClosedTrainVersion to that version (npm run store:mark-ios-train-closed -- 1.0.6). prepare-ios-store-build refuses to ship that train again."
+    "note": "Shared marketing version lives in app.config.js expo.version (synced to iOS+Android on every EAS build). After App Store APPROVES a version: npm run store:mark-train-closed -- 1.0.6 — next eas build auto-bumps past it. iOS buildNumber vs Android versionCode stay independent (EAS autoIncrement)."
   }
 }

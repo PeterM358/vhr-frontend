@@ -1,5 +1,6 @@
 #!/bin/bash
-# Inject Firebase client configs on EAS (files are gitignored).
+# 1) Sync shared marketing version (iOS+Android) / auto-bump past closed App Store train
+# 2) Inject Firebase client configs on EAS (files are gitignored).
 # Android: GOOGLE_SERVICES_JSON_BASE64 or GOOGLE_SERVICES_JSON
 # iOS:    GOOGLE_SERVICES_PLIST_BASE64
 #
@@ -8,6 +9,9 @@
 set -euo pipefail
 
 PLATFORM="${EAS_BUILD_PLATFORM:-}"
+
+echo "==> store marketing version sync (shared iOS+Android expo.version)"
+node scripts/sync-store-marketing-version.js
 
 # Resolve env value that may be inline content, base64, or an EAS file-secret path.
 write_from_env_value() {

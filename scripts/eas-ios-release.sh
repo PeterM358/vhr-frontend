@@ -1,9 +1,6 @@
 #!/usr/bin/env bash
-# One-shot iOS store pipeline: prepare marketing version → EAS build → wait → submit.
-# Usage:
-#   npm run eas:ios:release
-#   bash scripts/eas-ios-release.sh
-#   bash scripts/eas-ios-release.sh --no-submit   # build only (TestFlight later)
+# One-shot iOS: build (wait) → submit. Marketing version sync runs on EAS pre-install.
+# Usage: npm run eas:ios:release | bash scripts/eas-ios-release.sh [--no-submit]
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -20,21 +17,15 @@ for arg in "$@"; do
   esac
 done
 
-echo "==> prepare marketing version (closed-train guard)"
-node scripts/prepare-ios-store-build.js
-
-echo "==> eas build --profile production --platform ios (wait until finished)"
-echo "    (interactive — Apple/Expo auth prompts OK)"
+echo "==> eas build --profile production --platform ios (wait)"
+echo "    Marketing version sync/bump runs automatically on EAS pre-install."
 eas build --profile production --platform ios --wait
 
 if [[ "$SUBMIT" -eq 1 ]]; then
   echo "==> eas submit --profile production --platform ios --latest"
-  echo "    (interactive — ASC auth prompts OK)"
   eas submit --profile production --platform ios --latest
-  echo "==> Done. IPA is in App Store Connect / TestFlight processing."
-  echo "    After Apple APPROVES this marketing version, run:"
-  echo "    npm run store:mark-ios-train-closed -- <version>"
+  echo "==> Done → TestFlight / ASC processing."
+  echo "    After Apple APPROVES: npm run store:mark-train-closed -- <x.y.z>"
 else
-  echo "==> Build finished. Skipped submit (--no-submit)."
-  echo "    Later: eas submit --profile production --platform ios --latest"
+  echo "==> Build finished (--no-submit). Later: eas submit --profile production --platform ios --latest"
 fi

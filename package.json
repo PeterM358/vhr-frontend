@@ -40,11 +40,8 @@
     "test:e2e:headed": "playwright test --headed",
     "test:e2e:ui": "playwright test --ui",
     "eas-build-pre-install": "./eas-build-pre-install.sh",
-    "store:prepare-ios": "node scripts/prepare-ios-store-build.js",
-    "store:check-ios": "node scripts/prepare-ios-store-build.js --check",
-    "store:mark-ios-train-closed": "node scripts/prepare-ios-store-build.js --mark-closed",
-    "eas:ios": "node scripts/prepare-ios-store-build.js && eas build --profile production --platform ios",
-    "eas:ios:submit": "eas submit --profile production --platform ios --latest",
+    "store:sync-version": "node scripts/sync-store-marketing-version.js",
+    "store:mark-train-closed": "node scripts/sync-store-marketing-version.js --mark-closed",
     "eas:ios:release": "bash scripts/eas-ios-release.sh",
     "eas:ios:build-only": "bash scripts/eas-ios-release.sh --no-submit"
   },
