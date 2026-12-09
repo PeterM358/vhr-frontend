@@ -11,6 +11,7 @@ set -euo pipefail
 PLATFORM="${EAS_BUILD_PLATFORM:-}"
 
 echo "==> store marketing version sync (shared iOS+Android expo.version)"
+echo "    Look for the STORE MARKETING VERSION banner below — that is x.y.z, not build 19/20."
 node scripts/sync-store-marketing-version.js
 
 # Resolve env value that may be inline content, base64, or an EAS file-secret path.

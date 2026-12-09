@@ -135,25 +135,34 @@ function main() {
     process.exit(0);
   }
 
+  const from = current;
   if (mustBump) {
     do {
       next = bumpPatch(next);
     } while (cmpSemver(next, closed) <= 0);
     writeExpoVersion(src, next);
-    if (!args.quiet) {
-      console.log(`[store-version] auto-bumped marketing ${current} → ${next} (closed train ${closed})`);
-      if (process.env.EAS_BUILD === 'true' || process.env.EAS_BUILD_PLATFORM) {
-        console.log('[store-version] Bump applied on EAS builder working copy (commit locally when convenient).');
-      }
-    }
-  } else if (!args.quiet) {
-    console.log(`[store-version] marketing ${current} OK (> closed ${closed})`);
   }
 
   syncInfoPlist(next);
   syncAndroidVersionName(next);
+
   if (!args.quiet) {
-    console.log(`[store-version] synced iOS+Android marketing → ${next}`);
+    const changed = from !== next;
+    console.log('');
+    console.log('############################################################');
+    console.log(`#  STORE MARKETING VERSION (iOS + Android):  ${next}`);
+    if (changed) {
+      console.log(`#  bumped from ${from}  (closed App Store train was ${closed})`);
+    } else {
+      console.log(`#  unchanged (already > closed train ${closed})`);
+    }
+    console.log('#  NOTE: EAS "19 → 20" is buildNumber/versionCode, NOT this.');
+    console.log('#  In TestFlight / ASC / Play you will see Version ' + next);
+    console.log('############################################################');
+    console.log('');
+    if (changed && (process.env.EAS_BUILD === 'true' || process.env.EAS_BUILD_PLATFORM)) {
+      console.log('[store-version] Bump applied on EAS builder — commit the same bump locally when you can.');
+    }
   }
 }
 
