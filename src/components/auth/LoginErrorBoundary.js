@@ -1,8 +1,13 @@
 import React from 'react';
-import { ActivityIndicator, Button, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import ScreenBackground from '../ScreenBackground';
 import { safeError } from '../../utils/logger';
 
+/**
+ * Recovery UI for LoginScreen. Must not use react-native Paper-style <Button mode>
+ * with the core RN Button — that requires `title: string` and crashes Android
+ * with "The title prop of a Button must be a string" (seen on Play 1.0.4).
+ */
 export default class LoginErrorBoundary extends React.Component {
   constructor(props) {
     super(props);
@@ -26,18 +31,21 @@ export default class LoginErrorBoundary extends React.Component {
             <Text style={styles.body}>
               The login form could not load. You can try again or create a new account.
             </Text>
-            <Button
-              mode="contained"
+            <Pressable
+              style={({ pressed }) => [styles.primaryBtn, pressed && styles.pressed]}
               onPress={() => {
                 this.setState({ hasError: false });
                 this.props.onRetry?.();
               }}
             >
-              Try again
-            </Button>
-            <Button mode="text" onPress={() => this.props.onGoHome?.()}>
-              Back to home
-            </Button>
+              <Text style={styles.primaryBtnText}>Try again</Text>
+            </Pressable>
+            <Pressable
+              style={({ pressed }) => [styles.secondaryBtn, pressed && styles.pressed]}
+              onPress={() => this.props.onGoHome?.()}
+            >
+              <Text style={styles.secondaryBtnText}>Back to home</Text>
+            </Pressable>
           </View>
         </ScreenBackground>
       );
@@ -66,5 +74,31 @@ const styles = StyleSheet.create({
     fontSize: 15,
     textAlign: 'center',
     marginBottom: 8,
+  },
+  primaryBtn: {
+    marginTop: 8,
+    minWidth: 200,
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    borderRadius: 10,
+    backgroundColor: '#0F4C81',
+    alignItems: 'center',
+  },
+  primaryBtnText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  secondaryBtn: {
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+  },
+  secondaryBtnText: {
+    color: '#7dd3fc',
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  pressed: {
+    opacity: 0.85,
   },
 });
