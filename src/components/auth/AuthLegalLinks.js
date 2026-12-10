@@ -1,10 +1,26 @@
 import React, { useMemo } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import Constants from 'expo-constants';
 
 import { useTranslation } from '../../i18n';
 import { openPolicyPath } from '../../policies/policyPaths';
 import { POLICY_SLUGS } from '../../policies/policySlugs';
+
+function resolveAuthVersionLabel(t) {
+  const version =
+    Constants.expoConfig?.version ||
+    Constants.nativeAppVersion ||
+    '';
+  const build = Constants.nativeBuildVersion || '';
+  if (!version) {
+    return t('footer.version');
+  }
+  if (build && Platform.OS !== 'web') {
+    return t('footer.versionWithBuild', { version, build });
+  }
+  return t('footer.versionWithNumber', { version });
+}
 
 /**
  * Compact public legal links for Login / Register (AppFooter is auth-only).
@@ -12,6 +28,7 @@ import { POLICY_SLUGS } from '../../policies/policySlugs';
 export default function AuthLegalLinks({ style, tone = 'dark' }) {
   const navigation = useNavigation();
   const { t } = useTranslation();
+  const versionLabel = useMemo(() => resolveAuthVersionLabel(t), [t]);
 
   const links = useMemo(
     () => [
@@ -46,6 +63,7 @@ export default function AuthLegalLinks({ style, tone = 'dark' }) {
           </React.Fragment>
         ))}
       </View>
+      <Text style={[styles.version, isLight ? styles.versionLight : null]}>{versionLabel}</Text>
     </View>
   );
 }
@@ -81,6 +99,17 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   sepLight: {
+    color: '#94a3b8',
+  },
+  version: {
+    marginTop: 10,
+    textAlign: 'center',
+    fontSize: 11,
+    fontWeight: '500',
+    color: 'rgba(148,163,184,0.75)',
+    lineHeight: 16,
+  },
+  versionLight: {
     color: '#94a3b8',
   },
 });

@@ -8,11 +8,13 @@ import { resolveShopMapPin } from '../../utils/resolveShopMapPin';
 
 /** Base pin diameter (logical). Android custom Marker bitmaps often render ~¼ size. */
 export const PIN_SIZE = 38;
-/** Extra scale for Android map marker snapshots (density-aware, capped). */
-export const ANDROID_MAP_PIN_SCALE = Math.min(Math.max(PixelRatio.get(), 2), 3.5);
+/**
+ * Extra scale for Android map marker snapshots (density-aware, capped).
+ * Keep moderate — oversized emoji/views on Xiaomi became unreadable skewed blobs.
+ */
+export const ANDROID_MAP_PIN_SCALE = Math.min(Math.max(PixelRatio.get(), 1.75), 2.5);
 const ICON_SIZE = 18;
-const BADGE_PAD_X = 8;
-const BADGE_PAD_TOP = 4;
+const BADGE_INSET = 2;
 const YOU_SCALE = 1.38;
 
 /**
@@ -38,16 +40,21 @@ export default function VeversalMapPin({
   const baseSize = size * densityScale;
   const scale = isMyShop ? YOU_SCALE : selected ? 1.12 : 1;
   const diameter = baseSize * scale;
-  const iconSize = ICON_SIZE * densityScale * scale;
-  const labelH = isMyShop ? 20 : 0;
-  const wrapWidth = Math.max(diameter + BADGE_PAD_X, isMyShop ? 88 : diameter + BADGE_PAD_X);
-  const wrapHeight = diameter + BADGE_PAD_TOP + 8 + labelH;
+  const iconSize = Math.round(ICON_SIZE * densityScale * scale);
+  const badgeSize = Math.max(12, Math.round(14 * densityScale));
+  const statusSize = Math.max(8, Math.round(10 * densityScale));
+  const labelH = isMyShop ? Math.round(20 * densityScale) : 0;
+  const chipGap = isMyShop ? Math.round(4 * densityScale) : 0;
+  // Keep badges inside the bitmap bounds — Android Marker snapshots clip overflow into weird triangles.
+  const wrapWidth = Math.max(
+    diameter + badgeSize,
+    isMyShop ? Math.round(88 * densityScale) : diameter + badgeSize
+  );
+  const wrapHeight = diameter + badgeSize / 2 + chipGap + labelH;
 
   let statusColor = null;
   if (openNow === true) statusColor = '#22c55e';
   else if (openNow === false) statusColor = '#94a3b8';
-
-  const useAndroidGlyph = Platform.OS === 'android';
 
   return (
     <View
@@ -64,8 +71,11 @@ export default function VeversalMapPin({
       ]}
     >
       {isMyShop ? (
-        <View style={styles.youChip}>
-          <Text style={styles.youChipText} numberOfLines={1}>
+        <View style={[styles.youChip, { marginBottom: chipGap }]}>
+          <Text
+            style={[styles.youChipText, { fontSize: Math.round(11 * densityScale) }]}
+            numberOfLines={1}
+          >
             {youLabel}
           </Text>
         </View>
@@ -79,23 +89,34 @@ export default function VeversalMapPin({
             borderRadius: diameter / 2,
             backgroundColor: pin.color,
           },
+          Platform.OS !== 'android' && styles.pinShadow,
           selected && !isMyShop && styles.pinSelected,
           isMyShop && styles.pinMyShop,
+          isMyShop && Platform.OS !== 'android' && styles.pinMyShopShadow,
         ]}
       >
-        {useAndroidGlyph ? (
-          <Text style={[styles.glyph, { fontSize: iconSize }]}>{pin.webGlyph}</Text>
-        ) : (
-          <MaterialCommunityIcons name={pin.icon} size={iconSize} color="#fff" />
-        )}
+        {/* Vector icons on Android too — emoji glyphs snapshot as skewed blobs on Maps. */}
+        <MaterialCommunityIcons name={pin.icon} size={iconSize} color="#fff" />
       </View>
       {verified ? (
-        <View style={[styles.badge, styles.verifiedBadge, { right: selected || isMyShop ? 0 : 2 }]}>
-          {useAndroidGlyph ? (
-            <Text style={styles.badgeGlyph}>✓</Text>
-          ) : (
-            <MaterialCommunityIcons name="check-decagram" size={12} color="#fff" />
-          )}
+        <View
+          style={[
+            styles.badge,
+            styles.verifiedBadge,
+            {
+              width: badgeSize,
+              height: badgeSize,
+              borderRadius: badgeSize / 2,
+              right: BADGE_INSET,
+              top: isMyShop ? labelH + chipGap : BADGE_INSET,
+            },
+          ]}
+        >
+          <MaterialCommunityIcons
+            name="check-decagram"
+            size={Math.max(10, badgeSize - 4)}
+            color="#fff"
+          />
         </View>
       ) : null}
       {statusColor ? (
@@ -103,7 +124,15 @@ export default function VeversalMapPin({
           style={[
             styles.badge,
             styles.statusDot,
-            { backgroundColor: statusColor, left: selected || isMyShop ? 0 : 2 },
+            {
+              width: statusSize,
+              height: statusSize,
+              borderRadius: statusSize / 2,
+              backgroundColor: statusColor,
+              left: BADGE_INSET,
+              bottom: BADGE_INSET,
+              top: undefined,
+            },
           ]}
         />
       ) : null}
@@ -115,11 +144,10 @@ const styles = StyleSheet.create({
   wrap: {
     alignItems: 'center',
     justifyContent: 'flex-end',
-    overflow: 'visible',
+    overflow: 'hidden',
     backgroundColor: 'transparent',
   },
   youChip: {
-    marginBottom: 4,
     backgroundColor: '#F59E0B',
     paddingHorizontal: 8,
     paddingVertical: 2,
@@ -128,7 +156,6 @@ const styles = StyleSheet.create({
   },
   youChipText: {
     color: '#0f172a',
-    fontSize: 11,
     fontWeight: '800',
     letterSpacing: 0.1,
   },
@@ -137,24 +164,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderWidth: 2,
     borderColor: '#fff',
+  },
+  pinShadow: {
     shadowColor: '#0f172a',
     shadowOpacity: 0.28,
     shadowRadius: 4,
     shadowOffset: { width: 0, height: 2 },
-    elevation: 6,
-  },
-  glyph: {
-    color: '#fff',
-    textAlign: 'center',
-    includeFontPadding: false,
-    lineHeight: 20,
-  },
-  badgeGlyph: {
-    color: '#fff',
-    fontSize: 10,
-    fontWeight: '700',
-    lineHeight: 12,
-    includeFontPadding: false,
   },
   pinSelected: {
     borderColor: '#c4b5fd',
@@ -163,19 +178,16 @@ const styles = StyleSheet.create({
   pinMyShop: {
     borderColor: '#F59E0B',
     borderWidth: 3,
+  },
+  pinMyShopShadow: {
     shadowColor: '#F59E0B',
     shadowOpacity: 0.55,
     shadowRadius: 8,
-    elevation: 10,
   },
   badge: {
     position: 'absolute',
-    top: 0,
   },
   verifiedBadge: {
-    width: 16,
-    height: 16,
-    borderRadius: 8,
     backgroundColor: '#0F4C81',
     alignItems: 'center',
     justifyContent: 'center',
@@ -183,12 +195,7 @@ const styles = StyleSheet.create({
     borderColor: '#fff',
   },
   statusDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
     borderWidth: 1.5,
     borderColor: '#fff',
-    bottom: 2,
-    top: undefined,
   },
 });
