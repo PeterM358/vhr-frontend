@@ -177,3 +177,6 @@ dependencies {
 }
 
 apply plugin: 'com.google.gms.google-services'
+
+// Bundle MaterialCommunityIcons / vector-icon fonts into the APK (Login/Register use them).
+apply from: file("../../node_modules/react-native-vector-icons/fonts.gradle")

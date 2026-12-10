@@ -11,11 +11,12 @@ import { safeError } from '../../utils/logger';
 export default class LoginErrorBoundary extends React.Component {
   constructor(props) {
     super(props);
-    this.state = { hasError: false };
+    this.state = { hasError: false, errorMessage: '' };
   }
 
-  static getDerivedStateFromError() {
-    return { hasError: true };
+  static getDerivedStateFromError(error) {
+    const message = error?.message || String(error || '');
+    return { hasError: true, errorMessage: message.slice(0, 280) };
   }
 
   componentDidCatch(error) {
@@ -31,6 +32,11 @@ export default class LoginErrorBoundary extends React.Component {
             <Text style={styles.body}>
               The login form could not load. You can try again or create a new account.
             </Text>
+            {this.state.errorMessage ? (
+              <Text style={styles.errorDetail} selectable>
+                {this.state.errorMessage}
+              </Text>
+            ) : null}
             <Pressable
               style={({ pressed }) => [styles.primaryBtn, pressed && styles.pressed]}
               onPress={() => {
@@ -74,6 +80,13 @@ const styles = StyleSheet.create({
     fontSize: 15,
     textAlign: 'center',
     marginBottom: 8,
+  },
+  errorDetail: {
+    color: 'rgba(252, 165, 165, 0.95)',
+    fontSize: 12,
+    textAlign: 'center',
+    marginBottom: 8,
+    paddingHorizontal: 8,
   },
   primaryBtn: {
     marginTop: 8,

@@ -1862,6 +1862,7 @@
     "continueWithApple": "Продължи с Apple",
     "orContinueWith": "или продължи с",
     "orUseEmail": "или с имейл",
+    "socialUnavailable": "Социален вход недостъпен — ползвайте имейл или телефон.",
     "phoneWillSaveAs": "Ще се запише като {{phone}}",
     "resetPasswordTitle": "Нулиране на парола",
     "resetPasswordHeading": "Нулирай паролата си",

@@ -149,6 +149,18 @@ function LoginScreenRoute(props) {
   );
 }
 
+function RegisterScreenRoute(props) {
+  const { navigation } = props;
+  return (
+    <LoginErrorBoundary
+      onRetry={() => navigation.replace('Register')}
+      onGoHome={() => resetToPublicHome(navigation)}
+    >
+      <RegisterScreen {...props} />
+    </LoginErrorBoundary>
+  );
+}
+
 /** Floating header: back/title over ScreenBackground — no solid blue bar */
 const transparentStackHeader = {
   headerTransparent: true,
@@ -370,7 +382,7 @@ export default function AppNavigator() {
         <Stack.Screen name="AuthLoading" component={AuthLoadingScreen} options={{ headerShown: false }} />
         <Stack.Screen name="PublicHome" component={PublicHomeScreen} options={{ headerShown: false }} />
         <Stack.Screen name="Login" component={LoginScreenRoute} options={authScreenOptions} />
-        <Stack.Screen name="Register" component={RegisterScreen} options={authScreenOptions} />
+        <Stack.Screen name="Register" component={RegisterScreenRoute} options={authScreenOptions} />
         <Stack.Screen
           name="OrgOnboarding"
           component={OrganizationOnboardingScreen}

@@ -37,16 +37,22 @@ function googleClientIdAndroid() {
   );
 }
 
-/** Web: only when EXPO_PUBLIC_GOOGLE_CLIENT_ID is set. Native: any platform client id. */
+/**
+ * Enable Google only when the platform has a usable client id.
+ * Android: require the Android OAuth client — enabling with web-only ids
+ * often crashes expo-auth-session and took down Login/Register entirely.
+ */
 export function shouldEnableGoogleOAuth() {
   if (Platform.OS === 'web') {
     return googleClientIdWeb().length > 0;
   }
-  return (
-    googleClientIdWeb().length > 0 ||
-    googleClientIdAndroid().length > 0 ||
-    googleClientIdIos().length > 0
-  );
+  if (Platform.OS === 'ios') {
+    return googleClientIdIos().length > 0 || googleClientIdWeb().length > 0;
+  }
+  if (Platform.OS === 'android') {
+    return googleClientIdAndroid().length > 0;
+  }
+  return false;
 }
 
 export function getGoogleOAuthClientConfig() {

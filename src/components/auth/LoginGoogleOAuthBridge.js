@@ -46,12 +46,10 @@ export default function LoginGoogleOAuthBridge({ onIdToken, onReady }) {
   }
 
   const clientConfig = getGoogleOAuthClientConfig();
-  const hasAnyClient =
-    clientConfig.expoClientId ||
-    clientConfig.androidClientId ||
-    clientConfig.iosClientId ||
-    clientConfig.webClientId;
-  if (!hasAnyClient) {
+  if (Platform.OS === 'android' && !clientConfig.androidClientId) {
+    return null;
+  }
+  if (Platform.OS === 'ios' && !clientConfig.iosClientId && !clientConfig.webClientId && !clientConfig.expoClientId) {
     return null;
   }
   if (Platform.OS === 'web' && !clientConfig.webClientId && !clientConfig.expoClientId) {

@@ -8,6 +8,7 @@ import { shouldEnableGoogleOAuth } from './googleOAuthConfig';
 import { shouldEnableAppleWebSignIn } from './appleOAuthConfig';
 import { signInWithAppleWeb } from './appleWebSignIn';
 import LoginGoogleOAuthBridge from './LoginGoogleOAuthBridge';
+import SocialAuthErrorBoundary from './SocialAuthErrorBoundary';
 
 /**
  * Google + Apple social login for Login / Register.
@@ -129,54 +130,62 @@ export default function SocialAuthButtons({
   }
 
   return (
-    <View style={styles.wrap}>
-      {googleEnabled ? (
-        <LoginGoogleOAuthBridge onIdToken={handleGoogleIdToken} onReady={handleGoogleReady} />
-      ) : null}
+    <SocialAuthErrorBoundary
+      fallbackText={t(
+        'auth.socialUnavailable',
+        null,
+        'Social sign-in unavailable — use email or phone.',
+      )}
+    >
+      <View style={styles.wrap}>
+        {googleEnabled ? (
+          <LoginGoogleOAuthBridge onIdToken={handleGoogleIdToken} onReady={handleGoogleReady} />
+        ) : null}
 
-      {/* Social first, then divider — standard pattern when OAuth sits above email/password. */}
-      {googleEnabled ? (
-        <Button
-          mode="outlined"
-          onPress={startGoogle}
-          disabled={disabled || busy || !googleReady}
-          style={styles.btn}
-          textColor="#f8fafc"
-          icon="google"
-        >
-          {t('auth.continueWithGoogle')}
-        </Button>
-      ) : null}
+        {/* Social first, then divider — standard pattern when OAuth sits above email/password. */}
+        {googleEnabled ? (
+          <Button
+            mode="outlined"
+            onPress={startGoogle}
+            disabled={disabled || busy || !googleReady}
+            style={styles.btn}
+            textColor="#f8fafc"
+            icon="google"
+          >
+            {t('auth.continueWithGoogle')}
+          </Button>
+        ) : null}
 
-      {Platform.OS === 'ios' && appleNativeAvailable ? (
-        <AppleAuthentication.AppleAuthenticationButton
-          buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}
-          buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.WHITE}
-          cornerRadius={8}
-          style={styles.appleBtn}
-          onPress={startApple}
-        />
-      ) : null}
+        {Platform.OS === 'ios' && appleNativeAvailable ? (
+          <AppleAuthentication.AppleAuthenticationButton
+            buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}
+            buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.WHITE}
+            cornerRadius={8}
+            style={styles.appleBtn}
+            onPress={startApple}
+          />
+        ) : null}
 
-      {Platform.OS === 'web' && appleWebEnabled ? (
-        <Button
-          mode="outlined"
-          onPress={startApple}
-          disabled={disabled || busy}
-          style={styles.btn}
-          textColor="#f8fafc"
-          icon="apple"
-        >
-          {t('auth.continueWithApple')}
-        </Button>
-      ) : null}
+        {Platform.OS === 'web' && appleWebEnabled ? (
+          <Button
+            mode="outlined"
+            onPress={startApple}
+            disabled={disabled || busy}
+            style={styles.btn}
+            textColor="#f8fafc"
+            icon="apple"
+          >
+            {t('auth.continueWithApple')}
+          </Button>
+        ) : null}
 
-      <View style={styles.dividerRow}>
-        <View style={styles.line} />
-        <Text style={styles.orText}>{t('auth.orUseEmail', null, 'or use email')}</Text>
-        <View style={styles.line} />
+        <View style={styles.dividerRow}>
+          <View style={styles.line} />
+          <Text style={styles.orText}>{t('auth.orUseEmail', null, 'or use email')}</Text>
+          <View style={styles.line} />
+        </View>
       </View>
-    </View>
+    </SocialAuthErrorBoundary>
   );
 }
 
