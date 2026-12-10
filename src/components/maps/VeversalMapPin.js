@@ -1,12 +1,15 @@
 // Native (default) map pin marker body for react-native-maps.
 
 import React from 'react';
-import { View, Text, StyleSheet, Platform } from 'react-native';
+import { View, Text, StyleSheet, Platform, PixelRatio } from 'react-native';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 
 import { resolveShopMapPin } from '../../utils/resolveShopMapPin';
 
+/** Base pin diameter (logical). Android custom Marker bitmaps often render ~¼ size. */
 export const PIN_SIZE = 38;
+/** Extra scale for Android map marker snapshots (density-aware, capped). */
+export const ANDROID_MAP_PIN_SCALE = Math.min(Math.max(PixelRatio.get(), 2), 3.5);
 const ICON_SIZE = 18;
 const BADGE_PAD_X = 8;
 const BADGE_PAD_TOP = 4;
@@ -31,8 +34,11 @@ export default function VeversalMapPin({
   const verified = Boolean(shop?.is_verified);
   const openNow = shop?.is_open_now;
   const isMyShop = Boolean(shop?.isMyShop);
+  const densityScale = Platform.OS === 'android' ? ANDROID_MAP_PIN_SCALE : 1;
+  const baseSize = size * densityScale;
   const scale = isMyShop ? YOU_SCALE : selected ? 1.12 : 1;
-  const diameter = size * scale;
+  const diameter = baseSize * scale;
+  const iconSize = ICON_SIZE * densityScale * scale;
   const labelH = isMyShop ? 20 : 0;
   const wrapWidth = Math.max(diameter + BADGE_PAD_X, isMyShop ? 88 : diameter + BADGE_PAD_X);
   const wrapHeight = diameter + BADGE_PAD_TOP + 8 + labelH;
@@ -78,9 +84,9 @@ export default function VeversalMapPin({
         ]}
       >
         {useAndroidGlyph ? (
-          <Text style={[styles.glyph, { fontSize: ICON_SIZE * scale }]}>{pin.webGlyph}</Text>
+          <Text style={[styles.glyph, { fontSize: iconSize }]}>{pin.webGlyph}</Text>
         ) : (
-          <MaterialCommunityIcons name={pin.icon} size={ICON_SIZE * scale} color="#fff" />
+          <MaterialCommunityIcons name={pin.icon} size={iconSize} color="#fff" />
         )}
       </View>
       {verified ? (

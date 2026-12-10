@@ -11,8 +11,9 @@ import VeversalMapPin from './VeversalMapPin';
 import { resolveShopMapPinKey } from '../../utils/resolveShopMapPin';
 import { shopMapCoordinate } from '../../utils/mapMarkerSpread';
 
-const TRACKS_VIEW_CHANGES_MS = 800;
-const TRACKS_VIEW_SETTLE_MS = 120;
+const TRACKS_VIEW_CHANGES_MS = 1200;
+/** Longer settle so Android snapshots full-size pins (too-early freeze → ~¼ icons). */
+const TRACKS_VIEW_SETTLE_MS = 350;
 
 /**
  * @param {object} props
