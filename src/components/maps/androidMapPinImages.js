@@ -1,27 +1,30 @@
 /**
- * Pre-rendered PNG pins for Android Google Maps Markers.
- * Custom Marker children (vector icons / emoji) snapshot as skewed triangles on many devices.
+ * Pre-rendered PNG pins for map Markers (iOS MapKit + Android Google Maps).
+ * Custom Marker children remount storms crash MapKit; image markers are stable.
  *
- * Play/release builds were painting 72px assets as ~72dp (huge overlapping blobs).
- * Keep source PNGs ~40px and force Marker image width/height in dp.
+ * Source PNGs are ~40px; we upscale via Marker width/height so pins stay readable
+ * on modern phones without shipping huge overlapping Android blobs again.
  */
 
 import { Image } from 'react-native';
 
 import { resolveShopMapPinKey } from '../../utils/resolveShopMapPin';
 
-/** Logical size Google Maps Marker should reserve for each pin (dp). */
-export const ANDROID_MAP_PIN_IMAGE_DP = 40;
+/** Category / shop pin on-screen size (dp). Was 40 — too tiny vs Apple POIs. */
+export const ANDROID_MAP_PIN_IMAGE_DP = 56;
 
-function asMarkerImage(moduleId) {
+/** Cluster pin — slightly larger so Veversal logo + count callout stay tappable. */
+export const ANDROID_MAP_CLUSTER_IMAGE_DP = 72;
+
+function asMarkerImage(moduleId, sizeDp = ANDROID_MAP_PIN_IMAGE_DP) {
   const resolved = Image.resolveAssetSource(moduleId);
   if (!resolved?.uri) {
     return moduleId;
   }
   return {
     uri: resolved.uri,
-    width: ANDROID_MAP_PIN_IMAGE_DP,
-    height: ANDROID_MAP_PIN_IMAGE_DP,
+    width: sizeDp,
+    height: sizeDp,
     scale: resolved.scale || 1,
   };
 }
@@ -142,7 +145,7 @@ const CLUSTER_IMAGE = require('../../assets/map-pins/cluster_veversal.png');
 
 /** Shared Veversal cluster pin (image Marker — no custom children). */
 export function resolveClusterMapPinImage() {
-  return asMarkerImage(CLUSTER_IMAGE);
+  return asMarkerImage(CLUSTER_IMAGE, ANDROID_MAP_CLUSTER_IMAGE_DP);
 }
 
 /**

@@ -1,22 +1,31 @@
 /**
  * Crash-safe discovery markers from a full pin dump.
- * Europe → grid clusters; close zoom → viewport-culled individual PNG pins.
- * Never mount 1k+ Marker views (MapKit native crash).
+ * Europe → neighborhood grid clusters; city/street → individual PNG pins.
+ * Native insert guard (patch-package) + cull still keep MapKit stable.
  */
 
 import { shopMapCoordinate, parseShopCoordinate } from './mapMarkerSpread';
 
-/** Enter individual pins below this (≈45 km). */
-export const CLUSTER_EXIT_DELTA = 0.4;
+/** Prefer individual pins below this (≈ city / ~55 km). */
+export const CLUSTER_EXIT_DELTA = 0.5;
 
 /** Re-enter clusters above this (hysteresis — avoids thrash at the threshold). */
-export const CLUSTER_ENTER_DELTA = 0.75;
+export const CLUSTER_ENTER_DELTA = 0.95;
 
-/** Hard cap on individual Marker views. */
-export const MAX_INDIVIDUAL_MARKERS = 80;
+/**
+ * Soft cap: prefer clustering when more shops than this are in view.
+ * (Native AIRMap insert guard makes ~150–180 PNG markers safe enough.)
+ */
+export const MAX_INDIVIDUAL_MARKERS = 160;
 
-/** Hard cap on cluster Marker views (increase cell size if exceeded). */
-export const MAX_CLUSTER_MARKERS = 36;
+/** Hard cap on Marker views while clustering (coarsen grid if exceeded). */
+export const MAX_CLUSTER_MARKERS = 72;
+
+/**
+ * Minimum grid cell in degrees (~2 km). NEVER use a huge floor like 0.45 —
+ * that collapsed all of Sofia into one Veversal icon.
+ */
+export const MIN_CLUSTER_CELL_DEG = 0.018;
 
 const VIEWPORT_PAD = 0.2;
 
@@ -62,11 +71,21 @@ function inBounds(coord, bounds) {
  */
 export function shouldUseClusters(latDelta, inViewCount, currentlyClustering) {
   const delta = Number.isFinite(latDelta) ? latDelta : CLUSTER_ENTER_DELTA;
+  // Even at close zoom, protect MapKit if the viewport is absurdly dense.
   if (inViewCount > MAX_INDIVIDUAL_MARKERS) return true;
   if (currentlyClustering) {
     return delta >= CLUSTER_EXIT_DELTA;
   }
   return delta >= CLUSTER_ENTER_DELTA;
+}
+
+/**
+ * Grid cell scales with zoom. City ≈ 2–4 km cells → many pins/small clusters.
+ * Continent ≈ larger cells → fewer markers.
+ */
+export function clusterCellForDelta(latDelta) {
+  const delta = Number.isFinite(latDelta) && latDelta > 0 ? latDelta : CLUSTER_ENTER_DELTA;
+  return Math.max(delta / 12, MIN_CLUSTER_CELL_DEG);
 }
 
 /**
@@ -105,11 +124,11 @@ export function buildDiscoveryMapMarkerItems(shops, region, options = {}) {
     };
   }
 
-  let cell = Math.max(latDelta / 8, 0.45);
+  let cell = clusterCellForDelta(latDelta);
   let items = bucketize(inView, cell);
-  // Coarsen grid until we stay under MapKit-safe marker count.
-  for (let i = 0; i < 4 && items.length > MAX_CLUSTER_MARKERS; i += 1) {
-    cell *= 1.55;
+  // Coarsen only as needed — never jump to city-sized cells in one step.
+  for (let i = 0; i < 6 && items.length > MAX_CLUSTER_MARKERS; i += 1) {
+    cell *= 1.35;
     items = bucketize(inView, cell);
   }
 
