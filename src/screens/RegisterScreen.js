@@ -223,7 +223,11 @@ export default function RegisterScreen({ navigation }) {
         <AuthPublicEscape preferLoginBack title={t('auth.signUpTitle')} />
         <DashboardCard style={styles.authPanel}>
           <Text style={styles.kicker}>{t('auth.signUp')}</Text>
-          <Text style={styles.subtitle}>{t('auth.signUpSubtitle')}</Text>
+          <Text style={styles.subtitle}>
+            {Platform.OS === 'android'
+              ? t('auth.signUpSubtitleGoogleOnly')
+              : t('auth.signUpSubtitle')}
+          </Text>
 
           <Text style={styles.rolePrompt}>{t('auth.accountKind')}</Text>
 

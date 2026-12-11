@@ -1,5 +1,5 @@
 import React, { useCallback, useContext, useState, useEffect, useMemo } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { Text, TextInput, Button, ActivityIndicator, useTheme } from 'react-native-paper';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -328,7 +328,9 @@ export default function LoginScreen({ navigation, route }) {
           <Text style={styles.kicker}>{t('auth.signIn')}</Text>
           <Text style={styles.subtitle}>
             {googleOAuthEnabled
-              ? t('auth.loginSubtitleOAuth')
+              ? Platform.OS === 'android'
+                ? t('auth.loginSubtitleOAuthGoogleOnly')
+                : t('auth.loginSubtitleOAuth')
               : t('auth.loginSubtitle')}
           </Text>
 

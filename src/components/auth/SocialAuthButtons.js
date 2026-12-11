@@ -12,8 +12,9 @@ import SocialAuthErrorBoundary from './SocialAuthErrorBoundary';
 
 /**
  * Google + Apple social login for Login / Register.
- * Google: web + native when client IDs are set.
- * Apple: native iOS via expo-apple-authentication; web via Apple JS + Services ID.
+ * Google: web + iOS + Android when client IDs are set.
+ * Apple: iOS native (required alongside Google) + web Services ID.
+ * Android Play: Google only — never show Sign in with Apple.
  */
 export default function SocialAuthButtons({
   onGoogleIdToken,
@@ -28,8 +29,13 @@ export default function SocialAuthButtons({
   const [busy, setBusy] = useState(false);
   const googleEnabled = shouldEnableGoogleOAuth();
   const appleWebEnabled = shouldEnableAppleWebSignIn();
+  // Never offer Apple on Android (Play). iOS + web only.
   const appleAvailable =
-    Platform.OS === 'web' ? appleWebEnabled : appleNativeAvailable;
+    Platform.OS === 'android'
+      ? false
+      : Platform.OS === 'web'
+        ? appleWebEnabled
+        : appleNativeAvailable;
 
   useEffect(() => {
     let mounted = true;
@@ -87,7 +93,7 @@ export default function SocialAuthButtons({
   };
 
   const startApple = async () => {
-    if (!appleAvailable || busy || disabled) return;
+    if (Platform.OS === 'android' || !appleAvailable || busy || disabled) return;
     setBusy(true);
     try {
       if (Platform.OS === 'web') {
