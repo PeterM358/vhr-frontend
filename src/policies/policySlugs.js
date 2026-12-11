@@ -8,6 +8,7 @@ export const POLICY_SLUGS = {
   partnerTerms: 'partner-terms',
   dpa: 'dpa',
   subprocessors: 'subprocessors',
+  accountDeletion: 'account-deletion',
 };
 
 export const POLICY_SLUG_LIST = Object.values(POLICY_SLUGS);

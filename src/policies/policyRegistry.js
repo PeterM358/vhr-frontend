@@ -1,3 +1,4 @@
+import accountDeletion from './content/accountDeletion.js';
 import cookies from './content/cookies.js';
 import dpa from './content/dpa.js';
 import partnerTerms from './content/partnerTerms.js';
@@ -17,6 +18,7 @@ export const POLICY_DOCUMENTS = {
   'partner-terms': partnerTerms,
   dpa,
   subprocessors,
+  'account-deletion': accountDeletion,
 };
 
 export const POLICY_KEYS = Object.keys(POLICY_DOCUMENTS);

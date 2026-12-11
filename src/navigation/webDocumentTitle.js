@@ -49,6 +49,7 @@ const PATH_TITLE_KEYS = {
   '/dashboard/documents': 'documents',
   '/dashboard/profile': 'profile',
   '/privacy': 'privacyPolicy',
+  '/account-deletion': 'deleteAccount',
   '/terms': 'termsOfUse',
   '/cookies': 'cookiePolicy',
   '/support': 'support',

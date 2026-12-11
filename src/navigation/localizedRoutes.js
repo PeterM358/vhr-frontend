@@ -43,6 +43,7 @@ const APP_ROUTE_ROOTS = new Set([
   'partner-terms',
   'dpa',
   'subprocessors',
+  'account-deletion',
 ]);
 
 const PARTNER_ROUTE_SEGMENTS = new Set([
