@@ -7,8 +7,13 @@ export const DEFAULT_NEARBY_RADIUS_KM = 75;
 /** Regional fallback when no user/city/shop anchor is available (Sofia, not global). */
 export const SOFIA_FALLBACK_COORD = { latitude: 42.6977, longitude: 23.3219 };
 
-/** Avoid Android blank tiles when deltas are tiny or invalid. */
-export const MIN_MAP_REGION_DELTA = 0.08;
+/**
+ * Floor for map latitude/longitude deltas.
+ * Was 0.08 (~9 km) which snapped “zoom near me” back on iOS + Android.
+ * Keep a small floor so invalid/near-zero deltas cannot blank Android tiles.
+ * ~0.01 ≈ 1.1 km north–south — close neighborhood, not street-building max.
+ */
+export const MIN_MAP_REGION_DELTA = 0.01;
 
 function nearlySame(aLat, aLon, bLat, bLon) {
   return Math.abs(aLat - bLat) < 0.00025 && Math.abs(aLon - bLon) < 0.00025;

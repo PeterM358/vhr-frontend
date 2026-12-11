@@ -503,7 +503,20 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
     }
     autoFitRegionRef.current = false;
     const sanitized = sanitizeMapRegion(region);
-    setMapRegion(sanitized);
+    // Controlled `region={mapRegion}`: only write when values actually change,
+    // otherwise RN Maps can jitter / feel like the camera “bounces back”.
+    setMapRegion((prev) => {
+      if (
+        prev &&
+        Math.abs(prev.latitude - sanitized.latitude) < 1e-6 &&
+        Math.abs(prev.longitude - sanitized.longitude) < 1e-6 &&
+        Math.abs(prev.latitudeDelta - sanitized.latitudeDelta) < 1e-6 &&
+        Math.abs(prev.longitudeDelta - sanitized.longitudeDelta) < 1e-6
+      ) {
+        return prev;
+      }
+      return sanitized;
+    });
     if (viewportDebounceRef.current) clearTimeout(viewportDebounceRef.current);
     viewportDebounceRef.current = setTimeout(() => {
       setViewportRegion(sanitized);
