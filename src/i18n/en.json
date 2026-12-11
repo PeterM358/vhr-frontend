@@ -5556,6 +5556,7 @@
     "documents": "{app} Documents",
     "profile": "{app} Profile",
     "privacyPolicy": "{app} Privacy Policy",
+    "deleteAccount": "{app} Account deletion",
     "termsOfUse": "{app} Terms of Use",
     "refundPolicy": "{app} Cancellation & Refund Policy",
     "cookiePolicy": "{app} Cookie Policy",
