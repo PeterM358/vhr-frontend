@@ -13,14 +13,13 @@ import { resolveShopMapPinKey } from '../../utils/resolveShopMapPin';
 
 /**
  * Category / shop pin draw size (dp).
- * iOS MapKit often ignores Marker `image` width/height and paints the 40px asset
- * tiny vs Apple POIs — we render an Image child at this size instead.
- * Android stays below the old ~72dp release “blob” range.
+ * Assets are 120×120; display mid-size so edges stay sharp (72 stretched 40px = blur).
+ * Android stays under the old ~72dp release “blob” range.
  */
 export const MAP_PIN_IMAGE_DP = Platform.select({
-  ios: 72,
-  android: 48,
-  default: 56,
+  ios: 52,
+  android: 44,
+  default: 48,
 });
 
 /** @deprecated alias — prefer MAP_PIN_IMAGE_DP */

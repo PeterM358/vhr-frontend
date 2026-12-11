@@ -17,9 +17,9 @@ function DiscoveryClusterMarker({ cluster, onPress }) {
     return null;
   }
   const label = cluster.count > 999 ? '999+' : String(cluster.count);
-  // Touch target ≥44pt; bigger bubbles for denser clusters (Airbnb / Google pattern).
-  const base = Platform.OS === 'android' ? 48 : 56;
-  const outer = cluster.count >= 100 ? base + 14 : cluster.count >= 20 ? base + 8 : base;
+  // Touch target ≥44pt; count badge grows slightly with density.
+  const base = Platform.OS === 'android' ? 44 : 48;
+  const outer = cluster.count >= 100 ? base + 10 : cluster.count >= 20 ? base + 6 : base;
   const logo = Math.round(outer * 0.58);
 
   return (

@@ -30,7 +30,7 @@ function ServiceCenterMapMarker({ shop, selected, onPress, youLabel = 'You' }) {
 
   if (lat == null || lon == null) return null;
 
-  const size = selected ? MAP_PIN_IMAGE_DP + 8 : MAP_PIN_IMAGE_DP;
+  const size = selected ? MAP_PIN_IMAGE_DP + 6 : MAP_PIN_IMAGE_DP;
 
   return (
     <Marker

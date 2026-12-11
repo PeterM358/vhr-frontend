@@ -959,11 +959,15 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
             <Marker
               coordinate={{ latitude: userLocation[0], longitude: userLocation[1] }}
               anchor={{ x: 0.5, y: 0.5 }}
-              zIndex={20}
+              zIndex={999}
               tracksViewChanges={false}
+              title={youLabel}
+              tappable={false}
             >
-              <View style={styles.userMarkerOuter}>
-                <View style={styles.userMarkerInner} />
+              <View collapsable={false} style={styles.userMarkerHalo}>
+                <View style={styles.userMarkerOuter}>
+                  <View style={styles.userMarkerInner} />
+                </View>
               </View>
             </Marker>
           ) : null}
@@ -1228,21 +1232,29 @@ const styles = StyleSheet.create({
     ...DISCOVERY_MOBILE.shadow.card,
   },
   locateBtnDisabled: { opacity: 0.75 },
+  userMarkerHalo: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: 'rgba(63,169,245,0.22)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   userMarkerOuter: {
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: 'rgba(15,76,129,0.22)',
+    backgroundColor: COLORS.accent,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 2,
+    borderWidth: 3,
     borderColor: '#fff',
   },
   userMarkerInner: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: COLORS.primary,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#fff',
   },
   emptyState: { paddingVertical: 20, paddingHorizontal: 8, alignItems: 'center' },
   emptyTitle: { color: '#64748b', textAlign: 'center', marginBottom: 14, fontSize: 15 },
