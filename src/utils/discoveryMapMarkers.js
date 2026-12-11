@@ -5,8 +5,11 @@
 
 import { shopMapCoordinate, parseShopCoordinate } from './mapMarkerSpread';
 
-/** ~55 km north–south — below this, render individual pins. */
-export const CLUSTER_LAT_DELTA = 0.5;
+/**
+ * Below this latitudeDelta, clusters dissolve into colorful category pins.
+ * ~0.65 ≈ 70 km — city / metro zoom already shows shared pin colors.
+ */
+export const CLUSTER_LAT_DELTA = 0.65;
 
 /** Hard cap so MapKit / Google Maps never mounts 1k+ Marker views. */
 export const MAX_INDIVIDUAL_MARKERS = 120;
