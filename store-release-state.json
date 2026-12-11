@@ -1,6 +1,7 @@
 {
   "ios": {
-    "lastClosedTrainVersion": "1.0.5",
-    "note": "Shared marketing version lives in app.config.js expo.version (synced to iOS+Android on every EAS build). After App Store APPROVES a version: npm run store:mark-train-closed -- 1.0.6 — next eas build auto-bumps past it. iOS buildNumber vs Android versionCode stay independent (EAS autoIncrement)."
+    "lastClosedTrainVersion": "1.0.6",
+    "note": "Shared marketing version lives in app.config.js expo.version (synced to iOS+Android on every EAS build). After App Store APPROVES a version: npm run store:mark-train-closed -- 1.0.6 — next eas build auto-bumps past it. iOS buildNumber vs Android versionCode stay independent (EAS autoIncrement).",
+    "updatedAt": "2026-12-11T11:57:18.417Z"
   }
 }
