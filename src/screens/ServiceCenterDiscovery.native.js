@@ -12,6 +12,7 @@ import {
   Keyboard,
   Platform,
   Dimensions,
+  InteractionManager,
 } from 'react-native';
 import MapView, { Marker } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -522,8 +523,12 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
       return;
     }
     autoFitRegionRef.current = false;
-    // Update markers ONLY when the gesture ends. Mid-pinch remount storms crash MapKit.
-    setViewportRegion(sanitizeMapRegion(region));
+    // Update markers ONLY after the gesture ends + JS is idle.
+    // Synchronous remount of dozens of annotations mid-frame still crashes MapKit.
+    const sanitized = sanitizeMapRegion(region);
+    InteractionManager.runAfterInteractions(() => {
+      setViewportRegion(sanitized);
+    });
   }, []);
 
   const activeAdvancedFilterCount = [

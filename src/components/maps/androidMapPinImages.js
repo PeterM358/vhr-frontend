@@ -138,6 +138,12 @@ const PIN_IMAGES_VERIFIED = {
 };
 
 const MY_SHOP_IMAGE = require('../../assets/map-pins/my_shop.png');
+const CLUSTER_IMAGE = require('../../assets/map-pins/cluster_veversal.png');
+
+/** Shared Veversal cluster pin (image Marker — no custom children). */
+export function resolveClusterMapPinImage() {
+  return asMarkerImage(CLUSTER_IMAGE);
+}
 
 /**
  * @param {object} shop

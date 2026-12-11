@@ -15,6 +15,9 @@ export const CLUSTER_ENTER_DELTA = 0.75;
 /** Hard cap on individual Marker views. */
 export const MAX_INDIVIDUAL_MARKERS = 80;
 
+/** Hard cap on cluster Marker views (increase cell size if exceeded). */
+export const MAX_CLUSTER_MARKERS = 36;
+
 const VIEWPORT_PAD = 0.2;
 
 function regionBounds(region, padFraction = VIEWPORT_PAD) {
@@ -102,7 +105,18 @@ export function buildDiscoveryMapMarkerItems(shops, region, options = {}) {
     };
   }
 
-  const cell = Math.max(latDelta / 8, 0.45);
+  let cell = Math.max(latDelta / 8, 0.45);
+  let items = bucketize(inView, cell);
+  // Coarsen grid until we stay under MapKit-safe marker count.
+  for (let i = 0; i < 4 && items.length > MAX_CLUSTER_MARKERS; i += 1) {
+    cell *= 1.55;
+    items = bucketize(inView, cell);
+  }
+
+  return { clustering: true, inViewCount: inView.length, items };
+}
+
+function bucketize(inView, cell) {
   const buckets = new Map();
   for (const row of inView) {
     const gy = Math.floor(row.coord.latitude / cell);
@@ -134,8 +148,7 @@ export function buildDiscoveryMapMarkerItems(shops, region, options = {}) {
       shops: bucket.shops,
     });
   }
-
-  return { clustering: true, inViewCount: inView.length, items };
+  return items;
 }
 
 export function regionForClusterShops(shops, fallback) {

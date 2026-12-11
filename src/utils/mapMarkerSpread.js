@@ -15,9 +15,10 @@ export const SOFIA_FALLBACK_COORD = { latitude: 42.6977, longitude: 23.3219 };
  * Floor for map latitude/longitude deltas.
  * Was 0.08 (~9 km) then 0.01 (~1.1 km) — both still snapped “zoom near me”
  * so the user could not isolate ~1–3 shops. Keep a tiny floor so invalid /
- * near-zero deltas cannot blank Android tiles; ~0.0015 ≈ 170 m N–S.
+ * near-zero deltas cannot blank Android tiles.
+ * ~0.0025 ≈ 280 m — still “few shops”, safer than street-max for MapKit.
  */
-export const MIN_MAP_REGION_DELTA = 0.0015;
+export const MIN_MAP_REGION_DELTA = 0.0025;
 
 /** Cap so zoom-out can cover continental Europe (~80° span). */
 export const MAX_MAP_REGION_DELTA = 80;

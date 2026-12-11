@@ -4,7 +4,7 @@
  * scale to Europe-sized dumps (hundreds/thousands of pins vanish or collapse).
  */
 
-import React from 'react';
+import React, { memo } from 'react';
 import { Marker } from 'react-native-maps';
 
 import { resolveAndroidMapPinImage } from './androidMapPinImages';
@@ -17,7 +17,7 @@ import { shopMapCoordinate } from '../../utils/mapMarkerSpread';
  * @param {boolean} props.selected
  * @param {() => void} props.onPress
  */
-export default function ServiceCenterMapMarker({ shop, selected, onPress, youLabel = 'You' }) {
+function ServiceCenterMapMarker({ shop, selected, onPress, youLabel = 'You' }) {
   const coord = shopMapCoordinate(shop);
   const lat = coord?.latitude ?? null;
   const lon = coord?.longitude ?? null;
@@ -41,6 +41,8 @@ export default function ServiceCenterMapMarker({ shop, selected, onPress, youLab
     />
   );
 }
+
+export default memo(ServiceCenterMapMarker);
 
 export function buildServiceCenterMarkerKey(shop, selected = false) {
   const base = shop.list_id || `shop-${shop.id}`;
