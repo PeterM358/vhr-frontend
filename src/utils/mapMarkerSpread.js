@@ -9,11 +9,14 @@ export const SOFIA_FALLBACK_COORD = { latitude: 42.6977, longitude: 23.3219 };
 
 /**
  * Floor for map latitude/longitude deltas.
- * Was 0.08 (~9 km) which snapped “zoom near me” back on iOS + Android.
- * Keep a small floor so invalid/near-zero deltas cannot blank Android tiles.
- * ~0.01 ≈ 1.1 km north–south — close neighborhood, not street-building max.
+ * Was 0.08 (~9 km) then 0.01 (~1.1 km) — both still snapped “zoom near me”
+ * so the user could not isolate ~1–3 shops. Keep a tiny floor so invalid /
+ * near-zero deltas cannot blank Android tiles; ~0.0015 ≈ 170 m N–S.
  */
-export const MIN_MAP_REGION_DELTA = 0.01;
+export const MIN_MAP_REGION_DELTA = 0.0015;
+
+/** Cap so zoom-out can cover continental Europe (~80° span). */
+export const MAX_MAP_REGION_DELTA = 80;
 
 function nearlySame(aLat, aLon, bLat, bLon) {
   return Math.abs(aLat - bLat) < 0.00025 && Math.abs(aLon - bLon) < 0.00025;
@@ -60,7 +63,7 @@ function clampRegionDelta(value, fallback = MIN_MAP_REGION_DELTA) {
   // Invalid → fallback. Below MIN → clamp to MIN (never replace with a larger city-scale delta).
   if (!Number.isFinite(n)) return fallback;
   if (n < MIN_MAP_REGION_DELTA) return MIN_MAP_REGION_DELTA;
-  return Math.min(n, 45);
+  return Math.min(n, MAX_MAP_REGION_DELTA);
 }
 
 export function regionDeltaForRadiusKm(radiusKm, atLatitude = SOFIA_FALLBACK_COORD.latitude) {

@@ -108,6 +108,8 @@ export function useServiceCenterDiscovery({
   const userLocRef = useRef(null);
   const lastAnalyticsFingerprintRef = useRef('');
   const fetchGenRef = useRef(0);
+  /** Last map-camera bbox — keeps Europe / street zoom scope across filter refetches. */
+  const viewportGeoRef = useRef(null);
 
   activeSearchRef.current = activeSearchTerm;
   matchedCityRef.current = matchedCity;
@@ -249,15 +251,41 @@ export function useServiceCenterDiscovery({
     );
   }, []);
 
-  const fetchShops = useCallback(async () => {
+  /**
+   * @param {{ mode?: 'nearby' | 'viewport', min_lat?: number, max_lat?: number, min_lon?: number, max_lon?: number } | null} geoOverride
+   * - nearby: clear viewport lock, soft ~75 km around GPS/IP/Sofia
+   * - viewport: lock fetch to map bbox (Europe zoom-out / street zoom-in)
+   * - omitted: reuse last viewport bbox when set, else soft nearby
+   */
+  const fetchShops = useCallback(async (geoOverride = null) => {
     const gen = ++fetchGenRef.current;
-    setLoading(true);
+    const silentViewport =
+      geoOverride?.mode === 'viewport'
+      || (geoOverride == null && viewportGeoRef.current != null);
+    if (!silentViewport) setLoading(true);
     setLoadError(null);
     setAuthRequired(false);
     let hadValidToken = false;
     try {
       const token = await AsyncStorage.getItem(STORAGE_KEYS.ACCESS_TOKEN);
       hadValidToken = !!token && token !== 'null' && token !== 'undefined';
+
+      if (geoOverride?.mode === 'nearby') {
+        viewportGeoRef.current = null;
+      } else if (
+        geoOverride?.mode === 'viewport'
+        && Number.isFinite(geoOverride.min_lat)
+        && Number.isFinite(geoOverride.max_lat)
+        && Number.isFinite(geoOverride.min_lon)
+        && Number.isFinite(geoOverride.max_lon)
+      ) {
+        viewportGeoRef.current = {
+          min_lat: geoOverride.min_lat,
+          max_lat: geoOverride.max_lat,
+          min_lon: geoOverride.min_lon,
+          max_lon: geoOverride.max_lon,
+        };
+      }
 
       const rawTerm = activeSearchRef.current.trim();
       const currentCity = matchedCityRef.current;
@@ -278,6 +306,7 @@ export function useServiceCenterDiscovery({
       if (minRating != null) filters.min_rating = minRating;
       if (selectedBrand) filters.brand = selectedBrand;
       // Soft nearby radius by default — full national dumps make the map feel stuck.
+      // After the user pans/zooms, lock to viewport bbox so Europe zoom-out works.
       // City alone → city_slug scope. City + distance → geo circle around city center
       // (so Bansko + 50km includes nearby shops, not only city_slug matches).
       const loc = userLocRef.current;
@@ -289,22 +318,33 @@ export function useServiceCenterDiscovery({
         && Number.isFinite(cityLon)
         && Math.abs(cityLat) <= 90
         && Math.abs(cityLon) <= 180;
+      const viewport = viewportGeoRef.current;
 
       if (radiusKm != null && hasCityCoords) {
         filters.lat = cityLat;
         filters.lon = cityLon;
         filters.radius_km = radiusKm;
         delete filters.city_slug;
+      } else if (radiusKm != null && loc) {
+        // Explicit distance chip wins over free pan/zoom bbox.
+        filters.lat = loc[0];
+        filters.lon = loc[1];
+        filters.radius_km = radiusKm;
       } else if (hasCityScope) {
         // Keep city_slug already set; no soft GPS radius while city-scoped.
+      } else if (viewport) {
+        filters.min_lat = viewport.min_lat;
+        filters.max_lat = viewport.max_lat;
+        filters.min_lon = viewport.min_lon;
+        filters.max_lon = viewport.max_lon;
       } else if (loc) {
         filters.lat = loc[0];
         filters.lon = loc[1];
-        filters.radius_km = radiusKm != null ? radiusKm : DEFAULT_NEARBY_RADIUS_KM;
+        filters.radius_km = DEFAULT_NEARBY_RADIUS_KM;
       } else {
         filters.lat = DISCOVERY_DEFAULT_CENTER.lat;
         filters.lon = DISCOVERY_DEFAULT_CENTER.lon;
-        filters.radius_km = radiusKm != null ? radiusKm : DEFAULT_NEARBY_RADIUS_KM;
+        filters.radius_km = DEFAULT_NEARBY_RADIUS_KM;
       }
 
       const headers = hadValidToken ? { Authorization: `Bearer ${token}` } : {};

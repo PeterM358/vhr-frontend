@@ -36,6 +36,7 @@ import {
   shopMapCoordinate,
   parseShopCoordinate,
   MIN_MAP_REGION_DELTA,
+  MAX_MAP_REGION_DELTA,
   DEFAULT_NEARBY_RADIUS_KM,
   regionDeltaForRadiusKm,
   SOFIA_FALLBACK_COORD,
@@ -44,6 +45,7 @@ import {
 import {
   filterShopsInMapViewport,
   logMapDiscoveryData,
+  mapRegionToBbox,
   shopHasMappableCoordinates,
   shopStableListId,
 } from '../utils/mapDiscoveryData';
@@ -84,7 +86,7 @@ const DEFAULT_REGION = {
   ...regionDeltaForRadiusKm(DEFAULT_NEARBY_RADIUS_KM),
 };
 
-const VIEWPORT_DEBOUNCE_MS = 300;
+const VIEWPORT_DEBOUNCE_MS = 420;
 
 const SCREEN_H = Dimensions.get('window').height;
 const COLLAPSED_SHEET_FRACTION = 0.14;
@@ -107,7 +109,7 @@ function clampMapDelta(value, fallback = MIN_MAP_REGION_DELTA) {
   // Invalid → fallback. Too-zoomed-in → floor at MIN (do NOT jump to city-wide DEFAULT).
   if (!Number.isFinite(n)) return fallback;
   if (n < MIN_MAP_REGION_DELTA) return MIN_MAP_REGION_DELTA;
-  return Math.min(n, 45);
+  return Math.min(n, MAX_MAP_REGION_DELTA);
 }
 
 function shopListId(shop) {
@@ -178,6 +180,7 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
   const sheetSnapRef = useRef(0);
   const lastSelectedListIdRef = useRef(null);
   const viewportDebounceRef = useRef(null);
+  const lastFetchedBboxRef = useRef(null);
   const { isAuthenticated } = useContext(AuthContext);
 
   const focusShopId = route.params?.focusShopId ?? route.params?.shopId ?? null;
@@ -196,7 +199,6 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
   const [sortOpen, setSortOpen] = useState(false);
   const [locating, setLocating] = useState(false);
   const [geoHint, setGeoHint] = useState('');
-  const [mapRegion, setMapRegion] = useState(DEFAULT_REGION);
   const [viewportRegion, setViewportRegion] = useState(DEFAULT_REGION);
   const [currentShopId, setCurrentShopId] = useState(null);
 
@@ -350,7 +352,6 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
   const applyMapRegion = useCallback((nextRegion) => {
     const region = sanitizeMapRegion(nextRegion);
     skipNextRegionSyncRef.current = true;
-    setMapRegion(region);
     setViewportRegion(region);
     mapRef.current?.animateToRegion?.(region, 280);
     if (__DEV__) {
@@ -393,12 +394,13 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
   );
 
   const handleSearch = useCallback(async (term) => {
-    autoFitRegionRef.current = true;
     const { matchedCity: searchedCity } = await runSearch(term);
     if (searchedCity) {
       setUserLocatedExplicitly(false);
+      // City match pans explicitly; do not arm nearby autofit.
       panToMatchedCity(searchedCity);
     }
+    // No city: keep the user's camera (Europe / street). Hook refetch updates pins.
     closeFilters();
   }, [runSearch, closeFilters, panToMatchedCity, setUserLocatedExplicitly]);
 
@@ -408,26 +410,17 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
     panToMatchedCity(matchedCity);
   }, [matchedCity, panToMatchedCity, userLocatedExplicitly]);
 
-  useEffect(() => {
-    autoFitRegionRef.current = true;
-  }, [
-    selectedVehicleType,
-    selectedCategory,
-    selectedRepairType,
-    selectedBrand,
-    verifiedOnly,
-    openNowOnly,
-    minRating,
-    radiusKm,
-  ]);
-
+  // One-shot camera fit only (open / locate / search). Never re-arm on filter or
+  // shop-list refetch — that yanked zoom back to the soft ~75 km frame.
   useEffect(() => {
     if (!autoFitRegionRef.current) return;
+    if (!mappableShops.length && !userLocation && !matchedCity) return;
     const region = buildDiscoveryMapRegion(mappableShops, {
       userLocation: userLocation || null,
       matchedCity,
     });
     applyMapRegion(region);
+    autoFitRegionRef.current = false;
   }, [applyMapRegion, mappableShops, matchedCity, userLocation]);
 
   const handleMapReady = useCallback(() => {
@@ -476,7 +469,8 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
           }),
         );
         // Refetch with resolved coords (GPS also flips userLocatedExplicitly for distance UI).
-        await discovery.fetchShops();
+        lastFetchedBboxRef.current = null;
+        await discovery.fetchShops({ mode: 'nearby' });
       } catch {
         if (!cancelled) setGeoHint(t('serviceCenters.geoError'));
       } finally {
@@ -502,27 +496,31 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
       return;
     }
     autoFitRegionRef.current = false;
+    // Uncontrolled MapView: mirror camera for marker filtering only — never push
+    // `region={…}` back into MapView or gestures bounce to the soft nearby frame.
     const sanitized = sanitizeMapRegion(region);
-    // Controlled `region={mapRegion}`: only write when values actually change,
-    // otherwise RN Maps can jitter / feel like the camera “bounces back”.
-    setMapRegion((prev) => {
-      if (
-        prev &&
-        Math.abs(prev.latitude - sanitized.latitude) < 1e-6 &&
-        Math.abs(prev.longitude - sanitized.longitude) < 1e-6 &&
-        Math.abs(prev.latitudeDelta - sanitized.latitudeDelta) < 1e-6 &&
-        Math.abs(prev.longitudeDelta - sanitized.longitudeDelta) < 1e-6
-      ) {
-        return prev;
-      }
-      return sanitized;
-    });
     if (viewportDebounceRef.current) clearTimeout(viewportDebounceRef.current);
     viewportDebounceRef.current = setTimeout(() => {
       setViewportRegion(sanitized);
       viewportDebounceRef.current = null;
+      // City / explicit distance chips own geo scope — skip bbox refetch.
+      if (citySlug || radiusKm != null) return;
+      const bbox = mapRegionToBbox(sanitized);
+      if (!bbox) return;
+      const prev = lastFetchedBboxRef.current;
+      if (
+        prev
+        && Math.abs(prev.min_lat - bbox.min_lat) < 0.002
+        && Math.abs(prev.max_lat - bbox.max_lat) < 0.002
+        && Math.abs(prev.min_lon - bbox.min_lon) < 0.002
+        && Math.abs(prev.max_lon - bbox.max_lon) < 0.002
+      ) {
+        return;
+      }
+      lastFetchedBboxRef.current = bbox;
+      fetchShops({ mode: 'viewport', ...bbox }).catch(() => {});
     }, VIEWPORT_DEBOUNCE_MS);
-  }, []);
+  }, [citySlug, fetchShops, radiusKm]);
 
   const activeAdvancedFilterCount = [
     citySlug,
@@ -628,6 +626,7 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
         );
       }
       autoFitRegionRef.current = true;
+      lastFetchedBboxRef.current = null;
       applyMapRegion(
         sanitizeMapRegion({
           latitude: result.coords[0],
@@ -635,7 +634,7 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
           ...regionDeltaForRadiusKm(DEFAULT_NEARBY_RADIUS_KM, result.coords[0]),
         }),
       );
-      await discovery.fetchShops();
+      await discovery.fetchShops({ mode: 'nearby' });
     } catch {
       setGeoHint(t('serviceCenters.geoError'));
     } finally {
@@ -791,20 +790,19 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
       const coord = shopMapCoordinate(shop);
       if (coord && !isReselect) {
         skipNextRegionSyncRef.current = true;
+        // Pan only — keep the user's zoom (street or Europe). Never steal delta.
         const region = sanitizeMapRegion({
           ...coord,
-          latitudeDelta: 0.045,
-          longitudeDelta: 0.045,
+          latitudeDelta: viewportRegion.latitudeDelta,
+          longitudeDelta: viewportRegion.longitudeDelta,
         });
-        // Keep viewport in sync so the pin stays rendered while the sheet is open.
-        setMapRegion(region);
         setViewportRegion(region);
         mapRef.current?.animateToRegion?.(region, 280);
       }
 
       expandSheetForSelection(1);
     },
-    [dismissSearchKeyboard, expandSheetForSelection]
+    [dismissSearchKeyboard, expandSheetForSelection, viewportRegion.latitudeDelta, viewportRegion.longitudeDelta]
   );
 
   const sheetShops = useMemo(() => {
@@ -910,7 +908,7 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
         <MapView
           ref={mapRef}
           style={styles.map}
-          region={mapRegion}
+          initialRegion={DEFAULT_REGION}
           onMapReady={handleMapReady}
           onRegionChangeComplete={handleRegionChangeComplete}
           onPress={dismissSearchKeyboard}
@@ -1052,7 +1050,7 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
         visible={filtersOpen}
         onClose={closeFilters}
         onApply={() => {
-          autoFitRegionRef.current = true;
+          // Apply filters in place — do not re-fit camera; search/city paths set fit explicitly.
           handleSearch().catch(() => {});
         }}
         activeFilterCount={activeAdvancedFilterCount}

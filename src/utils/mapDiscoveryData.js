@@ -82,6 +82,36 @@ export function filterShopsInMapViewport(shops, region) {
 }
 
 /**
+ * Expand a MapView region into API bbox params (optional pad fraction on each half-span).
+ */
+export function mapRegionToBbox(region, padFraction = 0.12) {
+  if (!region) return null;
+  const lat = parseShopCoordinate(region.latitude);
+  const lon = parseShopCoordinate(region.longitude);
+  const latDelta = parseShopCoordinate(region.latitudeDelta);
+  const lonDelta = parseShopCoordinate(region.longitudeDelta);
+  if (
+    lat == null
+    || lon == null
+    || !Number.isFinite(latDelta)
+    || !Number.isFinite(lonDelta)
+    || latDelta <= 0
+    || lonDelta <= 0
+  ) {
+    return null;
+  }
+  const pad = Number.isFinite(padFraction) && padFraction >= 0 ? padFraction : 0;
+  const halfLat = (latDelta / 2) * (1 + pad);
+  const halfLon = (lonDelta / 2) * (1 + pad);
+  return {
+    min_lat: Math.max(-90, lat - halfLat),
+    max_lat: Math.min(90, lat + halfLat),
+    min_lon: Math.max(-180, lon - halfLon),
+    max_lon: Math.min(180, lon + halfLon),
+  };
+}
+
+/**
  * Shops within radius of anchor — used for initial nearby scope before viewport settles.
  */
 export function filterShopsNearAnchor(shops, anchor, radiusKm = DEFAULT_NEARBY_RADIUS_KM) {
