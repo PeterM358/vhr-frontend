@@ -326,8 +326,8 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
     [mappableShops, userLocation, userLocatedExplicitly]
   );
 
-  // Sheet “in this area” follows the camera. Marker *views* are culled/clustered —
-  // mounting 1k+ MapKit markers crashes on zoom in/out.
+  // Sheet “in this area” follows the camera. Marker views are viewport-culled;
+  // wide zoom may cluster — mounting 1k+ MapKit markers still SIGABRTs.
   const visibleShops = useMemo(
     () => filterShopsInMapViewport(shops, viewportRegion),
     [shops, viewportRegion]

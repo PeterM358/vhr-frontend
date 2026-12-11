@@ -1,38 +1,40 @@
 /**
- * Discovery markers — Google-style screen-pixel clustering.
+ * Discovery markers — web-like pins locally; clusters only at continent scale.
  *
- * Rules:
- * - City / region zoom stays clustered (no mixed wrench pins + Veversal bubbles).
- * - Lone shops in a cell become count=1 clusters (same bubble UI) so nothing
- *   “sits outside” the cluster system.
- * - Street zoom → individual category pins.
- * - Sum of mounted cluster counts (+ pins) equals in-view shops.
+ * Why not “always show every icon” like Leaflet web?
+ * MapKit remounts native Marker views on zoom and SIGABRTs with large dumps
+ * (confirmed on device + simulator). Native insert guard helps, but mounting
+ * 1k+ annotations on Europe zoom is still unsafe and unreadable.
+ *
+ * Policy:
+ * - City / street / regional (latDelta < ~0.9): individual category pins in
+ *   the viewport (same idea as web), hard-capped for MapKit.
+ * - Wide zoom (country → continent): Veversal count clusters only.
+ * - Never mix category pins beside cluster bubbles at the same zoom.
  */
 
 import { shopMapCoordinate, parseShopCoordinate } from './mapMarkerSpread';
 
-/** Individual pins only below this (~ neighborhood / ~12–15 km). */
-export const CLUSTER_EXIT_DELTA = 0.12;
+/** Dissolve to individual pins below this (~100 km span). */
+export const CLUSTER_EXIT_DELTA = 0.85;
 
-/** Re-enter clusters above this (hysteresis). */
-export const CLUSTER_ENTER_DELTA = 0.22;
+/** Enter clusters above this (hysteresis). */
+export const CLUSTER_ENTER_DELTA = 1.15;
 
-/** Force clusters when this many shops are in view (dense city). */
-export const DENSITY_CLUSTER_MIN = 36;
+/** Max individual Marker views (MapKit-safe with insert guard). */
+export const MAX_INDIVIDUAL_MARKERS = 140;
 
-/** Soft cap before we always cluster. */
-export const MAX_INDIVIDUAL_MARKERS = 120;
+/** Max cluster Marker views on wide zoom. */
+export const MAX_CLUSTER_MARKERS = 48;
 
-/** Hard cap on Marker views while clustering. */
-export const MAX_CLUSTER_MARKERS = 64;
+/** Screen-pixel cluster radius → degrees via latDelta / mapHeight. */
+export const CLUSTER_RADIUS_PX = 72;
 
-/** ~screen px radius → degrees via latDelta / mapHeight (Google ~60px). */
-export const CLUSTER_RADIUS_PX = 64;
+/** Geo floor (~2.5 km) for cluster cells on wide zoom. */
+export const MIN_CLUSTER_CELL_DEG = 0.022;
 
-/** Absolute floor (~1.2 km). */
-export const MIN_CLUSTER_CELL_DEG = 0.011;
-
-const VIEWPORT_PAD = 0.15;
+/** Match sheet “in this area” bounds — no extra pad that hides/shows mismatches. */
+const VIEWPORT_PAD = 0;
 const DEFAULT_MAP_HEIGHT_PX = 640;
 
 function regionBounds(region, padFraction = VIEWPORT_PAD) {
@@ -73,13 +75,11 @@ function inBounds(coord, bounds) {
 }
 
 /**
- * Stay clustered through city zoom. Only street-level dissolves to pins.
- * Dense viewports keep clustering even a bit closer in.
+ * Clusters only on wide zoom (or absurd density over the hard pin cap).
  */
 export function shouldUseClusters(latDelta, inViewCount, currentlyClustering) {
   const delta = Number.isFinite(latDelta) ? latDelta : CLUSTER_ENTER_DELTA;
-  if (inViewCount > MAX_INDIVIDUAL_MARKERS) return true;
-  if (inViewCount >= DENSITY_CLUSTER_MIN && delta >= CLUSTER_EXIT_DELTA * 0.65) {
+  if (inViewCount > MAX_INDIVIDUAL_MARKERS && delta >= CLUSTER_EXIT_DELTA * 0.5) {
     return true;
   }
   if (currentlyClustering) {
@@ -133,22 +133,17 @@ export function buildDiscoveryMapMarkerItems(shops, region, options = {}) {
   }
 
   let cell = clusterCellForDelta(latDelta, options.mapHeightPx);
-  let items = bucketize(inView, cell, { allowLoneShopPins: false });
+  let items = bucketize(inView, cell);
   for (let i = 0; i < 6 && items.length > MAX_CLUSTER_MARKERS; i += 1) {
-    cell *= 1.35;
-    items = bucketize(inView, cell, { allowLoneShopPins: false });
+    cell *= 1.4;
+    items = bucketize(inView, cell);
   }
 
   return { clustering: true, inViewCount: inView.length, items };
 }
 
-/**
- * @param {{ allowLoneShopPins?: boolean }} [opts]
- * When clustering, lone shops are count=1 clusters (same bubble) — never mix
- * category pins beside Veversal clusters at the same zoom.
- */
-function bucketize(inView, cell, opts = {}) {
-  const allowLoneShopPins = Boolean(opts.allowLoneShopPins);
+/** Wide-zoom only: every cell is a count bubble (no lone category pins). */
+function bucketize(inView, cell) {
   const buckets = new Map();
   for (const row of inView) {
     const gy = Math.floor(row.coord.latitude / cell);
@@ -167,10 +162,6 @@ function bucketize(inView, cell, opts = {}) {
   const items = [];
   for (const bucket of buckets.values()) {
     const count = bucket.shops.length;
-    if (count === 1 && allowLoneShopPins) {
-      items.push({ type: 'shop', shop: bucket.shops[0] });
-      continue;
-    }
     items.push({
       type: 'cluster',
       id: `cluster-${bucket.id}`,
