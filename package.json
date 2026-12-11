@@ -43,7 +43,8 @@
     "store:sync-version": "node scripts/sync-store-marketing-version.js",
     "store:mark-train-closed": "node scripts/sync-store-marketing-version.js --mark-closed",
     "eas:ios:release": "bash scripts/eas-ios-release.sh",
-    "eas:ios:build-only": "bash scripts/eas-ios-release.sh --no-submit"
+    "eas:ios:build-only": "bash scripts/eas-ios-release.sh --no-submit",
+    "postinstall": "patch-package"
   },
   "dependencies": {
     "@expo/metro-runtime": "^5.0.4",
@@ -58,6 +59,7 @@
     "@react-navigation/native-stack": "7.3.10",
     "axios": "1.9.0",
     "expo": "53.0.20",
+    "expo-apple-authentication": "~7.2.4",
     "expo-auth-session": "~6.2.1",
     "expo-build-properties": "~0.14.8",
     "expo-dev-client": "~5.2.4",
@@ -85,13 +87,13 @@
     "react-native-svg": "15.11.2",
     "react-native-vector-icons": "^10.2.0",
     "react-native-web": "^0.20.0",
-    "react-router-dom": "7.6.3",
-    "expo-apple-authentication": "~7.2.4"
+    "react-router-dom": "7.6.3"
   },
   "devDependencies": {
     "@babel/core": "^7.26.0",
     "@playwright/test": "^1.55.0",
     "metro": "^0.82.0",
+    "patch-package": "^8.0.1",
     "react-native-svg-transformer": "^1.5.1"
   },
   "overrides": {
