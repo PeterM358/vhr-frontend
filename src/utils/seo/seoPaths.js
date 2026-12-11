@@ -45,6 +45,9 @@ const RESERVED_ROOT_SEGMENTS = new Set([
   'partner-terms',
   'dpa',
   'subprocessors',
+  // Must stay reserved: otherwise `/account-deletion` is misparsed as repair_first SEO
+  // and opens ServiceCenterDiscovery titled “Account Deletion”.
+  'account-deletion',
   'dashboard',
   'partner',
   'service-centers',

@@ -631,6 +631,11 @@ export function resolveNavigationStateFromCanonicalPath(input) {
       ],
     };
   }
+  // Policies before SEO discovery — single-segment policy slugs must not become repair_first.
+  const policyState = getPolicyNavigationStateFromPath(normalized);
+  if (policyState) {
+    return policyState;
+  }
   const serviceCenterState = getServiceCenterNavigationStateFromPath(normalized);
   if (serviceCenterState?.redirectPath) {
     const redirected = normalizeWebLinkingPath(
@@ -655,10 +660,6 @@ export function resolveNavigationStateFromCanonicalPath(input) {
   const dashboardState = getDashboardNavigationStateFromPath(normalized);
   if (dashboardState) {
     return dashboardState;
-  }
-  const policyState = getPolicyNavigationStateFromPath(normalized);
-  if (policyState) {
-    return policyState;
   }
   return getStateFromPathDefault(normalized, linkingConfig);
 }
