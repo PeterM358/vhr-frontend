@@ -50,6 +50,9 @@ export async function getServiceCenters(filters = {}, init = {}) {
   else params.append('include_reported', 'true');
   if (filters.show_inactive) params.append('show_inactive', 'true');
   if (filters.show_closed) params.append('show_closed', 'true');
+  // Compact marker rows for Europe-scale dumps (default for discovery clients).
+  if (filters.view) params.append('view', String(filters.view));
+  else params.append('view', 'pins');
 
   const qs = params.toString();
   const url = `${API_BASE_URL}/api/service-centers/${qs ? `?${qs}` : ''}`;

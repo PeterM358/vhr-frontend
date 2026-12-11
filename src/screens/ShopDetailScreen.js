@@ -613,12 +613,13 @@ export default function ShopDetailScreen({ route, navigation }) {
   const clientBadge = resolveShopClientBadge(shop);
   const ownerPreviewAction =
     (isOwner || publicPreview) ? resolveShopOwnerPreviewAction(shop) : null;
-  // Clients and owner public-preview only get contact when the shop accepts work.
+  // Clients get NAP contact when the listing is a request target: paid accepting
+  // OR unclaimed seed (platform outreach). Prefer API accepting_requests.
   const shopAcceptingPublicly =
-    shop.is_claimed !== false &&
-    (shop.accepting_requests != null
+    shop.accepting_requests != null
       ? Boolean(shop.accepting_requests)
-      : clientBadge.kind !== 'not_accepting');
+      : shop.is_claimed === false
+        || clientBadge.kind !== 'not_accepting';
   const revealPublicContact = showOwnerControls || shopAcceptingPublicly;
   // Match discovery cards: guests/clients can always start a request from the profile.
   // Contact redaction for not-accepting shops stays separate via revealPublicContact.

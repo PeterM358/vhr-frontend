@@ -1,8 +1,12 @@
 /** ~9 m per step — separates overlapping shop pins and user location. */
 const OFFSET_STEP = 0.00008;
 
-/** Default nearby-first map scope on discovery load. */
-export const DEFAULT_NEARBY_RADIUS_KM = 75;
+/**
+ * Default nearby-first map scope on discovery load.
+ * Was 75 km (Sofia metro only) — Bansko and most BG cities never appeared until
+ * a successful Europe bbox refetch. ~200 km from Sofia covers Bansko + wide BG.
+ */
+export const DEFAULT_NEARBY_RADIUS_KM = 200;
 
 /** Regional fallback when no user/city/shop anchor is available (Sofia, not global). */
 export const SOFIA_FALLBACK_COORD = { latitude: 42.6977, longitude: 23.3219 };

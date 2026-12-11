@@ -321,15 +321,16 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
     [mappableShops, userLocation, userLocatedExplicitly]
   );
 
+  // Sheet “in this area” count follows the camera. Markers render the full
+  // fetched set — API already scoped by soft radius / viewport bbox. Re-filtering
+  // markers during pinch caused pins to vanish mid-gesture (and Bansko never
+  // appeared while the soft Sofia set was still loaded).
   const visibleShops = useMemo(
     () => filterShopsInMapViewport(shops, viewportRegion),
     [shops, viewportRegion]
   );
 
-  const visibleMapShops = useMemo(
-    () => filterShopsInMapViewport(mapShops, viewportRegion),
-    [mapShops, viewportRegion]
-  );
+  const visibleMapShops = mapShops;
 
   const hasOwnShopOnMap = useMemo(
     () => mapShops.some((shop) => shop.isMyShop),

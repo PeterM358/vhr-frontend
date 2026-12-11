@@ -1,14 +1,12 @@
 /**
- * react-native-maps Marker wrapper for service center discovery pins.
- * Android: PNG `image` markers (custom views snapshot as skewed triangles on many devices).
- * iOS: custom VeversalMapPin view (Apple Maps handles views correctly).
+ * react-native-maps Marker for discovery pins.
+ * Both iOS and Android use PNG `image` markers — custom Marker children do not
+ * scale to Europe-sized dumps (hundreds/thousands of pins vanish or collapse).
  */
 
 import React from 'react';
-import { Platform } from 'react-native';
 import { Marker } from 'react-native-maps';
 
-import VeversalMapPin from './VeversalMapPin';
 import { resolveAndroidMapPinImage } from './androidMapPinImages';
 import { resolveShopMapPinKey } from '../../utils/resolveShopMapPin';
 import { shopMapCoordinate } from '../../utils/mapMarkerSpread';
@@ -27,34 +25,20 @@ export default function ServiceCenterMapMarker({ shop, selected, onPress, youLab
 
   if (lat == null || lon == null) return null;
 
-  if (Platform.OS === 'android') {
-    return (
-      <Marker
-        coordinate={{ latitude: lat, longitude: lon }}
-        anchor={{ x: 0.5, y: 0.5 }}
-        zIndex={isMyShop ? 20 : selected ? 12 : 8}
-        tracksViewChanges={false}
-        tappable
-        image={resolveAndroidMapPinImage(shop, selected)}
-        onPress={(event) => {
-          event?.stopPropagation?.();
-          onPress?.(event);
-        }}
-        title={isMyShop ? youLabel : undefined}
-      />
-    );
-  }
-
   return (
     <Marker
       coordinate={{ latitude: lat, longitude: lon }}
       anchor={{ x: 0.5, y: 0.5 }}
       zIndex={isMyShop ? 20 : selected ? 12 : 8}
       tracksViewChanges={false}
-      onPress={onPress}
-    >
-      <VeversalMapPin shop={shop} selected={selected} youLabel={youLabel} />
-    </Marker>
+      tappable
+      image={resolveAndroidMapPinImage(shop, selected)}
+      onPress={(event) => {
+        event?.stopPropagation?.();
+        onPress?.(event);
+      }}
+      title={isMyShop ? youLabel : undefined}
+    />
   );
 }
 
