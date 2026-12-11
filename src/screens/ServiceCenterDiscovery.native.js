@@ -48,6 +48,11 @@ import {
   shopHasMappableCoordinates,
   shopStableListId,
 } from '../utils/mapDiscoveryData';
+import {
+  buildDiscoveryMapMarkerItems,
+  regionForClusterShops,
+} from '../utils/discoveryMapMarkers';
+import DiscoveryClusterMarker from '../components/maps/DiscoveryClusterMarker';
 import { openShopInMaps } from '../utils/shopMapsLink';
 import { resolveDiscoveryUserLocation } from '../utils/discoveryUserLocation';
 import ServiceCenterMapMarker, {
@@ -85,7 +90,7 @@ const DEFAULT_REGION = {
   ...regionDeltaForRadiusKm(DEFAULT_NEARBY_RADIUS_KM),
 };
 
-const VIEWPORT_DEBOUNCE_MS = 420;
+const VIEWPORT_THROTTLE_MS = 80;
 
 const SCREEN_H = Dimensions.get('window').height;
 const COLLAPSED_SHEET_FRACTION = 0.14;
@@ -319,16 +324,32 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
     [mappableShops, userLocation, userLocatedExplicitly]
   );
 
-  // Sheet “in this area” count follows the camera. Markers render the full
-  // fetched set — API already scoped by soft radius / viewport bbox. Re-filtering
-  // markers during pinch caused pins to vanish mid-gesture (and Bansko never
-  // appeared while the soft Sofia set was still loaded).
+  // Sheet “in this area” follows the camera. Marker *views* are culled/clustered —
+  // mounting 1k+ MapKit markers crashes on zoom in/out.
   const visibleShops = useMemo(
     () => filterShopsInMapViewport(shops, viewportRegion),
     [shops, viewportRegion]
   );
 
-  const visibleMapShops = mapShops;
+  const mapMarkerItems = useMemo(() => {
+    const items = buildDiscoveryMapMarkerItems(mapShops, viewportRegion);
+    if (!selectedListId) return items;
+    const selected = mapShops.find((shop) => shopListId(shop) === selectedListId);
+    if (!selected) return items;
+    const already = items.some(
+      (item) => item.type === 'shop' && shopListId(item.shop) === selectedListId
+    );
+    if (already) return items;
+    return [{ type: 'shop', shop: selected }, ...items];
+  }, [mapShops, viewportRegion, selectedListId]);
+
+  const visibleMapShops = useMemo(
+    () =>
+      mapMarkerItems
+        .filter((item) => item.type === 'shop')
+        .map((item) => item.shop),
+    [mapMarkerItems]
+  );
 
   const hasOwnShopOnMap = useMemo(
     () => mapShops.some((shop) => shop.isMyShop),
@@ -336,17 +357,16 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
   );
 
   useEffect(() => {
-    const renderedIds = visibleMapShops.map((shop) => shopListId(shop));
     logMapDiscoveryData({
       api_count: shops.length,
       normalized_count: shops.length,
       unique_count: shops.length,
-      rendered_marker_count: visibleMapShops.length,
-      rendered_ids: renderedIds,
+      rendered_marker_count: mapMarkerItems.length,
+      cluster_count: mapMarkerItems.filter((item) => item.type === 'cluster').length,
       user_marker_count: userLocatedExplicitly && userLocation ? 1 : 0,
       duplicate_ids: [],
     });
-  }, [shops, visibleMapShops, userLocatedExplicitly, userLocation]);
+  }, [shops, mapMarkerItems, userLocatedExplicitly, userLocation]);
 
   const applyMapRegion = useCallback((nextRegion) => {
     const region = sanitizeMapRegion(nextRegion);
@@ -488,24 +508,33 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
     []
   );
 
+  const syncViewportForMarkers = useCallback((region) => {
+    const sanitized = sanitizeMapRegion(region);
+    if (viewportDebounceRef.current) return;
+    viewportDebounceRef.current = setTimeout(() => {
+      viewportDebounceRef.current = null;
+    }, VIEWPORT_THROTTLE_MS);
+    setViewportRegion(sanitized);
+  }, []);
+
+  const handleRegionChange = useCallback(
+    (region) => {
+      if (skipNextRegionSyncRef.current) return;
+      // Throttled cull/cluster while pinching — waiting for "complete" kept 1k markers mounted.
+      syncViewportForMarkers(region);
+    },
+    [syncViewportForMarkers]
+  );
+
   const handleRegionChangeComplete = useCallback((region) => {
     if (skipNextRegionSyncRef.current) {
       skipNextRegionSyncRef.current = false;
       return;
     }
     autoFitRegionRef.current = false;
-    // Uncontrolled MapView: mirror camera for marker filtering only — never push
-    // `region={…}` back into MapView or gestures bounce to the soft nearby frame.
-    const sanitized = sanitizeMapRegion(region);
-    if (viewportDebounceRef.current) clearTimeout(viewportDebounceRef.current);
-    viewportDebounceRef.current = setTimeout(() => {
-      setViewportRegion(sanitized);
-      viewportDebounceRef.current = null;
-      // Full pin dump is already in memory — do not refetch/replace shops on every
-      // pan (that caused pins to vanish). Distance/city chips own their own fetches.
-      if (citySlug || radiusKm != null) return;
-    }, VIEWPORT_DEBOUNCE_MS);
-  }, [citySlug, radiusKm]);
+    // Uncontrolled MapView: mirror camera for marker cull/cluster only.
+    setViewportRegion(sanitizeMapRegion(region));
+  }, []);
 
   const activeAdvancedFilterCount = [
     citySlug,
@@ -813,9 +842,30 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
     goBackFromServiceCenters(navigation);
   };
 
+  const handleClusterPress = useCallback(
+    (cluster) => {
+      dismissSearchKeyboard();
+      const region = regionForClusterShops(cluster?.shops, viewportRegion);
+      if (!region) return;
+      autoFitRegionRef.current = false;
+      applyMapRegion(region);
+    },
+    [applyMapRegion, dismissSearchKeyboard, viewportRegion]
+  );
+
   const mapMarkers = useMemo(
     () =>
-      visibleMapShops.map((shop) => {
+      mapMarkerItems.map((item) => {
+        if (item.type === 'cluster') {
+          return (
+            <DiscoveryClusterMarker
+              key={item.id}
+              cluster={item}
+              onPress={handleClusterPress}
+            />
+          );
+        }
+        const shop = item.shop;
         const listId = shopListId(shop);
         const isSelected = selectedListId === listId;
         return (
@@ -828,7 +878,7 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
           />
         );
       }),
-    [visibleMapShops, selectShopOnMap, selectedListId, youLabel]
+    [mapMarkerItems, handleClusterPress, selectShopOnMap, selectedListId, youLabel]
   );
 
   const emptyState = (
@@ -894,6 +944,7 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
           style={styles.map}
           initialRegion={DEFAULT_REGION}
           onMapReady={handleMapReady}
+          onRegionChange={handleRegionChange}
           onRegionChangeComplete={handleRegionChangeComplete}
           onPress={dismissSearchKeyboard}
           mapPadding={{
