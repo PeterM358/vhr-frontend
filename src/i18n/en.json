@@ -4727,6 +4727,7 @@
     "accountSection": "Account",
     "deleteAccount": "Delete account",
     "deleteAccountHelper": "Permanently deactivates your login and anonymizes personal data. Vehicle service history (VIN and repairs) is preserved for workshops that performed work.",
+    "deleteAccountLearnMore": "How account deletion works",
     "deleteAccountConfirmTitle": "Delete your account?",
     "deleteAccountConfirmBody": "This cannot be undone. You will be signed out. Vehicles stay in the system as orphaned history records; shops keep their own past job records. Enter your password and type DELETE to confirm.",
     "deleteAccountConfirmAction": "Delete permanently",

@@ -11,6 +11,8 @@ import { STORAGE_KEYS } from '../../constants/storageKeys';
 import { COLORS } from '../../constants/colors';
 import { useTranslation } from '../../i18n';
 import { resetToPublicHome } from '../../navigation/authNavigation';
+import { openPolicyPath } from '../../policies/policyPaths';
+import { POLICY_SLUGS } from '../../policies/policySlugs';
 import { safeError } from '../../utils/logger';
 
 /**
@@ -72,6 +74,14 @@ export default function DeleteAccountSection({ variant = 'card' }) {
         <>
           <Text style={styles.sectionTitle}>{t('profile.accountSection')}</Text>
           <Text style={styles.helper}>{t('profile.deleteAccountHelper')}</Text>
+          <Button
+            mode="text"
+            compact
+            onPress={() => openPolicyPath(POLICY_SLUGS.accountDeletion, navigation)}
+            style={styles.policyLink}
+          >
+            {t('profile.deleteAccountLearnMore')}
+          </Button>
         </>
       ) : null}
 
@@ -143,8 +153,13 @@ const styles = StyleSheet.create({
   },
   helper: {
     color: COLORS.TEXT_MUTED,
-    marginBottom: 10,
+    marginBottom: 4,
     lineHeight: 18,
+  },
+  policyLink: {
+    alignSelf: 'flex-start',
+    marginBottom: 8,
+    marginLeft: -8,
   },
   deleteBtn: {
     alignSelf: 'stretch',
