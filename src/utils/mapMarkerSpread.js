@@ -8,6 +8,9 @@ const OFFSET_STEP = 0.00008;
  */
 export const DEFAULT_NEARBY_RADIUS_KM = 200;
 
+/** Camera zoom when user taps Locate — neighborhood, not half of Bulgaria. */
+export const LOCATE_ME_RADIUS_KM = 8;
+
 /** Regional fallback when no user/city/shop anchor is available (Sofia, not global). */
 export const SOFIA_FALLBACK_COORD = { latitude: 42.6977, longitude: 23.3219 };
 

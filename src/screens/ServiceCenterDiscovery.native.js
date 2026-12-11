@@ -39,6 +39,7 @@ import {
   MIN_MAP_REGION_DELTA,
   MAX_MAP_REGION_DELTA,
   DEFAULT_NEARBY_RADIUS_KM,
+  LOCATE_ME_RADIUS_KM,
   regionDeltaForRadiusKm,
   SOFIA_FALLBACK_COORD,
   resolveCityMapRegion,
@@ -503,7 +504,7 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
           sanitizeMapRegion({
             latitude: result.coords[0],
             longitude: result.coords[1],
-            ...regionDeltaForRadiusKm(DEFAULT_NEARBY_RADIUS_KM, result.coords[0]),
+            ...regionDeltaForRadiusKm(LOCATE_ME_RADIUS_KM, result.coords[0]),
           }),
         );
         // Refetch with resolved coords (GPS also flips userLocatedExplicitly for distance UI).
@@ -642,7 +643,7 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
         sanitizeMapRegion({
           latitude: result.coords[0],
           longitude: result.coords[1],
-          ...regionDeltaForRadiusKm(DEFAULT_NEARBY_RADIUS_KM, result.coords[0]),
+          ...regionDeltaForRadiusKm(LOCATE_ME_RADIUS_KM, result.coords[0]),
         }),
       );
       await discovery.fetchShops({ mode: 'nearby' });
