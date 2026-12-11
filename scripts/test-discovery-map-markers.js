@@ -16,9 +16,10 @@ function shouldUseClusters(latDelta, inViewCount, currentlyClustering, {
   return latDelta >= enterDelta;
 }
 
-function clusterCellForDelta(latDelta, { minCell = 0.018 } = {}) {
+function clusterCellForDelta(latDelta, mapHeightPx = 640, { minCell = 0.014, radiusPx = 56 } = {}) {
   const delta = Number.isFinite(latDelta) && latDelta > 0 ? latDelta : 0.95;
-  return Math.max(delta / 12, minCell);
+  const height = Number.isFinite(mapHeightPx) && mapHeightPx > 0 ? mapHeightPx : 640;
+  return Math.max(delta * (radiusPx / height), minCell);
 }
 
 let clustering = true;
@@ -37,12 +38,15 @@ assert.strictEqual(clustering, true, 'zoom-out re-enters cluster');
 clustering = shouldUseClusters(0.2, 200, false);
 assert.strictEqual(clustering, true, 'over cap forces cluster even close');
 
-// City zoom must NOT use a ~50km cell (old Math.max(delta/8, 0.45) bug).
-const sofiaCell = clusterCellForDelta(0.25);
+// City zoom must stay fine (screen-pixel radius), never ~50km cells.
+const sofiaCell = clusterCellForDelta(0.25, 640);
 assert.ok(sofiaCell < 0.05, `sofia cell too coarse: ${sofiaCell}`);
-assert.ok(sofiaCell >= 0.018, `sofia cell too fine: ${sofiaCell}`);
+assert.ok(sofiaCell >= 0.014, `sofia cell too fine: ${sofiaCell}`);
 
-const europeCell = clusterCellForDelta(8);
-assert.ok(europeCell > 0.5, `europe cell too fine: ${europeCell}`);
+const europeCell = clusterCellForDelta(8, 640);
+assert.ok(europeCell > 0.4, `europe cell too fine: ${europeCell}`);
+
+// Same on-screen radius → larger geo cell when zoomed out.
+assert.ok(europeCell > sofiaCell * 10, 'europe cell should dwarf sofia cell');
 
 console.log('ok', path.basename(__filename));

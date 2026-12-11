@@ -333,8 +333,11 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
   );
 
   const mapMarkerItems = useMemo(() => {
+    // Google-style screen-pixel clustering needs the visible map height.
+    const mapHeightPx = Math.max(280, Math.round(SCREEN_H * 0.55));
     const built = buildDiscoveryMapMarkerItems(mapShops, viewportRegion, {
       clustering: clusteringModeRef.current,
+      mapHeightPx,
     });
     clusteringModeRef.current = built.clustering;
     let items = built.items;

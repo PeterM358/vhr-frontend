@@ -1,22 +1,42 @@
 /**
- * Pre-rendered PNG pins for map Markers (iOS MapKit + Android Google Maps).
- * Custom Marker children remount storms crash MapKit; image markers are stable.
+ * Pre-rendered PNG pins for shop Markers (iOS MapKit + Android Google Maps).
  *
- * Source PNGs are ~40px; we upscale via Marker width/height so pins stay readable
- * on modern phones without shipping huge overlapping Android blobs again.
+ * Platform sizes matter: Android Google Maps historically painted intrinsic PNG
+ * pixels as huge overlapping blobs in release; iOS looked tiny at 40dp vs Apple POIs.
+ * Industry mobile maps target ≥44pt touch areas — iOS can sit there; Android stays
+ * slightly tighter (40dp) until we ship density-correct @2x/@3x asset packs.
  */
 
-import { Image } from 'react-native';
+import { Image, Platform } from 'react-native';
 
 import { resolveShopMapPinKey } from '../../utils/resolveShopMapPin';
 
-/** Category / shop pin on-screen size (dp). Was 40 — too tiny vs Apple POIs. */
-export const ANDROID_MAP_PIN_IMAGE_DP = 56;
+/**
+ * Category / shop pin draw size (dp).
+ * iOS MapKit often ignores Marker `image` width/height and paints the 40px asset
+ * tiny vs Apple POIs — we render an Image child at this size instead.
+ * Android stays below the old ~72dp release “blob” range.
+ */
+export const MAP_PIN_IMAGE_DP = Platform.select({
+  ios: 72,
+  android: 48,
+  default: 56,
+});
 
-/** Cluster pin — slightly larger so Veversal logo + count callout stay tappable. */
-export const ANDROID_MAP_CLUSTER_IMAGE_DP = 72;
+/** @deprecated alias — prefer MAP_PIN_IMAGE_DP */
+export const ANDROID_MAP_PIN_IMAGE_DP = MAP_PIN_IMAGE_DP;
 
-function asMarkerImage(moduleId, sizeDp = ANDROID_MAP_PIN_IMAGE_DP) {
+/** Fallback PNG cluster size if a caller still uses image clusters. */
+export const MAP_CLUSTER_IMAGE_DP = Platform.select({
+  ios: 64,
+  android: 48,
+  default: 56,
+});
+
+/** @deprecated alias */
+export const ANDROID_MAP_CLUSTER_IMAGE_DP = MAP_CLUSTER_IMAGE_DP;
+
+function asMarkerImage(moduleId, sizeDp = MAP_PIN_IMAGE_DP) {
   const resolved = Image.resolveAssetSource(moduleId);
   if (!resolved?.uri) {
     return moduleId;
@@ -143,9 +163,22 @@ const PIN_IMAGES_VERIFIED = {
 const MY_SHOP_IMAGE = require('../../assets/map-pins/my_shop.png');
 const CLUSTER_IMAGE = require('../../assets/map-pins/cluster_veversal.png');
 
-/** Shared Veversal cluster pin (image Marker — no custom children). */
+/** Shared Veversal cluster pin (PNG fallback — prefer DiscoveryClusterMarker view). */
 export function resolveClusterMapPinImage() {
-  return asMarkerImage(CLUSTER_IMAGE, ANDROID_MAP_CLUSTER_IMAGE_DP);
+  return asMarkerImage(CLUSTER_IMAGE, MAP_CLUSTER_IMAGE_DP);
+}
+
+/**
+ * Raw require() module for a shop pin (use with <Image source={...} />).
+ * @param {object} shop
+ * @param {boolean} [selected]
+ */
+export function resolveAndroidMapPinSource(shop, selected = false) {
+  if (shop?.isMyShop) return MY_SHOP_IMAGE;
+  const key = resolveShopMapPinKey(shop);
+  if (selected && PIN_IMAGES_SELECTED[key]) return PIN_IMAGES_SELECTED[key];
+  if (shop?.is_verified && PIN_IMAGES_VERIFIED[key]) return PIN_IMAGES_VERIFIED[key];
+  return PIN_IMAGES[key] || PIN_IMAGES.general_service;
 }
 
 /**
@@ -154,15 +187,5 @@ export function resolveClusterMapPinImage() {
  * @returns {import('react-native').ImageSourcePropType}
  */
 export function resolveAndroidMapPinImage(shop, selected = false) {
-  if (shop?.isMyShop) {
-    return asMarkerImage(MY_SHOP_IMAGE);
-  }
-  const key = resolveShopMapPinKey(shop);
-  if (selected && PIN_IMAGES_SELECTED[key]) {
-    return asMarkerImage(PIN_IMAGES_SELECTED[key]);
-  }
-  if (shop?.is_verified && PIN_IMAGES_VERIFIED[key]) {
-    return asMarkerImage(PIN_IMAGES_VERIFIED[key]);
-  }
-  return asMarkerImage(PIN_IMAGES[key] || PIN_IMAGES.general_service);
+  return asMarkerImage(resolveAndroidMapPinSource(shop, selected));
 }

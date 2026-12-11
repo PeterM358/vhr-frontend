@@ -1,13 +1,18 @@
 /**
- * react-native-maps Marker for discovery pins.
- * Both iOS and Android use PNG `image` markers — custom Marker children do not
- * scale to Europe-sized dumps (hundreds/thousands of pins vanish or collapse).
+ * Discovery shop pin. Uses an Image child with explicit dp size so iOS MapKit
+ * does not paint the raw 40px PNG tiny next to Apple POIs. Android stays at a
+ * conservative dp to avoid historical release density blobs.
+ * tracksViewChanges={false} + native AIRMap insert guard keep remounts safe.
  */
 
 import React, { memo } from 'react';
+import { Image, StyleSheet } from 'react-native';
 import { Marker } from 'react-native-maps';
 
-import { resolveAndroidMapPinImage } from './androidMapPinImages';
+import {
+  MAP_PIN_IMAGE_DP,
+  resolveAndroidMapPinSource,
+} from './androidMapPinImages';
 import { resolveShopMapPinKey } from '../../utils/resolveShopMapPin';
 import { shopMapCoordinate } from '../../utils/mapMarkerSpread';
 
@@ -25,6 +30,8 @@ function ServiceCenterMapMarker({ shop, selected, onPress, youLabel = 'You' }) {
 
   if (lat == null || lon == null) return null;
 
+  const size = selected ? MAP_PIN_IMAGE_DP + 8 : MAP_PIN_IMAGE_DP;
+
   return (
     <Marker
       coordinate={{ latitude: lat, longitude: lon }}
@@ -32,13 +39,18 @@ function ServiceCenterMapMarker({ shop, selected, onPress, youLabel = 'You' }) {
       zIndex={isMyShop ? 20 : selected ? 12 : 8}
       tracksViewChanges={false}
       tappable
-      image={resolveAndroidMapPinImage(shop, selected)}
       onPress={(event) => {
         event?.stopPropagation?.();
         onPress?.(event);
       }}
       title={isMyShop ? youLabel : undefined}
-    />
+    >
+      <Image
+        source={resolveAndroidMapPinSource(shop, selected)}
+        style={[styles.pin, { width: size, height: size }]}
+        resizeMode="contain"
+      />
+    </Marker>
   );
 }
 
@@ -51,3 +63,10 @@ export function buildServiceCenterMarkerKey(shop, selected = false) {
   const verified = shop?.is_verified ? 'v' : 'u';
   return `${base}-${category}-${mine}-${verified}-${selected ? 'sel' : 'nom'}`;
 }
+
+const styles = StyleSheet.create({
+  pin: {
+    width: MAP_PIN_IMAGE_DP,
+    height: MAP_PIN_IMAGE_DP,
+  },
+});

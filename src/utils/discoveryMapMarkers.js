@@ -1,33 +1,37 @@
 /**
- * Crash-safe discovery markers from a full pin dump.
- * Europe → neighborhood grid clusters; city/street → individual PNG pins.
- * Native insert guard (patch-package) + cull still keep MapKit stable.
+ * Discovery markers — industry-style clustering (Google / Map UI Patterns).
+ *
+ * - Cluster by ~screen-pixel radius (not fixed geo cells) so city zoom shows
+ *   many neighborhood bubbles, not one Sofia mega-icon.
+ * - Zoom in → individual category pins; tap cluster → zoom to its shops.
+ * - Cap Marker count for MapKit; native AIRMap insert guard is still required.
  */
 
 import { shopMapCoordinate, parseShopCoordinate } from './mapMarkerSpread';
 
-/** Prefer individual pins below this (≈ city / ~55 km). */
+/** Prefer individual pins below this (≈ city). */
 export const CLUSTER_EXIT_DELTA = 0.5;
 
-/** Re-enter clusters above this (hysteresis — avoids thrash at the threshold). */
+/** Re-enter clusters above this (hysteresis). */
 export const CLUSTER_ENTER_DELTA = 0.95;
 
-/**
- * Soft cap: prefer clustering when more shops than this are in view.
- * (Native AIRMap insert guard makes ~150–180 PNG markers safe enough.)
- */
+/** Soft cap before we force clustering even when zoomed in. */
 export const MAX_INDIVIDUAL_MARKERS = 160;
 
-/** Hard cap on Marker views while clustering (coarsen grid if exceeded). */
+/** Hard cap on Marker views while clustering. */
 export const MAX_CLUSTER_MARKERS = 72;
 
 /**
- * Minimum grid cell in degrees (~2 km). NEVER use a huge floor like 0.45 —
- * that collapsed all of Sofia into one Veversal icon.
+ * Google MarkerClusterer default radius is ~60px. We use 56px screen radius
+ * converted to degrees via latDelta / mapHeight.
  */
-export const MIN_CLUSTER_CELL_DEG = 0.018;
+export const CLUSTER_RADIUS_PX = 56;
+
+/** Absolute floor (~1.5 km) so ultra-zoom never makes a useless nano-grid. */
+export const MIN_CLUSTER_CELL_DEG = 0.014;
 
 const VIEWPORT_PAD = 0.2;
+const DEFAULT_MAP_HEIGHT_PX = 640;
 
 function regionBounds(region, padFraction = VIEWPORT_PAD) {
   if (!region) return null;
@@ -71,7 +75,6 @@ function inBounds(coord, bounds) {
  */
 export function shouldUseClusters(latDelta, inViewCount, currentlyClustering) {
   const delta = Number.isFinite(latDelta) ? latDelta : CLUSTER_ENTER_DELTA;
-  // Even at close zoom, protect MapKit if the viewport is absurdly dense.
   if (inViewCount > MAX_INDIVIDUAL_MARKERS) return true;
   if (currentlyClustering) {
     return delta >= CLUSTER_EXIT_DELTA;
@@ -80,18 +83,21 @@ export function shouldUseClusters(latDelta, inViewCount, currentlyClustering) {
 }
 
 /**
- * Grid cell scales with zoom. City ≈ 2–4 km cells → many pins/small clusters.
- * Continent ≈ larger cells → fewer markers.
+ * Screen-space cell (Google-style): same on-screen bubble size at every zoom.
+ * Old bug: Math.max(delta/8, 0.45) → ~50 km cells → one icon for all of Sofia.
  */
-export function clusterCellForDelta(latDelta) {
+export function clusterCellForDelta(latDelta, mapHeightPx = DEFAULT_MAP_HEIGHT_PX) {
   const delta = Number.isFinite(latDelta) && latDelta > 0 ? latDelta : CLUSTER_ENTER_DELTA;
-  return Math.max(delta / 12, MIN_CLUSTER_CELL_DEG);
+  const height = Number.isFinite(mapHeightPx) && mapHeightPx > 0
+    ? mapHeightPx
+    : DEFAULT_MAP_HEIGHT_PX;
+  return Math.max(delta * (CLUSTER_RADIUS_PX / height), MIN_CLUSTER_CELL_DEG);
 }
 
 /**
  * @param {object[]} shops
  * @param {object|null} region
- * @param {{ clustering?: boolean }} [options]
+ * @param {{ clustering?: boolean, mapHeightPx?: number }} [options]
  */
 export function buildDiscoveryMapMarkerItems(shops, region, options = {}) {
   const list = Array.isArray(shops) ? shops : [];
@@ -124,9 +130,8 @@ export function buildDiscoveryMapMarkerItems(shops, region, options = {}) {
     };
   }
 
-  let cell = clusterCellForDelta(latDelta);
+  let cell = clusterCellForDelta(latDelta, options.mapHeightPx);
   let items = bucketize(inView, cell);
-  // Coarsen only as needed — never jump to city-sized cells in one step.
   for (let i = 0; i < 6 && items.length > MAX_CLUSTER_MARKERS; i += 1) {
     cell *= 1.35;
     items = bucketize(inView, cell);
