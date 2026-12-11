@@ -34,8 +34,12 @@ export default function ServiceCenterMapMarker({ shop, selected, onPress, youLab
         anchor={{ x: 0.5, y: 0.5 }}
         zIndex={isMyShop ? 20 : selected ? 12 : 8}
         tracksViewChanges={false}
+        tappable
         image={resolveAndroidMapPinImage(shop, selected)}
-        onPress={onPress}
+        onPress={(event) => {
+          event?.stopPropagation?.();
+          onPress?.(event);
+        }}
         title={isMyShop ? youLabel : undefined}
       />
     );

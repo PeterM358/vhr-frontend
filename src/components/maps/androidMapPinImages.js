@@ -1,9 +1,30 @@
 /**
  * Pre-rendered PNG pins for Android Google Maps Markers.
  * Custom Marker children (vector icons / emoji) snapshot as skewed triangles on many devices.
+ *
+ * Play/release builds were painting 72px assets as ~72dp (huge overlapping blobs).
+ * Keep source PNGs ~40px and force Marker image width/height in dp.
  */
 
+import { Image } from 'react-native';
+
 import { resolveShopMapPinKey } from '../../utils/resolveShopMapPin';
+
+/** Logical size Google Maps Marker should reserve for each pin (dp). */
+export const ANDROID_MAP_PIN_IMAGE_DP = 40;
+
+function asMarkerImage(moduleId) {
+  const resolved = Image.resolveAssetSource(moduleId);
+  if (!resolved?.uri) {
+    return moduleId;
+  }
+  return {
+    uri: resolved.uri,
+    width: ANDROID_MAP_PIN_IMAGE_DP,
+    height: ANDROID_MAP_PIN_IMAGE_DP,
+    scale: resolved.scale || 1,
+  };
+}
 
 const PIN_IMAGES = {
   general_service: require('../../assets/map-pins/general_service.png'),
@@ -121,18 +142,18 @@ const MY_SHOP_IMAGE = require('../../assets/map-pins/my_shop.png');
 /**
  * @param {object} shop
  * @param {boolean} [selected]
- * @returns {number} Metro asset module id for Marker `image`
+ * @returns {import('react-native').ImageSourcePropType}
  */
 export function resolveAndroidMapPinImage(shop, selected = false) {
   if (shop?.isMyShop) {
-    return MY_SHOP_IMAGE;
+    return asMarkerImage(MY_SHOP_IMAGE);
   }
   const key = resolveShopMapPinKey(shop);
   if (selected && PIN_IMAGES_SELECTED[key]) {
-    return PIN_IMAGES_SELECTED[key];
+    return asMarkerImage(PIN_IMAGES_SELECTED[key]);
   }
   if (shop?.is_verified && PIN_IMAGES_VERIFIED[key]) {
-    return PIN_IMAGES_VERIFIED[key];
+    return asMarkerImage(PIN_IMAGES_VERIFIED[key]);
   }
-  return PIN_IMAGES[key] || PIN_IMAGES.general_service;
+  return asMarkerImage(PIN_IMAGES[key] || PIN_IMAGES.general_service);
 }

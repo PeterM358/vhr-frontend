@@ -371,8 +371,14 @@ export default function ShopDetailScreen({ route, navigation }) {
       );
 
       if (!shopUser) {
-        const vehicleData = await getVehicles(token);
-        setVehicles(vehicleData);
+        try {
+          const vehicleData = await getVehicles(token);
+          setVehicles(vehicleData);
+        } catch (vehicleError) {
+          // Do not fail the whole profile if the vehicles list is unavailable.
+          console.warn('Shop detail: vehicles load failed', vehicleError);
+          setVehicles([]);
+        }
       } else {
         setVehicles([]);
       }
