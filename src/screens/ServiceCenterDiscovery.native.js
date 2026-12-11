@@ -45,7 +45,6 @@ import {
 import {
   filterShopsInMapViewport,
   logMapDiscoveryData,
-  mapRegionToBbox,
   shopHasMappableCoordinates,
   shopStableListId,
 } from '../utils/mapDiscoveryData';
@@ -180,7 +179,6 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
   const sheetSnapRef = useRef(0);
   const lastSelectedListIdRef = useRef(null);
   const viewportDebounceRef = useRef(null);
-  const lastFetchedBboxRef = useRef(null);
   const { isAuthenticated } = useContext(AuthContext);
 
   const focusShopId = route.params?.focusShopId ?? route.params?.shopId ?? null;
@@ -470,7 +468,6 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
           }),
         );
         // Refetch with resolved coords (GPS also flips userLocatedExplicitly for distance UI).
-        lastFetchedBboxRef.current = null;
         await discovery.fetchShops({ mode: 'nearby' });
       } catch {
         if (!cancelled) setGeoHint(t('serviceCenters.geoError'));
@@ -504,24 +501,11 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
     viewportDebounceRef.current = setTimeout(() => {
       setViewportRegion(sanitized);
       viewportDebounceRef.current = null;
-      // City / explicit distance chips own geo scope — skip bbox refetch.
+      // Full pin dump is already in memory — do not refetch/replace shops on every
+      // pan (that caused pins to vanish). Distance/city chips own their own fetches.
       if (citySlug || radiusKm != null) return;
-      const bbox = mapRegionToBbox(sanitized);
-      if (!bbox) return;
-      const prev = lastFetchedBboxRef.current;
-      if (
-        prev
-        && Math.abs(prev.min_lat - bbox.min_lat) < 0.002
-        && Math.abs(prev.max_lat - bbox.max_lat) < 0.002
-        && Math.abs(prev.min_lon - bbox.min_lon) < 0.002
-        && Math.abs(prev.max_lon - bbox.max_lon) < 0.002
-      ) {
-        return;
-      }
-      lastFetchedBboxRef.current = bbox;
-      fetchShops({ mode: 'viewport', ...bbox }).catch(() => {});
     }, VIEWPORT_DEBOUNCE_MS);
-  }, [citySlug, fetchShops, radiusKm]);
+  }, [citySlug, radiusKm]);
 
   const activeAdvancedFilterCount = [
     citySlug,
@@ -627,7 +611,6 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
         );
       }
       autoFitRegionRef.current = true;
-      lastFetchedBboxRef.current = null;
       applyMapRegion(
         sanitizeMapRegion({
           latitude: result.coords[0],

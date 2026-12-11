@@ -20,7 +20,6 @@ import {
   Marker,
   Popup,
   useMap,
-  useMapEvents,
   ZoomControl,
 } from 'react-leaflet';
 import L from 'leaflet';
@@ -103,37 +102,6 @@ function ChangeView({ center, zoom, revision }) {
     lastRevisionRef.current = revision;
     map.setView(center, zoom);
   }, [center, zoom, revision, map]);
-  return null;
-}
-
-const WEB_VIEWPORT_DEBOUNCE_MS = 420;
-
-/** After pan/zoom, refetch pins for the visible bbox (Europe zoom-out). */
-function ViewportBboxFetcher({ enabled, onBbox }) {
-  const timerRef = useRef(null);
-  useMapEvents({
-    moveend: (event) => {
-      if (!enabled || typeof onBbox !== 'function') return;
-      const bounds = event.target.getBounds?.();
-      if (!bounds) return;
-      if (timerRef.current) clearTimeout(timerRef.current);
-      timerRef.current = setTimeout(() => {
-        timerRef.current = null;
-        onBbox({
-          min_lat: bounds.getSouth(),
-          max_lat: bounds.getNorth(),
-          min_lon: bounds.getWest(),
-          max_lon: bounds.getEast(),
-        });
-      }, WEB_VIEWPORT_DEBOUNCE_MS);
-    },
-  });
-  useEffect(
-    () => () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
-    },
-    []
-  );
   return null;
 }
 
@@ -273,23 +241,6 @@ export default function ServiceCenterDiscovery({ partnerMode = false }) {
     loadError,
     authRequired,
   } = discovery;
-
-  const handleViewportBbox = useCallback(
-    (bbox) => {
-      if (citySlug || radiusKm != null) return;
-      if (
-        !bbox
-        || !Number.isFinite(bbox.min_lat)
-        || !Number.isFinite(bbox.max_lat)
-        || !Number.isFinite(bbox.min_lon)
-        || !Number.isFinite(bbox.max_lon)
-      ) {
-        return;
-      }
-      fetchShops({ mode: 'viewport', ...bbox }).catch(() => {});
-    },
-    [citySlug, fetchShops, radiusKm]
-  );
 
   const handleBrandChange = useCallback(
     (value) => {
@@ -968,10 +919,6 @@ export default function ServiceCenterDiscovery({ partnerMode = false }) {
     <MapContainer center={center} zoom={zoom} style={mapStyle} zoomControl={false}>
       <TileLayer attribution="&copy; OpenStreetMap contributors" url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
       <ChangeView center={center} zoom={zoom} revision={viewRevision} />
-      <ViewportBboxFetcher
-        enabled={!citySlug && radiusKm == null}
-        onBbox={handleViewportBbox}
-      />
       {selectedShop ? (
         <FocusMarker
           position={[

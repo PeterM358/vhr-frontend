@@ -29,7 +29,6 @@ import {
   buildCategoryFilterOptions,
   normalizeRepairTypeForFilter,
 } from '../utils/discoveryFilterTaxonomy';
-import { DEFAULT_NEARBY_RADIUS_KM } from '../utils/mapMarkerSpread';
 import { getCurrentShopId } from '../utils/currentShop';
 import { useTranslation } from '../i18n';
 
@@ -305,10 +304,9 @@ export function useServiceCenterDiscovery({
       if (showClosed) filters.show_closed = true;
       if (minRating != null) filters.min_rating = minRating;
       if (selectedBrand) filters.brand = selectedBrand;
-      // Soft nearby radius by default — full national dumps make the map feel stuck.
-      // After the user pans/zooms, lock to viewport bbox so Europe zoom-out works.
-      // City alone → city_slug scope. City + distance → geo circle around city center
-      // (so Bansko + 50km includes nearby shops, not only city_slug matches).
+      // Default = full pin dump (seeded 1k+ shops). Soft nearby hid everything
+      // outside Sofia and made Europe/Bansko look empty. Distance chip / city
+      // still narrow; optional viewport bbox only when explicitly locked.
       const loc = userLocRef.current;
       const hasCityScope = Boolean(currentCitySlug);
       const cityLat = Number(currentCity?.latitude);
@@ -326,26 +324,22 @@ export function useServiceCenterDiscovery({
         filters.radius_km = radiusKm;
         delete filters.city_slug;
       } else if (radiusKm != null && loc) {
-        // Explicit distance chip wins over free pan/zoom bbox.
         filters.lat = loc[0];
         filters.lon = loc[1];
         filters.radius_km = radiusKm;
+      } else if (radiusKm != null) {
+        filters.lat = DISCOVERY_DEFAULT_CENTER.lat;
+        filters.lon = DISCOVERY_DEFAULT_CENTER.lon;
+        filters.radius_km = radiusKm;
       } else if (hasCityScope) {
-        // Keep city_slug already set; no soft GPS radius while city-scoped.
+        // city_slug already set — full city set, no soft GPS radius.
       } else if (viewport) {
         filters.min_lat = viewport.min_lat;
         filters.max_lat = viewport.max_lat;
         filters.min_lon = viewport.min_lon;
         filters.max_lon = viewport.max_lon;
-      } else if (loc) {
-        filters.lat = loc[0];
-        filters.lon = loc[1];
-        filters.radius_km = DEFAULT_NEARBY_RADIUS_KM;
-      } else {
-        filters.lat = DISCOVERY_DEFAULT_CENTER.lat;
-        filters.lon = DISCOVERY_DEFAULT_CENTER.lon;
-        filters.radius_km = DEFAULT_NEARBY_RADIUS_KM;
       }
+      // else: no geo narrow → API returns every operating pin (view=pins).
 
       const headers = hadValidToken ? { Authorization: `Bearer ${token}` } : {};
       const payload = await getServiceCenters(filters, { headers });
