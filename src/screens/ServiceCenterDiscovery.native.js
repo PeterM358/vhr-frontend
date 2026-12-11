@@ -90,7 +90,7 @@ const DEFAULT_REGION = {
   ...regionDeltaForRadiusKm(DEFAULT_NEARBY_RADIUS_KM),
 };
 
-const VIEWPORT_THROTTLE_MS = 80;
+/** Only refresh markers after the gesture ends — mid-pinch remounts crash MapKit. */
 
 const SCREEN_H = Dimensions.get('window').height;
 const COLLAPSED_SHEET_FRACTION = 0.14;
@@ -183,7 +183,7 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
   const autoFitRegionRef = useRef(true);
   const sheetSnapRef = useRef(0);
   const lastSelectedListIdRef = useRef(null);
-  const viewportDebounceRef = useRef(null);
+  const clusteringModeRef = useRef(true);
   const { isAuthenticated } = useContext(AuthContext);
 
   const focusShopId = route.params?.focusShopId ?? route.params?.shopId ?? null;
@@ -332,15 +332,30 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
   );
 
   const mapMarkerItems = useMemo(() => {
-    const items = buildDiscoveryMapMarkerItems(mapShops, viewportRegion);
-    if (!selectedListId) return items;
-    const selected = mapShops.find((shop) => shopListId(shop) === selectedListId);
-    if (!selected) return items;
-    const already = items.some(
-      (item) => item.type === 'shop' && shopListId(item.shop) === selectedListId
-    );
-    if (already) return items;
-    return [{ type: 'shop', shop: selected }, ...items];
+    const built = buildDiscoveryMapMarkerItems(mapShops, viewportRegion, {
+      clustering: clusteringModeRef.current,
+    });
+    clusteringModeRef.current = built.clustering;
+    let items = built.items;
+    if (selectedListId) {
+      const selected = mapShops.find((shop) => shopListId(shop) === selectedListId);
+      if (
+        selected
+        && !items.some((item) => item.type === 'shop' && shopListId(item.shop) === selectedListId)
+      ) {
+        items = [{ type: 'shop', shop: selected }, ...items];
+      }
+    }
+    if (__DEV__) {
+      console.log(
+        '[map-markers]',
+        `mode=${built.clustering ? 'cluster' : 'pins'}`,
+        `inView=${built.inViewCount}`,
+        `mounted=${items.length}`,
+        `delta=${Number(viewportRegion?.latitudeDelta || 0).toFixed(3)}`
+      );
+    }
+    return items;
   }, [mapShops, viewportRegion, selectedListId]);
 
   const visibleMapShops = useMemo(
@@ -501,38 +516,13 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once on open
   }, []);
 
-  useEffect(
-    () => () => {
-      if (viewportDebounceRef.current) clearTimeout(viewportDebounceRef.current);
-    },
-    []
-  );
-
-  const syncViewportForMarkers = useCallback((region) => {
-    const sanitized = sanitizeMapRegion(region);
-    if (viewportDebounceRef.current) return;
-    viewportDebounceRef.current = setTimeout(() => {
-      viewportDebounceRef.current = null;
-    }, VIEWPORT_THROTTLE_MS);
-    setViewportRegion(sanitized);
-  }, []);
-
-  const handleRegionChange = useCallback(
-    (region) => {
-      if (skipNextRegionSyncRef.current) return;
-      // Throttled cull/cluster while pinching — waiting for "complete" kept 1k markers mounted.
-      syncViewportForMarkers(region);
-    },
-    [syncViewportForMarkers]
-  );
-
   const handleRegionChangeComplete = useCallback((region) => {
     if (skipNextRegionSyncRef.current) {
       skipNextRegionSyncRef.current = false;
       return;
     }
     autoFitRegionRef.current = false;
-    // Uncontrolled MapView: mirror camera for marker cull/cluster only.
+    // Update markers ONLY when the gesture ends. Mid-pinch remount storms crash MapKit.
     setViewportRegion(sanitizeMapRegion(region));
   }, []);
 
@@ -944,7 +934,6 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
           style={styles.map}
           initialRegion={DEFAULT_REGION}
           onMapReady={handleMapReady}
-          onRegionChange={handleRegionChange}
           onRegionChangeComplete={handleRegionChangeComplete}
           onPress={dismissSearchKeyboard}
           mapPadding={{

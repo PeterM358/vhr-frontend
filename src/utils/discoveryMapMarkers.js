@@ -1,21 +1,21 @@
 /**
- * Build crash-safe map marker items from a full pin dump.
- * Europe zoom → grid clusters; street zoom → viewport-culled individual pins.
+ * Crash-safe discovery markers from a full pin dump.
+ * Europe → grid clusters; close zoom → viewport-culled individual PNG pins.
+ * Never mount 1k+ Marker views (MapKit native crash).
  */
 
 import { shopMapCoordinate, parseShopCoordinate } from './mapMarkerSpread';
 
-/**
- * Below this latitudeDelta, clusters dissolve into colorful category pins.
- * ~0.65 ≈ 70 km — city / metro zoom already shows shared pin colors.
- */
-export const CLUSTER_LAT_DELTA = 0.65;
+/** Enter individual pins below this (≈45 km). */
+export const CLUSTER_EXIT_DELTA = 0.4;
 
-/** Hard cap so MapKit / Google Maps never mounts 1k+ Marker views. */
-export const MAX_INDIVIDUAL_MARKERS = 120;
+/** Re-enter clusters above this (hysteresis — avoids thrash at the threshold). */
+export const CLUSTER_ENTER_DELTA = 0.75;
 
-/** Soft pad around the camera so edge pins do not pop in/out. */
-const VIEWPORT_PAD = 0.18;
+/** Hard cap on individual Marker views. */
+export const MAX_INDIVIDUAL_MARKERS = 80;
+
+const VIEWPORT_PAD = 0.2;
 
 function regionBounds(region, padFraction = VIEWPORT_PAD) {
   if (!region) return null;
@@ -55,15 +55,27 @@ function inBounds(coord, bounds) {
 }
 
 /**
- * @param {object[]} shops spread/mappable shop rows
- * @param {object|null} region current map camera
- * @returns {Array<{ type: 'shop', shop: object } | { type: 'cluster', id: string, count: number, latitude: number, longitude: number, shops: object[] }>}
+ * @param {boolean} currentlyClustering previous mode (hysteresis)
  */
-export function buildDiscoveryMapMarkerItems(shops, region) {
-  const list = Array.isArray(shops) ? shops : [];
-  if (!list.length) return [];
+export function shouldUseClusters(latDelta, inViewCount, currentlyClustering) {
+  const delta = Number.isFinite(latDelta) ? latDelta : CLUSTER_ENTER_DELTA;
+  if (inViewCount > MAX_INDIVIDUAL_MARKERS) return true;
+  if (currentlyClustering) {
+    return delta >= CLUSTER_EXIT_DELTA;
+  }
+  return delta >= CLUSTER_ENTER_DELTA;
+}
 
-  const latDelta = parseShopCoordinate(region?.latitudeDelta) || CLUSTER_LAT_DELTA;
+/**
+ * @param {object[]} shops
+ * @param {object|null} region
+ * @param {{ clustering?: boolean }} [options]
+ */
+export function buildDiscoveryMapMarkerItems(shops, region, options = {}) {
+  const list = Array.isArray(shops) ? shops : [];
+  if (!list.length) return { items: [], clustering: false, inViewCount: 0 };
+
+  const latDelta = parseShopCoordinate(region?.latitudeDelta) || CLUSTER_ENTER_DELTA;
   const bounds = regionBounds(region);
   const inView = [];
   for (const shop of list) {
@@ -73,14 +85,24 @@ export function buildDiscoveryMapMarkerItems(shops, region) {
     inView.push({ shop, coord });
   }
 
-  // Street / metro: individual PNG pins, hard-capped.
-  if (latDelta < CLUSTER_LAT_DELTA) {
-    const capped = inView.slice(0, MAX_INDIVIDUAL_MARKERS);
-    return capped.map(({ shop }) => ({ type: 'shop', shop }));
+  const clustering = shouldUseClusters(
+    latDelta,
+    inView.length,
+    Boolean(options.clustering)
+  );
+
+  if (!clustering) {
+    return {
+      clustering: false,
+      inViewCount: inView.length,
+      items: inView.slice(0, MAX_INDIVIDUAL_MARKERS).map(({ shop }) => ({
+        type: 'shop',
+        shop,
+      })),
+    };
   }
 
-  // Zoomed out: grid clusters so Europe never mounts 1k+ Markers.
-  const cell = Math.max(latDelta / 10, 0.35);
+  const cell = Math.max(latDelta / 8, 0.45);
   const buckets = new Map();
   for (const row of inView) {
     const gy = Math.floor(row.coord.latitude / cell);
@@ -112,10 +134,10 @@ export function buildDiscoveryMapMarkerItems(shops, region) {
       shops: bucket.shops,
     });
   }
-  return items;
+
+  return { clustering: true, inViewCount: inView.length, items };
 }
 
-/** Camera region that fits a cluster’s member shops. */
 export function regionForClusterShops(shops, fallback) {
   const coords = [];
   for (const shop of shops || []) {
@@ -129,14 +151,10 @@ export function regionForClusterShops(shops, fallback) {
   const maxLat = Math.max(...lats);
   const minLon = Math.min(...lons);
   const maxLon = Math.max(...lons);
-  const midLat = (minLat + maxLat) / 2;
-  const midLon = (minLon + maxLon) / 2;
-  const latDelta = Math.max((maxLat - minLat) * 1.6, 0.04);
-  const lonDelta = Math.max((maxLon - minLon) * 1.6, 0.04);
   return {
-    latitude: midLat,
-    longitude: midLon,
-    latitudeDelta: latDelta,
-    longitudeDelta: lonDelta,
+    latitude: (minLat + maxLat) / 2,
+    longitude: (minLon + maxLon) / 2,
+    latitudeDelta: Math.max((maxLat - minLat) * 1.7, 0.05),
+    longitudeDelta: Math.max((maxLon - minLon) * 1.7, 0.05),
   };
 }
