@@ -83,6 +83,16 @@ const SEED_CATEGORIES = [
     },
   },
   {
+    key: 'auto_glass',
+    mapPinKey: 'glass_repair',
+    icon: 'car-windshield',
+    names: { en: 'Auto glass', bg: 'Автостъкла' },
+    slugs: {
+      bg: 'avtostakla', en: 'auto-glass', de: 'autoglas',
+      fr: 'vitrage-automobile', it: 'vetri-auto', es: 'lunas-coche',
+    },
+  },
+  {
     key: 'auto_electrician',
     mapPinKey: 'diagnostics',
     icon: 'stethoscope',

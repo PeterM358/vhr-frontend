@@ -42,9 +42,11 @@ export function shopHasMappableCoordinates(shop) {
 }
 
 /**
- * Shops whose coordinates fall inside the current map region bounds.
+ * Shops whose coordinates fall inside the *visible* map (optional chrome insets).
+ * bottomCoverFraction / topCoverFraction are 0–1 of latitudeDelta — sheet and
+ * search chrome cover those bands so “4 in this area” matches pins you can see.
  */
-export function filterShopsInMapViewport(shops, region) {
+export function filterShopsInMapViewport(shops, region, options = {}) {
   if (!region || !Array.isArray(shops) || shops.length === 0) return shops || [];
   const lat = parseShopCoordinate(region.latitude);
   const lon = parseShopCoordinate(region.longitude);
@@ -61,10 +63,13 @@ export function filterShopsInMapViewport(shops, region) {
     return shops;
   }
 
+  const bottomCover = Math.min(0.5, Math.max(0, Number(options.bottomCoverFraction) || 0));
+  const topCover = Math.min(0.45, Math.max(0, Number(options.topCoverFraction) || 0));
   const halfLat = latDelta / 2;
   const halfLon = lonDelta / 2;
-  const minLat = lat - halfLat;
-  const maxLat = lat + halfLat;
+  // North-up: screen bottom ≈ south → raise minLat; top chrome → lower maxLat.
+  const minLat = lat - halfLat + latDelta * bottomCover;
+  const maxLat = lat + halfLat - latDelta * topCover;
   const minLon = lon - halfLon;
   const maxLon = lon + halfLon;
 

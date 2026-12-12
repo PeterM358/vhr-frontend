@@ -24,6 +24,7 @@ import { loadShopDetailWithOptionalSeo, syncShopDetailWebUrl } from '../api/seo'
 import { Text, Button, ActivityIndicator, useTheme, Chip, Divider } from 'react-native-paper';
 import ScreenBackground from '../components/ScreenBackground';
 import AppNavigationBar from '../components/common/AppNavigationBar';
+import CompactLanguageSelector from '../components/common/CompactLanguageSelector';
 import PartnerAppHeader from '../components/partner/PartnerAppHeader';
 import { useScrollShadow } from '../hooks/useScrollShadow';
 import AppCard from '../components/ui/AppCard';
@@ -799,6 +800,13 @@ export default function ShopDetailScreen({ route, navigation }) {
           iconOnlyBack={canGoBack || Boolean(returnTo)}
           variant="transparent"
           scrolled={scrolled}
+          rightAction={
+            <CompactLanguageSelector
+              variant="dark"
+              compact
+              presentation="modal"
+            />
+          }
         />
       )}
       <ScrollView

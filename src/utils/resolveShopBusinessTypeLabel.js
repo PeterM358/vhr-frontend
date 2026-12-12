@@ -30,7 +30,7 @@ const MAP_PIN_TO_BUSINESS_CATEGORY = {
   ev_service: 'car_repair',
   van_service: 'car_repair',
   paint_shop: 'body_shop',
-  glass_repair: 'body_shop',
+  glass_repair: 'auto_glass',
   battery_shop: 'auto_electrician',
   battery_assistance: 'roadside_assistance',
   towing: 'roadside_assistance',

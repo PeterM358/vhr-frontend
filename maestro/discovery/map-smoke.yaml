@@ -1,0 +1,103 @@
+# Discovery map regression — MUST catch “tap pin → city zoom → one purple stack”.
+# Asserts map MODE (pins vs cluster), not only chrome. Screenshots are the visual gate.
+appId: com.mihailovv.vhrfrontend
+---
+- launchApp
+- tapOn:
+    text: "Dismiss"
+    optional: true
+- tapOn:
+    text: "Cancel"
+    optional: true
+- tapOn:
+    text: "Browse service centers"
+    optional: true
+- extendedWaitUntil:
+    visible: "Filters"
+    timeout: 30000
+- swipe:
+    start: "50%,78%"
+    end: "50%,94%"
+    duration: 300
+
+# 1) Europe — city bubbles
+- tapOn:
+    id: "dev-map-europe"
+- waitForAnimationToEnd:
+    timeout: 4500
+- takeScreenshot: 01-europe-clusters
+# Sheet badge encodes mode: m72C = clusters, m12P = pins (catches pin-stack tragedy)
+- extendedWaitUntil:
+    visible: ".*· m[0-9]+C.*"
+    timeout: 10000
+- assertVisible: "Filters"
+
+# 2) Expand Sofia cluster — must land in PIN mode (neighborhood), not city overview
+- tapOn:
+    id: "dev-map-expand-cluster"
+- waitForAnimationToEnd:
+    timeout: 5500
+- takeScreenshot: 02-cluster-expanded
+- extendedWaitUntil:
+    visible: ".*· m[0-9]+P.*"
+    timeout: 10000
+
+# 3) Select Toshko — street pins with neighbors (icons stay)
+- tapOn:
+    id: "dev-map-toshko"
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 03-toshko-selected
+- assertVisible: ".*· m[0-9]+P.*"
+- assertVisible:
+    id: "dev-map-toshko"
+
+# 3b) Pan — still pins
+- swipe:
+    start: "55%,42%"
+    end: "28%,42%"
+    duration: 450
+- waitForAnimationToEnd:
+    timeout: 3500
+- takeScreenshot: 03b-after-pan
+- assertVisible: ".*· m[0-9]+P.*"
+- assertVisible:
+    id: "dev-map-toshko"
+- swipe:
+    start: "28%,42%"
+    end: "55%,42%"
+    duration: 450
+- waitForAnimationToEnd:
+    timeout: 3500
+- takeScreenshot: 03c-pan-back
+
+# 4) Zoom OUT to city — MUST return to CLUSTER mode (never 174·m13 one stack)
+- tapOn:
+    id: "dev-map-zoomout"
+- waitForAnimationToEnd:
+    timeout: 4500
+- takeScreenshot: 04-zoomout-must-cluster
+- extendedWaitUntil:
+    visible: ".*· m[0-9]+C.*"
+    timeout: 10000
+- assertVisible: "Filters"
+
+# 5) Sofia metro control — still clusters while selection card may remain
+- tapOn:
+    id: "dev-map-sofia"
+- waitForAnimationToEnd:
+    timeout: 4500
+- takeScreenshot: 05-sofia-clusters
+- assertVisible: ".*· m[0-9]+C.*"
+
+# 6) Re-select Toshko from city — must zoom IN to pins again (tap-pin tragedy gate)
+- tapOn:
+    id: "dev-map-toshko"
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 06-reselect-from-city
+- extendedWaitUntil:
+    visible: ".*· m[0-9]+P.*"
+    timeout: 10000
+- assertVisible:
+    id: "dev-map-toshko"

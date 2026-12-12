@@ -31,6 +31,8 @@ import { translateRepairTypeLabel, translateFuelTypeLabel } from '../utils/trans
 export { translateFuelTypeLabel };
 
 export const STORAGE_KEY_LOCALE = '@veversal_locale';
+/** Set when the user picks a language in UI — blocks soft IP/market overrides. */
+export const STORAGE_KEY_LOCALE_EXPLICIT = '@veversal_locale_explicit';
 export const DEFAULT_LOCALE = 'en';
 export const SUPPORTED_LOCALES = ['en', 'bg', 'de', 'it', 'fr', 'es'];
 
@@ -205,32 +207,58 @@ export function getLocale() {
   return moduleLocale;
 }
 
+async function isLocaleExplicitlyChosen() {
+  try {
+    const flag = await AsyncStorage.getItem(STORAGE_KEY_LOCALE_EXPLICIT);
+    return flag === '1';
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Soft BG default for Bulgarian market when the user has not picked a language.
+ * Many BG users keep the phone UI in English — device `en` must not lock them out.
+ */
+function resolveNativeSoftDefault() {
+  const fromDevice = readNativeDeviceLocale();
+  const fromMarket = readMarketFallbackLocale();
+  if (fromMarket === 'bg' && (!fromDevice || fromDevice === 'en')) {
+    return 'bg';
+  }
+  if (fromDevice) return fromDevice;
+  if (fromMarket) return fromMarket;
+  return DEFAULT_LOCALE;
+}
+
 export async function loadPersistedLocale() {
   try {
     const fromWeb = readWebLocale();
     if (!fromWeb || !SUPPORTED_LOCALES.includes(fromWeb)) {
       const stored = await AsyncStorage.getItem(STORAGE_KEY_LOCALE);
+      const explicit = await isLocaleExplicitlyChosen();
       if (stored && SUPPORTED_LOCALES.includes(stored)) {
+        // Migrate: auto-saved English on a BG-timezone install → Bulgarian
+        // until the user explicitly chooses a language.
+        if (
+          stored === 'en'
+          && !explicit
+          && readMarketFallbackLocale() === 'bg'
+        ) {
+          setModuleLocale('bg');
+          writeWebLocale('bg');
+          AsyncStorage.setItem(STORAGE_KEY_LOCALE, 'bg').catch(() => {});
+          return 'bg';
+        }
         setModuleLocale(stored);
         writeWebLocale(stored);
         return stored;
       }
-      const fromDevice = readNativeDeviceLocale();
-      if (fromDevice) {
-        setModuleLocale(fromDevice);
-        writeWebLocale(fromDevice);
-        AsyncStorage.setItem(STORAGE_KEY_LOCALE, fromDevice).catch(() => {});
-        return fromDevice;
-      }
-      const fromMarket = readMarketFallbackLocale();
-      if (fromMarket) {
-        setModuleLocale(fromMarket);
-        writeWebLocale(fromMarket);
-        AsyncStorage.setItem(STORAGE_KEY_LOCALE, fromMarket).catch(() => {});
-        return fromMarket;
-      }
-      setModuleLocale(DEFAULT_LOCALE);
-      return DEFAULT_LOCALE;
+      const soft = resolveNativeSoftDefault();
+      setModuleLocale(soft);
+      writeWebLocale(soft);
+      AsyncStorage.setItem(STORAGE_KEY_LOCALE, soft).catch(() => {});
+      return soft;
     }
 
     // If URL has a prefix, immediately sync persisted storage to URL language.
@@ -268,16 +296,31 @@ export async function loadPersistedLocale() {
   return DEFAULT_LOCALE;
 }
 
-export async function persistLocale(locale) {
+export async function persistLocale(locale, { explicit = true } = {}) {
   const next = SUPPORTED_LOCALES.includes(locale) ? locale : DEFAULT_LOCALE;
   setModuleLocale(next);
   writeWebLocale(next);
   try {
     await AsyncStorage.setItem(STORAGE_KEY_LOCALE, next);
+    if (explicit) {
+      await AsyncStorage.setItem(STORAGE_KEY_LOCALE_EXPLICIT, '1');
+    }
   } catch {
     // non-fatal
   }
   return next;
+}
+
+/**
+ * Soft locale from IP/geo country when the user has not chosen a language yet.
+ * BG IP → Bulgarian UI (map chrome + shop profiles use the same i18n).
+ */
+export async function applySoftLocaleFromCountry(countryCode) {
+  const cc = String(countryCode || '').trim().toUpperCase();
+  if (cc !== 'BG') return getLocale();
+  if (await isLocaleExplicitlyChosen()) return getLocale();
+  if (getLocale() === 'bg') return 'bg';
+  return persistLocale('bg', { explicit: false });
 }
 
 const I18nContext = createContext({
