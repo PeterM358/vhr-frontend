@@ -15,9 +15,16 @@ import { resolveShopBusinessTypeLabel } from '../../utils/resolveShopBusinessTyp
 import { translateRepairTypeLabels, translateVehicleTypePublicLabels } from '../../utils/translateShopTypeLabels';
 import DISCOVERY_MOBILE, { discoveryMinFont } from './discoveryMobileTokens';
 
-function PanelActionButton({ label, icon, onPress, primary = false }) {
+function PanelActionButton({
+  label,
+  icon,
+  onPress,
+  primary = false,
+  testID,
+}) {
   return (
     <Pressable
+      testID={testID}
       onPress={onPress}
       style={({ pressed }) => [
         styles.actionBtn,
@@ -72,9 +79,9 @@ export default function DiscoverySelectedServicePanel({
   const hasRating = shop.average_rating > 0;
 
   return (
-    <View style={styles.panel}>
+    <View style={styles.panel} testID="discovery-selected-panel">
       <View style={styles.headerRow}>
-        <Text style={styles.name} numberOfLines={2}>
+        <Text style={styles.name} numberOfLines={2} testID="discovery-selected-name">
           {shop.name}
         </Text>
         <Pressable
@@ -148,6 +155,7 @@ export default function DiscoverySelectedServicePanel({
       <View style={styles.actions}>
         {onRequestService ? (
           <PanelActionButton
+            testID="discovery-request-service"
             label={t('serviceCenters.requestService')}
             icon="wrench-outline"
             onPress={onRequestService}

@@ -8,6 +8,8 @@ UDID="${1:-00008140-001938D90EC2801C}"
 SCHEME="vhrfrontend"
 BUNDLE_ID="com.mihailovv.vhrfrontend"
 DERIVED="$ROOT/ios/build/DeviceDebug"
+# VEVERSAL LTD EOOD — same team as EAS / App Store Connect
+TEAM_ID="${APPLE_TEAM_ID:-GR95RKY24P}"
 
 cd "$ROOT"
 
@@ -17,6 +19,12 @@ xcrun devicectl list devices | grep -i "$UDID" || {
   exit 1
 }
 
+echo "==> Ensuring Pods deployment targets >= 15.1 (Xcode 27)"
+(
+  cd "$ROOT/ios"
+  pod install
+)
+
 echo "==> Building Debug for device (Xcode local, no EAS)"
 xcodebuild \
   -workspace "$ROOT/ios/vhrfrontend.xcworkspace" \
@@ -25,6 +33,7 @@ xcodebuild \
   -destination "id=$UDID" \
   -derivedDataPath "$DERIVED" \
   -allowProvisioningUpdates \
+  DEVELOPMENT_TEAM="$TEAM_ID" \
   CODE_SIGN_STYLE=Automatic \
   build
 

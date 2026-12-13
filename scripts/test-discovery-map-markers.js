@@ -6,18 +6,14 @@
 const assert = require('assert');
 const path = require('path');
 
-/** Mirrors src/utils/discoveryMapMarkers.js — MapKit-safe policy. */
+/** Mirrors src/utils/discoveryMapMarkers.js — cluster only at continent zoom. */
 function shouldUseClusters(latDelta, inViewCount, currentlyClustering, {
-  exitDelta = 1.05,
   enterDelta = 1.45,
-  maxIndividual = 180,
-  safePinCount = 12,
-  metroDelta = 0.2,
+  exitDelta = 1.05,
 } = {}) {
   if (latDelta >= enterDelta) return true;
-  if (inViewCount > safePinCount && latDelta >= metroDelta) return true;
-  if (inViewCount > maxIndividual && latDelta >= exitDelta) return true;
-  if (currentlyClustering && latDelta >= metroDelta) return true;
+  if (latDelta >= exitDelta) return true;
+  if (currentlyClustering && latDelta >= exitDelta) return true;
   return false;
 }
 
@@ -45,20 +41,19 @@ clustering = shouldUseClusters(2.0, 500, clustering);
 assert.strictEqual(clustering, true, 'europe stays clustered');
 
 clustering = shouldUseClusters(0.12, 40, true);
-assert.strictEqual(clustering, false, 'street zoom exits cluster mode to pins');
+assert.strictEqual(clustering, false, 'Sofia street → pins even if dense (overlap OK)');
 
 clustering = shouldUseClusters(0.28, 169, true);
-assert.strictEqual(clustering, true, 'Sofia metro while clustered stays clustered — MapKit safe');
+assert.strictEqual(clustering, false, 'Sofia metro → all pins, not one 139 bubble');
 
 clustering = shouldUseClusters(0.35, 169, false);
-assert.strictEqual(
-  clustering,
-  true,
-  'metro/overview after select must re-cluster — not 174·m13 one purple stack'
-);
+assert.strictEqual(clustering, false, 'Sofia overview → pins');
 
-clustering = shouldUseClusters(0.12, 40, false);
-assert.strictEqual(clustering, false, 'street zoom after select stays on category pins');
+clustering = shouldUseClusters(1.2, 500, false);
+assert.strictEqual(clustering, true, 'country zoom → city bubbles');
+
+clustering = shouldUseClusters(0.12, 12, false);
+assert.strictEqual(clustering, false, 'street zoom stays on pins');
 
 function markerViewportPad(latDelta) {
   const delta = Number.isFinite(latDelta) && latDelta > 0 ? latDelta : 1;
@@ -73,6 +68,57 @@ assert.ok(markerViewportPad(0.03) < 2, 'street pad must not pull in whole city')
 
 clustering = shouldUseClusters(1.6, 40, false);
 assert.strictEqual(clustering, true, 'wide zoom enters city clusters');
+
+/** Mirrors pickDistributedPinItems — grid over shop bbox, multi per cell. */
+function pickDistributedPinItems(inView, { pinCap = 28 } = {}) {
+  const onScreen = inView;
+  if (onScreen.length <= pinCap) return onScreen.map((r) => r.shop);
+  const minLat = Math.min(...onScreen.map((r) => r.coord.latitude));
+  const maxLat = Math.max(...onScreen.map((r) => r.coord.latitude));
+  const minLon = Math.min(...onScreen.map((r) => r.coord.longitude));
+  const maxLon = Math.max(...onScreen.map((r) => r.coord.longitude));
+  const spanLat = Math.max(maxLat - minLat, 1e-6);
+  const spanLon = Math.max(maxLon - minLon, 1e-6);
+  const side = Math.max(4, Math.min(7, Math.round(Math.sqrt(pinCap))));
+  const maxPerCell = Math.max(1, Math.ceil(pinCap / (side * side * 0.55)));
+  const cells = new Map();
+  for (const row of onScreen) {
+    const gy = Math.min(side - 1, Math.floor(((row.coord.latitude - minLat) / spanLat) * side));
+    const gx = Math.min(side - 1, Math.floor(((row.coord.longitude - minLon) / spanLon) * side));
+    const key = `${gy}:${gx}`;
+    const cellLat = minLat + ((gy + 0.5) / side) * spanLat;
+    const cellLon = minLon + ((gx + 0.5) / side) * spanLon;
+    const d = Math.hypot(row.coord.latitude - cellLat, row.coord.longitude - cellLon);
+    if (!cells.has(key)) cells.set(key, []);
+    cells.get(key).push({ row, d });
+  }
+  const picked = [];
+  for (const bucket of cells.values()) {
+    bucket.sort((a, b) => a.d - b.d);
+    for (let i = 0; i < Math.min(maxPerCell, bucket.length); i += 1) {
+      picked.push(bucket[i].row.shop);
+      if (picked.length >= pinCap) break;
+    }
+    if (picked.length >= pinCap) break;
+  }
+  return picked.slice(0, pinCap);
+}
+
+const sofiaShops = [];
+for (let i = 0; i < 169; i += 1) {
+  sofiaShops.push({
+    shop: { id: i, list_id: `shop-${i}` },
+    coord: {
+      latitude: 42.62 + (i % 13) * 0.012,
+      longitude: 23.20 + Math.floor(i / 13) * 0.012,
+    },
+  });
+}
+const distributed = pickDistributedPinItems(sofiaShops, { pinCap: 28 });
+assert.ok(distributed.length >= 20, 'Sofia grid must mount many pins');
+assert.ok(distributed.length <= 28, 'Sofia grid respects pin cap');
+const lats = distributed.map((s) => sofiaShops.find((r) => r.shop.id === s.id).coord.latitude);
+assert.ok(Math.max(...lats) - Math.min(...lats) > 0.08, 'pins must span Sofia, not downtown stack');
 
 assert.strictEqual(normalizeCityKey({ city_name: 'Sofia' }), 'city:sofia');
 assert.strictEqual(

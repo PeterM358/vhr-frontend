@@ -2,6 +2,11 @@ import Expo
 import FirebaseCore
 import React
 import ReactAppDependencyProvider
+// @generated begin react-native-maps-import - expo config plugin
+#if canImport(GoogleMaps)
+import GoogleMaps
+#endif
+// @generated end react-native-maps-import
 
 @UIApplicationMain
 public class AppDelegate: ExpoAppDelegate {
@@ -19,6 +24,15 @@ public class AppDelegate: ExpoAppDelegate {
     if FirebaseApp.app() == nil {
       FirebaseApp.configure()
     }
+
+    // @generated begin react-native-maps-init - expo config plugin
+#if canImport(GoogleMaps)
+    if let mapsKey = Bundle.main.object(forInfoDictionaryKey: "GMSApiKey") as? String,
+       !mapsKey.isEmpty {
+      GMSServices.provideAPIKey(mapsKey)
+    }
+#endif
+    // @generated end react-native-maps-init
 
     let delegate = ReactNativeDelegate()
     let factory = ExpoReactNativeFactory(delegate: delegate)

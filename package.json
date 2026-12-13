@@ -32,6 +32,8 @@
     "test:partner-subscription-bank": "node scripts/test-partner-subscription-bank.js",
     "test:operation-icons": "node scripts/test-operation-icons.js",
     "test:discovery-filters": "node scripts/test-discovery-filter-taxonomy.js",
+    "test:discovery-map": "node scripts/test-discovery-map-markers.js",
+    "test:discovery-map:maestro": "bash scripts/run-discovery-map-maestro.sh",
     "test:pickup-calendar": "node scripts/test-pickup-calendar-ux.js",
     "test": "node scripts/test-analytics-consent.js && node scripts/test-google-maps-dir-url.js",
     "test:consent": "node scripts/test-analytics-consent.js",

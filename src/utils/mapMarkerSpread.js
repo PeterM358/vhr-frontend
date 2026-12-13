@@ -2,11 +2,16 @@
 const OFFSET_STEP = 0.00008;
 
 /**
- * Default nearby-first map scope on discovery load.
- * Was 75 km (Sofia metro only) — Bansko and most BG cities never appeared until
- * a successful Europe bbox refetch. ~200 km from Sofia covers Bansko + wide BG.
+ * Data soft-radius when fetching nearby shops (not the camera frame).
+ * Wider than the first-open camera so sheet/list still has regional context.
  */
 export const DEFAULT_NEARBY_RADIUS_KM = 200;
+
+/**
+ * First-open / GPS camera — metro around the user (~Sofia region).
+ * Was 200 km via DEFAULT_NEARBY which painted Serbia/Greece on iOS.
+ */
+export const FIRST_OPEN_RADIUS_KM = 35;
 
 /** Camera zoom when user taps Locate — neighborhood, not half of Bulgaria. */
 export const LOCATE_ME_RADIUS_KM = 8;
@@ -21,7 +26,7 @@ export const SOFIA_FALLBACK_COORD = { latitude: 42.6977, longitude: 23.3219 };
  * near-zero deltas cannot blank Android tiles.
  * ~0.0025 ≈ 280 m — still “few shops”, safer than street-max for MapKit.
  */
-export const MIN_MAP_REGION_DELTA = 0.0025;
+export const MIN_MAP_REGION_DELTA = 0.01; // restored conservative floor (~1.1 km) — Dec-11 look
 
 /** Cap so zoom-out can cover continental Europe (~80° span). */
 export const MAX_MAP_REGION_DELTA = 80;
@@ -172,7 +177,7 @@ export function regionForMapPoints(points, { userLocation = null } = {}) {
  */
 export function buildDiscoveryMapRegion(
   shops,
-  { userLocation = null, matchedCity = null, nearbyRadiusKm = DEFAULT_NEARBY_RADIUS_KM } = {}
+  { userLocation = null, matchedCity = null, nearbyRadiusKm = FIRST_OPEN_RADIUS_KM } = {}
 ) {
   const anchor = resolveDiscoveryMapAnchor(userLocation, matchedCity, shops);
   return {
@@ -182,7 +187,7 @@ export function buildDiscoveryMapRegion(
 }
 
 /** Map region for a matched discovery city (API row or slug fallback). */
-export function resolveCityMapRegion(city, nearbyRadiusKm = DEFAULT_NEARBY_RADIUS_KM) {
+export function resolveCityMapRegion(city, nearbyRadiusKm = FIRST_OPEN_RADIUS_KM) {
   if (!city) return null;
   const coord = shopMapCoordinate(city);
   const slug = String(city.slug_en || city.slug_bg || '').toLowerCase();

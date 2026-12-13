@@ -14,7 +14,7 @@ import {
   Dimensions,
   InteractionManager,
 } from 'react-native';
-import MapView, { Marker } from 'react-native-maps';
+import { Marker } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -38,7 +38,7 @@ import {
   parseShopCoordinate,
   MIN_MAP_REGION_DELTA,
   MAX_MAP_REGION_DELTA,
-  DEFAULT_NEARBY_RADIUS_KM,
+  FIRST_OPEN_RADIUS_KM,
   LOCATE_ME_RADIUS_KM,
   regionDeltaForRadiusKm,
   SOFIA_FALLBACK_COORD,
@@ -54,10 +54,24 @@ import {
   buildDiscoveryMapMarkerItems,
   ensureNearbyShopMarkers,
   ensureSelectedShopMarker,
+  inferDiscoveryHierarchy,
+  normalizeCitySlug,
+  normalizeCountryKey,
   regionForClusterShops,
   regionForSelectedShop,
+  COUNTRY_COLLAPSE_DELTA,
+  CITY_PIN_EXIT_DELTA,
 } from '../utils/discoveryMapMarkers';
 import DiscoveryClusterMarker from '../components/maps/DiscoveryClusterMarker';
+import DiscoveryMapCanvas from '../components/maps/DiscoveryMapCanvas';
+import DiscoveryMapTypeChips from '../components/maps/DiscoveryMapTypeChips';
+import {
+  SimpleDiscoveryClusterPinMemo,
+  SimpleDiscoveryShopPinMemo,
+  buildSimpleShopMarkerKey,
+} from '../components/maps/SimpleDiscoveryMapMarkers';
+import { discoveryMapPlatform } from '../utils/discoveryMapPlatform';
+import { resolveShopMapPinKey } from '../utils/resolveShopMapPin';
 import { openShopInMaps } from '../utils/shopMapsLink';
 import { resolveDiscoveryUserLocation } from '../utils/discoveryUserLocation';
 import { fetchApproxGeoFromIp } from '../utils/approxClientGeo';
@@ -95,7 +109,7 @@ import { useTranslation } from '../i18n';
 
 const DEFAULT_REGION = {
   ...SOFIA_FALLBACK_COORD,
-  ...regionDeltaForRadiusKm(DEFAULT_NEARBY_RADIUS_KM),
+  ...regionDeltaForRadiusKm(FIRST_OPEN_RADIUS_KM),
 };
 
 /** Only refresh markers after the gesture ends — mid-pinch remounts crash MapKit. */
@@ -191,7 +205,7 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
   const autoFitRegionRef = useRef(true);
   const sheetSnapRef = useRef(0);
   const lastSelectedListIdRef = useRef(null);
-  const clusteringModeRef = useRef(true);
+  const clusteringModeRef = useRef(false);
   /** Stable pin ids across zooms — avoids MapKit remount blanks. */
   const stickyPinIdsRef = useRef([]);
   /** After select/expand, fit ≤12 pins into the chrome-free map face once. */
@@ -217,6 +231,14 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
   const [geoHint, setGeoHint] = useState('');
   const [viewportRegion, setViewportRegion] = useState(DEFAULT_REGION);
   const [currentShopId, setCurrentShopId] = useState(null);
+  /**
+   * Sticky hierarchy: tap country → cities; tap city → pins.
+   * Seed Sofia — DEFAULT_REGION is Sofia; Browse must show pins without tapping SOF.
+   */
+  const [expandedCountryKey, setExpandedCountryKey] = useState('bg');
+  const [focusedCityKey, setFocusedCityKey] = useState('sofia');
+  /** Client-side type chips (category PNG filter) — not the sheet category slug. */
+  const [selectedMapPinKey, setSelectedMapPinKey] = useState(null);
 
   const {
     shops,
@@ -337,13 +359,18 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
     [mappableShops, userLocation, userLocatedExplicitly]
   );
 
+  const markerSourceShops = useMemo(() => {
+    if (!selectedMapPinKey) return mapShops;
+    return mapShops.filter((shop) => resolveShopMapPinKey(shop) === selectedMapPinKey);
+  }, [mapShops, selectedMapPinKey]);
+
   // Sheet “in this area” follows the camera. Marker views are viewport-culled;
   // wide zoom may cluster — mounting 1k+ MapKit markers still SIGABRTs.
   // Match pins to what is actually visible above sheet + search chrome.
   const mapChromeInsets = useMemo(
     () => ({
-      bottomCoverFraction: COLLAPSED_SHEET_FRACTION + 0.04,
-      topCoverFraction: 0.22,
+      bottomCoverFraction: discoveryMapPlatform.bottomCoverFraction,
+      topCoverFraction: discoveryMapPlatform.topCoverFraction,
     }),
     []
   );
@@ -354,22 +381,29 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
   );
 
   const mapMarkerItems = useMemo(() => {
-    const built = buildDiscoveryMapMarkerItems(mapShops, viewportRegion, {
+    const built = buildDiscoveryMapMarkerItems(markerSourceShops, viewportRegion, {
       clustering: clusteringModeRef.current,
+      forcePins: discoveryMapPlatform.forcePins,
+      pinCap: discoveryMapPlatform.pinCap,
       stickyPinIds: stickyPinIdsRef.current,
-      ...mapChromeInsets,
+      expandedCountryKey,
+      focusedCityKey,
+      // Platform-specific chrome cull — Android must not wipe country zoom to m0P.
+      bottomCoverFraction: discoveryMapPlatform.bottomCoverFraction,
+      topCoverFraction: discoveryMapPlatform.topCoverFraction,
     });
-    clusteringModeRef.current = built.clustering;
+    clusteringModeRef.current = Boolean(built.clustering);
     // Keep selected pin mounted across zoom (sheet card ↔ map). Do not clone
     // shop objects — #5911 repro remounts markers by spreading new refs each pan.
     const selected = selectedListId
-      ? mapShops.find((shop) => shopListId(shop) === selectedListId)
+      ? markerSourceShops.find((shop) => shopListId(shop) === selectedListId)
+        || mapShops.find((shop) => shopListId(shop) === selectedListId)
         || shops.find((shop) => shopListId(shop) === selectedListId)
       : null;
     // Nearby of selection stay mounted even if the first zoom-out frame
     // has not synced viewport yet (skip race / lag → blank neighbors).
     const items = selected
-      ? ensureNearbyShopMarkers(built.items, mapShops, selected, undefined, viewportRegion)
+      ? ensureNearbyShopMarkers(built.items, markerSourceShops, selected, undefined, viewportRegion)
       : ensureSelectedShopMarker(built.items, selected);
     if (!built.clustering) {
       stickyPinIdsRef.current = items
@@ -394,12 +428,24 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
         `mode=${built.clustering ? 'cluster' : 'pins'}`,
         `inView=${built.inViewCount}`,
         `mounted=${items.length}`,
-        `delta=${Number(viewportRegion?.latitudeDelta || 0).toFixed(3)}`,
+        `shops=${mapShops.length}`,
+        `center=${Number(viewportRegion?.latitude || 0).toFixed(4)},${Number(viewportRegion?.longitude || 0).toFixed(4)}`,
+        `delta=${Number(viewportRegion?.latitudeDelta || 0).toFixed(3)}x${Number(viewportRegion?.longitudeDelta || 0).toFixed(3)}`,
+        `hier=${expandedCountryKey || '-'}/${focusedCityKey || '-'}`,
         top ? `top=${top}` : ''
       );
     }
     return items;
-  }, [mapShops, viewportRegion, selectedListId, shops, mapChromeInsets]);
+  }, [
+    markerSourceShops,
+    mapShops,
+    viewportRegion,
+    selectedListId,
+    shops,
+    mapChromeInsets,
+    expandedCountryKey,
+    focusedCityKey,
+  ]);
 
   const visibleMapShops = useMemo(
     () =>
@@ -553,12 +599,21 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
               : t('serviceCenters.geoApproxIpGeneric'),
           );
         }
-        autoFitRegionRef.current = true;
+        // First open = metro around resolved coords (~35 km) + sticky city pins
+        // so Browse is not empty until the user taps SOF.
+        autoFitRegionRef.current = false;
+        const inferred = inferDiscoveryHierarchy(
+          result.coords,
+          result.city,
+          result.countryCode,
+        );
+        setExpandedCountryKey(inferred.countryKey || 'bg');
+        setFocusedCityKey(inferred.cityKey || 'sofia');
         applyMapRegion(
           sanitizeMapRegion({
             latitude: result.coords[0],
             longitude: result.coords[1],
-            ...regionDeltaForRadiusKm(LOCATE_ME_RADIUS_KM, result.coords[0]),
+            ...regionDeltaForRadiusKm(FIRST_OPEN_RADIUS_KM, result.coords[0]),
           }),
         );
         // Refetch with resolved coords (GPS also flips userLocatedExplicitly for distance UI).
@@ -583,7 +638,24 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
     // Update markers ONLY after the gesture ends + JS is idle.
     // Synchronous remount of dozens of annotations mid-frame still crashes MapKit.
     const sanitized = sanitizeMapRegion(region);
+    const delta = sanitized.latitudeDelta;
     InteractionManager.runAfterInteractions(() => {
+      if (delta >= COUNTRY_COLLAPSE_DELTA) {
+        setExpandedCountryKey(null);
+        setFocusedCityKey(null);
+      } else if (delta >= CITY_PIN_EXIT_DELTA) {
+        setFocusedCityKey(null);
+      } else {
+        // Re-seed city pins if sticky was wiped but camera is still metro
+        // (Android FIRST_OPEN padding race → empty Browse until SOF).
+        const inferred = inferDiscoveryHierarchy(
+          [sanitized.latitude, sanitized.longitude],
+          null,
+          null,
+        );
+        setFocusedCityKey((prev) => prev || inferred.cityKey || prev);
+        setExpandedCountryKey((prev) => prev || inferred.countryKey || prev);
+      }
       setViewportRegion(sanitized);
     });
   }, []);
@@ -691,7 +763,14 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
             : t('serviceCenters.geoApproxIpGeneric'),
         );
       }
-      autoFitRegionRef.current = true;
+      autoFitRegionRef.current = false;
+      const inferred = inferDiscoveryHierarchy(
+        result.coords,
+        result.city,
+        result.countryCode,
+      );
+      setExpandedCountryKey(inferred.countryKey);
+      setFocusedCityKey(inferred.cityKey);
       applyMapRegion(
         sanitizeMapRegion({
           latitude: result.coords[0],
@@ -908,25 +987,39 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
       dismissSearchKeyboard();
       const shopsInCluster = cluster?.shops || [];
       if (!shopsInCluster.length && !Number.isFinite(cluster?.latitude)) return;
-      // Expand = ZOOM IN. Center on trimmed shop median (not raw cluster mean —
-      // outliers yanked Sofia expand into empty mountains). Never fitToCoordinates
-      // over every child (one bad geocode → Europe zoom-out).
-      clusteringModeRef.current = false;
+      // Hierarchical expand: country → city bubbles; city → pins.
+      // Never fitToCoordinates over every child (one bad geocode → Europe).
       autoFitRegionRef.current = false;
-      shouldFitPinsRef.current = true;
+      const level = cluster?.level === 'country' ? 'country' : 'city';
+      if (level === 'country') {
+        const countryKey = cluster.countryKey
+          || normalizeCountryKey(shopsInCluster[0])
+          || null;
+        setExpandedCountryKey(countryKey);
+        setFocusedCityKey(null);
+        shouldFitPinsRef.current = false;
+        clusteringModeRef.current = true;
+      } else {
+        const cityKey = normalizeCitySlug(shopsInCluster[0]) || null;
+        const countryKey = normalizeCountryKey(shopsInCluster[0]) || expandedCountryKey;
+        if (countryKey) setExpandedCountryKey(countryKey);
+        setFocusedCityKey(cityKey);
+        shouldFitPinsRef.current = true;
+        clusteringModeRef.current = false;
+      }
       const fallback = Number.isFinite(cluster?.latitude)
         && Number.isFinite(cluster?.longitude)
         ? {
           latitude: cluster.latitude,
           longitude: cluster.longitude,
-          latitudeDelta: 0.35,
-          longitudeDelta: 0.42,
+          latitudeDelta: level === 'country' ? 2.4 : 0.35,
+          longitudeDelta: level === 'country' ? 2.8 : 0.42,
         }
         : viewportRegion;
-      const region = regionForClusterShops(shopsInCluster, fallback) || fallback;
+      const region = regionForClusterShops(shopsInCluster, fallback, { level }) || fallback;
       if (region) applyMapRegion(region);
     },
-    [applyMapRegion, dismissSearchKeyboard, viewportRegion]
+    [applyMapRegion, dismissSearchKeyboard, expandedCountryKey, viewportRegion]
   );
 
   // After select/expand: pull ≤12 on-screen pins into the chrome-free map face
@@ -953,6 +1046,15 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
     () =>
       mapMarkerItems.map((item) => {
         if (item.type === 'cluster') {
+          if (discoveryMapPlatform.useSystemClusterPins) {
+            return (
+              <SimpleDiscoveryClusterPinMemo
+                key={item.id}
+                cluster={item}
+                onPress={handleClusterPress}
+              />
+            );
+          }
           return (
             <DiscoveryClusterMarker
               key={item.id}
@@ -964,9 +1066,20 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
         const shop = item.shop;
         const listId = shopListId(shop);
         const isSelected = selectedListId === listId;
+        if (discoveryMapPlatform.useCategoryPins) {
+          return (
+            <ServiceCenterMapMarker
+              key={`${buildServiceCenterMarkerKey(shop)}-${isSelected ? 's' : 'n'}`}
+              shop={shop}
+              selected={isSelected}
+              youLabel={youLabel}
+              onPress={() => selectShopOnMapRef.current?.(shop)}
+            />
+          );
+        }
         return (
-          <ServiceCenterMapMarker
-            key={buildServiceCenterMarkerKey(shop)}
+          <SimpleDiscoveryShopPinMemo
+            key={buildSimpleShopMarkerKey(shop, isSelected)}
             shop={shop}
             selected={isSelected}
             youLabel={youLabel}
@@ -1014,7 +1127,9 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
   );
 
   const resultsLabel = __DEV__
-    ? `${t('serviceCenters.resultsCountInArea', { count: visibleShops.length })} · m${mapMarkerItems.length}${mapMarkerItems.some((item) => item.type === 'cluster') ? 'C' : 'P'}`
+    ? `${t('serviceCenters.resultsCountInArea', { count: visibleShops.length })} · m${mapMarkerItems.length}${
+      mapMarkerItems.some((item) => item.type === 'shop') ? 'P' : 'C'
+    }`
     : t('serviceCenters.resultsCountInArea', { count: visibleShops.length });
 
   const mapBottomPadding = Math.round(SCREEN_H * COLLAPSED_SHEET_FRACTION) + 24;
@@ -1038,7 +1153,7 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
   return (
     <ScreenBackground safeArea={false}>
       <View style={styles.container}>
-        <MapView
+        <DiscoveryMapCanvas
           ref={mapRef}
           style={styles.map}
           initialRegion={DEFAULT_REGION}
@@ -1051,9 +1166,6 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
             bottom: mapBottomPadding,
             left: 16,
           }}
-          loadingEnabled
-          showsUserLocation={false}
-          showsMyLocationButton={false}
         >
           {mapMarkers}
           {userLocatedExplicitly && userLocation ? (
@@ -1072,7 +1184,7 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
               </View>
             </Marker>
           ) : null}
-        </MapView>
+        </DiscoveryMapCanvas>
 
         <MapPinLegend
           shops={visibleMapShops}
@@ -1138,6 +1250,11 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
                   hitSlop={12}
                   onPress={() => {
                     autoFitRegionRef.current = false;
+                    setSelectedListId(null);
+                    setExpandedCountryKey(null);
+                    setFocusedCityKey(null);
+                    stickyPinIdsRef.current = [];
+                    clusteringModeRef.current = true;
                     // Centered on Balkans so Sofia is on-screen in “Europe” smoke.
                     applyMapRegion({
                       latitude: 45.2,
@@ -1156,6 +1273,8 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
                   hitSlop={12}
                   onPress={() => {
                     autoFitRegionRef.current = false;
+                    setExpandedCountryKey('bg');
+                    setFocusedCityKey('sofia');
                     applyMapRegion({
                       latitude: 42.6977,
                       longitude: 23.3219,
@@ -1200,7 +1319,8 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
                           || shops.find((row) => shopListId(row) === selectedListId)
                       )
                       : null;
-                    // City overview — must re-enter cluster mode (not pin stack).
+                    // City overview — sibling cities as bubbles; clear pin focus.
+                    setFocusedCityKey(null);
                     clusteringModeRef.current = true;
                     applyMapRegion({
                       latitude: center?.latitude ?? viewportRegion.latitude,
@@ -1274,6 +1394,12 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
               </>
             ) : null}
           </View>
+
+          <DiscoveryMapTypeChips
+            shops={visibleMapShops.length ? visibleMapShops : markerSourceShops}
+            selectedKey={selectedMapPinKey}
+            onSelect={setSelectedMapPinKey}
+          />
 
           {authorizeMode ? (
             <View style={styles.authorizeBanner}>

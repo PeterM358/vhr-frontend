@@ -15,6 +15,28 @@ function withTimeout(promise, ms = 4000) {
 }
 
 /**
+ * Android emulator default (Googleplex / Mountain View) — last-known often sticks
+ * here even after `adb emu geo fix`, yanking discovery to empty US with m0C.
+ */
+export function isBogusEmulatorGps(lat, lon) {
+  const latitude = Number(lat);
+  const longitude = Number(lon);
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return true;
+  // Googleplex ± ~8 km
+  if (Math.hypot(latitude - 37.422, longitude - (-122.084)) < 0.08) return true;
+  // Older AVD defaults around Palo Alto / SF Bay
+  if (
+    latitude > 37.2
+    && latitude < 37.9
+    && longitude > -122.6
+    && longitude < -121.7
+  ) {
+    return true;
+  }
+  return false;
+}
+
+/**
  * Native: permission + last-known (instant) then short fresh fix.
  * @returns {Promise<{ coords: [number, number]|null, permissionDenied: boolean }>}
  */
@@ -25,8 +47,21 @@ async function resolveNativeGps() {
     return { coords: null, permissionDenied: true };
   }
 
-  // Prefer last-known so the map can move immediately.
+  // Prefer last-known so the map can move immediately — but skip emulator defaults.
   let position = await Location.getLastKnownPositionAsync({});
+  if (
+    position?.coords
+    && isBogusEmulatorGps(position.coords.latitude, position.coords.longitude)
+  ) {
+    if (__DEV__) {
+      console.log(
+        '[geo] ignore bogus last-known',
+        position.coords.latitude,
+        position.coords.longitude,
+      );
+    }
+    position = null;
+  }
   if (!position?.coords) {
     try {
       position = await withTimeout(
@@ -41,6 +76,16 @@ async function resolveNativeGps() {
   }
 
   if (!position?.coords) {
+    return { coords: null, permissionDenied: false };
+  }
+  if (isBogusEmulatorGps(position.coords.latitude, position.coords.longitude)) {
+    if (__DEV__) {
+      console.log(
+        '[geo] ignore bogus current GPS',
+        position.coords.latitude,
+        position.coords.longitude,
+      );
+    }
     return { coords: null, permissionDenied: false };
   }
   const coords = sanitizeUserLocation([

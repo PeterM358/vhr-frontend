@@ -17,9 +17,11 @@ import { resolveShopMapPinKey } from '../../utils/resolveShopMapPin';
  * Android stays under the old ~72dp release “blob” range.
  */
 export const MAP_PIN_IMAGE_DP = Platform.select({
-  ios: 52,
-  android: 44,
-  default: 48,
+  // iOS MapKit — readable next to Apple POIs, still OK at ~120 pin cap.
+  ios: 36,
+  // Android Google Maps — denser Sofia stack; keep smaller than iOS.
+  android: 28,
+  default: 36,
 });
 
 /** @deprecated alias — prefer MAP_PIN_IMAGE_DP */

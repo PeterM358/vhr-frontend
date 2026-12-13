@@ -1,10 +1,11 @@
 /**
- * Discovery markers — city bubbles far out; pins when zoomed in.
+ * Discovery markers — hierarchical country → city → pins.
  *
- * Wide zoom: one Veversal cluster per city (Sofia = 170).
- * Dense city zoom that still exceeds the MapKit pin cap: neighborhood geo
- * clusters (not one off-screen city centroid).
- * Street / metro: individual category pins.
+ * Europe / multi-country: one bubble per country (count = shops inside).
+ * Expanded country (tap): city bubbles for that country; other countries stay
+ * country bubbles even when nearby.
+ * Focused city (tap / metro zoom): pins in that city; sibling cities stay
+ * city bubbles.
  *
  * Marker cull uses a padded viewport so pinch zoom does not thrash membership
  * (remount → blank MapKit annotations).
@@ -12,14 +13,27 @@
 
 import { shopMapCoordinate, parseShopCoordinate } from './mapMarkerSpread';
 
-/** Leave clusters below this (~ metro / city span). */
-export const CLUSTER_EXIT_DELTA = 1.05;
+/** Leave city clusters below this (~ metro / city span). */
+export const CLUSTER_EXIT_DELTA = 0.85;
 
 /** Enter city clusters above this (hysteresis). */
-export const CLUSTER_ENTER_DELTA = 1.45;
+export const CLUSTER_ENTER_DELTA = 1.15;
+
+/** Above this → country bubbles (Europe / multi-country frame). */
+export const COUNTRY_ENTER_DELTA = 3.2;
+
+/** Zoomed out past this clears sticky country expansion. */
+export const COUNTRY_COLLAPSE_DELTA = 5.5;
+
+/**
+ * Focused-city pins collapse back to city bubbles above this.
+ * Was 0.95 — Android mapPadding often reports FIRST_OPEN (~0.63) as ≥1.0 and
+ * cleared Sofia sticky → Browse showed only purple clusters (m4C) until SOF.
+ */
+export const CITY_PIN_EXIT_DELTA = 1.45;
 
 /** Max individual Marker views once zoomed into a city (MapKit remount budget). */
-export const MAX_INDIVIDUAL_MARKERS = 180;
+export const MAX_INDIVIDUAL_MARKERS = 140;
 
 /** Max cluster bubbles on the map. */
 export const MAX_CLUSTER_MARKERS = 48;
@@ -136,7 +150,7 @@ function inBounds(coord, bounds) {
  * after pan (m24 painted ~3). Production pattern: cluster far out, ≤~12 image
  * pins in frame. Icons stay inside this budget.
  */
-export const MAPKIT_SAFE_PIN_COUNT = 12;
+export const MAPKIT_SAFE_PIN_COUNT = 120;
 
 /** Above this, individual pins are wrong UX (Sofia overview → one purple stack). */
 export const PIN_MODE_MAX_DELTA = 0.2;
@@ -194,12 +208,109 @@ const CITY_ALIASES = {
   'букурещ': 'bucharest',
 };
 
-function normalizeCityKey(shop) {
+/** Display / ISO aliases → ISO2 lowercase for country buckets. */
+const COUNTRY_ALIASES = {
+  bg: 'bg',
+  bulgaria: 'bg',
+  'българия': 'bg',
+  de: 'de',
+  germany: 'de',
+  deutschland: 'de',
+  'германия': 'de',
+  fr: 'fr',
+  france: 'fr',
+  'франция': 'fr',
+  be: 'be',
+  belgium: 'be',
+  nl: 'nl',
+  netherlands: 'nl',
+  pl: 'pl',
+  poland: 'pl',
+  cz: 'cz',
+  'czech republic': 'cz',
+  czechia: 'cz',
+  ro: 'ro',
+  romania: 'ro',
+  'румъния': 'ro',
+  rs: 'rs',
+  serbia: 'rs',
+  'сърбия': 'rs',
+  gr: 'gr',
+  greece: 'gr',
+  'гърция': 'gr',
+  mk: 'mk',
+  'north macedonia': 'mk',
+  macedonia: 'mk',
+  tr: 'tr',
+  turkey: 'tr',
+  'türkiye': 'tr',
+  at: 'at',
+  austria: 'at',
+  hu: 'hu',
+  hungary: 'hu',
+  it: 'it',
+  italy: 'it',
+  es: 'es',
+  spain: 'es',
+  uk: 'gb',
+  gb: 'gb',
+  'united kingdom': 'gb',
+};
+
+export function normalizeCountryKey(shop) {
+  const code = String(shop?.country_code || shop?.country_iso2 || '')
+    .trim()
+    .toLowerCase();
+  if (code && COUNTRY_ALIASES[code]) return COUNTRY_ALIASES[code];
+  if (code.length === 2) return code;
+  const name = String(shop?.country_name || shop?.seo_country || shop?.country || '')
+    .trim()
+    .toLowerCase();
+  if (name && COUNTRY_ALIASES[name]) return COUNTRY_ALIASES[name];
+  if (name) return `name:${name}`;
+  return null;
+}
+
+export function normalizeCitySlug(shop) {
   const raw = shop?.city_name || shop?.seo_city || shop?.city || '';
   const name = String(raw).trim().toLowerCase().replace(/\s+/g, ' ');
   if (!name) return null;
-  const aliased = CITY_ALIASES[name] || name;
-  return `city:${aliased}`;
+  return CITY_ALIASES[name] || name;
+}
+
+/**
+ * First-open / locate: seed sticky hierarchy so Browse shows city pins
+ * immediately (no need to tap SOF). Soft-default Sofia when coords match.
+ */
+export function inferDiscoveryHierarchy(coords, cityName = null, countryCode = null) {
+  const cityRaw = String(cityName || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  let cityKey = cityRaw ? (CITY_ALIASES[cityRaw] || cityRaw) : null;
+  let countryKey = null;
+  const code = String(countryCode || '').trim().toLowerCase();
+  if (code && COUNTRY_ALIASES[code]) countryKey = COUNTRY_ALIASES[code];
+  else if (code.length === 2) countryKey = code;
+
+  const lat = Number(coords?.[0] ?? coords?.latitude);
+  const lon = Number(coords?.[1] ?? coords?.longitude);
+  if (Number.isFinite(lat) && Number.isFinite(lon)) {
+    // Sofia metro box — soft BG default camera.
+    if (Math.hypot(lat - 42.6977, lon - 23.3219) < 0.45) {
+      cityKey = cityKey || 'sofia';
+      countryKey = countryKey || 'bg';
+    }
+  }
+  if (cityKey && !countryKey) {
+    // Major BG cities → BG when country missing from IP/GPS.
+    if (['sofia', 'plovdiv', 'varna', 'burgas', 'ruse'].includes(cityKey)) {
+      countryKey = 'bg';
+    }
+  }
+  return { countryKey, cityKey };
+}
+
+function normalizeCityKey(shop) {
+  const slug = normalizeCitySlug(shop);
+  return slug ? `city:${slug}` : null;
 }
 
 function geoFallbackKey(coord, cell = CITY_FALLBACK_CELL_DEG) {
@@ -274,9 +385,51 @@ export function pickStablePinItems(inView, region, options = {}) {
 }
 
 /**
+ * Resolve sticky hierarchy against the current camera.
+ * Zooming far out clears expansions so Europe returns to country bubbles.
+ */
+export function resolveHierarchyKeys(latDelta, expandedCountryKey, focusedCityKey) {
+  const delta = Number.isFinite(latDelta) ? latDelta : COUNTRY_ENTER_DELTA;
+  let country = expandedCountryKey ? String(expandedCountryKey).toLowerCase() : null;
+  let city = focusedCityKey ? String(focusedCityKey).toLowerCase() : null;
+
+  // Continent / far Europe — always country bubbles; clear sticky expand.
+  if (delta >= COUNTRY_COLLAPSE_DELTA || delta >= COUNTRY_ENTER_DELTA) {
+    return { countryKey: null, cityKey: null, mode: 'country' };
+  }
+
+  if (city && delta >= CITY_PIN_EXIT_DELTA) {
+    city = null;
+  }
+
+  // Sticky expanded country (after tap) → cities or focused-city pins.
+  if (country) {
+    return {
+      countryKey: country,
+      cityKey: city,
+      mode: city && delta < CITY_PIN_EXIT_DELTA ? 'pins' : 'city',
+    };
+  }
+
+  // Mid zoom without sticky country → city bubbles.
+  if (delta >= CLUSTER_EXIT_DELTA) {
+    return { countryKey: null, cityKey: null, mode: 'city' };
+  }
+  return { countryKey: null, cityKey: null, mode: 'pins' };
+}
+
+function tagClusterLevel(items, level) {
+  return (items || []).map((item) => (
+    item?.type === 'cluster' ? { ...item, level } : item
+  ));
+}
+
+/**
  * @param {object[]} shops
  * @param {object|null} region
- * @param {{ clustering?: boolean, mapHeightPx?: number, stickyPinIds?: string[] }} [options]
+ * @param {{ clustering?: boolean, mapHeightPx?: number, stickyPinIds?: string[],
+ *   forcePins?: boolean, pinCap?: number, expandedCountryKey?: string|null,
+ *   focusedCityKey?: string|null }} [options]
  */
 export function buildDiscoveryMapMarkerItems(shops, region, options = {}) {
   const list = Array.isArray(shops) ? shops : [];
@@ -285,19 +438,120 @@ export function buildDiscoveryMapMarkerItems(shops, region, options = {}) {
   const latDelta = parseShopCoordinate(region?.latitudeDelta) || CLUSTER_ENTER_DELTA;
   const bounds = regionBounds(region, markerViewportPad(latDelta));
   const inView = [];
-  const byId = new Map();
   for (const shop of list) {
     const coord = shopMapCoordinate(shop);
     if (!coord) continue;
-    const id = shop?.list_id || (shop?.id != null ? `shop-${shop.id}` : null);
-    if (id) byId.set(String(id), { shop, coord });
     if (bounds && !inBounds(coord, bounds)) continue;
     inView.push({ shop, coord });
   }
 
-  // Sticky disabled: carrying 180 city-wide ids into a street frame mounted
-  // ~176 Marker.image nodes while MapKit painted ~1 (sheet “51 · m176”).
-  // Viewport pad + ensureNearbyShopMarkers cover select/zoom without that pile.
+  const pinCap = Number.isFinite(options.pinCap) ? options.pinCap : MAPKIT_SAFE_PIN_COUNT;
+  const pinOpts = {
+    pinCap,
+    stickyPinIds: options.stickyPinIds,
+    bottomCoverFraction: options.bottomCoverFraction,
+    topCoverFraction: options.topCoverFraction,
+  };
+
+  // forcePins: Sofia-era look — category PNG pins only, never count clusters.
+  if (options.forcePins) {
+    return {
+      clustering: false,
+      inViewCount: inView.length,
+      items: pickStablePinItems(inView, region, pinOpts),
+      hierarchy: { mode: 'pins', countryKey: null, cityKey: null },
+    };
+  }
+
+  const hierarchy = resolveHierarchyKeys(
+    latDelta,
+    options.expandedCountryKey,
+    options.focusedCityKey
+  );
+
+  // Europe / multi-country: one bubble per country.
+  if (hierarchy.mode === 'country' || (!hierarchy.countryKey && latDelta >= COUNTRY_ENTER_DELTA)) {
+    let items = tagClusterLevel(bucketizeByCountry(inView), 'country');
+    if (items.length > MAX_CLUSTER_MARKERS) {
+      items = mergeNearbyClusters(items, Math.max(2.5, latDelta * 0.12)).map((item) => ({
+        ...item,
+        level: 'country',
+      }));
+    }
+    return {
+      clustering: true,
+      inViewCount: inView.length,
+      items,
+      hierarchy: { ...hierarchy, mode: 'country' },
+    };
+  }
+
+  // Focused city pins (sticky), even when country_code is still missing on pins API.
+  if (hierarchy.mode === 'pins' && hierarchy.cityKey) {
+    const focusCity = hierarchy.cityKey;
+    const focusCountry = hierarchy.countryKey;
+    const cityRows = [];
+    const siblingRows = [];
+    const otherCountryRows = [];
+    for (const row of inView) {
+      const slug = normalizeCitySlug(row.shop);
+      const country = normalizeCountryKey(row.shop);
+      if (slug === focusCity) {
+        cityRows.push(row);
+        continue;
+      }
+      if (focusCountry && country && country !== focusCountry) {
+        otherCountryRows.push(row);
+        continue;
+      }
+      siblingRows.push(row);
+    }
+    const pins = pickStablePinItems(cityRows.length ? cityRows : inView, region, pinOpts);
+    const siblingClusters = tagClusterLevel(
+      mergeNearbyClusters(bucketizeByCity(siblingRows), 0.35),
+      'city'
+    );
+    const otherItems = tagClusterLevel(bucketizeByCountry(otherCountryRows), 'country');
+    return {
+      clustering: siblingClusters.length > 0 || otherItems.length > 0,
+      inViewCount: inView.length,
+      items: [...otherItems, ...siblingClusters, ...pins].slice(0, MAX_CLUSTER_MARKERS + pinCap),
+      hierarchy,
+    };
+  }
+
+  // Expanded country: city bubbles inside + country bubbles for everyone else.
+  if (hierarchy.countryKey) {
+    const focusKey = hierarchy.countryKey;
+    const inCountry = [];
+    const otherCountries = [];
+    let knownCountryRows = 0;
+    for (const row of inView) {
+      const key = normalizeCountryKey(row.shop);
+      if (key) knownCountryRows += 1;
+      if (key === focusKey) inCountry.push(row);
+      else otherCountries.push(row);
+    }
+    // Pins API without country_code yet → treat all in-view as the expanded country.
+    const citySource = knownCountryRows > 0 ? inCountry : inView;
+    const otherItems = knownCountryRows > 0
+      ? tagClusterLevel(bucketizeByCountry(otherCountries), 'country')
+      : [];
+
+    let cityItems = tagClusterLevel(
+      mergeNearbyClusters(bucketizeByCity(citySource), Math.max(0.35, latDelta * 0.06)),
+      'city'
+    );
+    if (cityItems.length + otherItems.length > MAX_CLUSTER_MARKERS) {
+      cityItems = cityItems.slice(0, Math.max(8, MAX_CLUSTER_MARKERS - otherItems.length));
+    }
+    return {
+      clustering: true,
+      inViewCount: inView.length,
+      items: [...otherItems, ...cityItems],
+      hierarchy: { ...hierarchy, mode: 'city' },
+    };
+  }
 
   const clustering = shouldUseClusters(
     latDelta,
@@ -306,26 +560,17 @@ export function buildDiscoveryMapMarkerItems(shops, region, options = {}) {
   );
 
   if (!clustering) {
-    // Cap to MapKit-safe count with sticky hysteresis so a small pan does not
-    // remount the whole set (MapKit blanks image annotations on churn).
-    const items = pickStablePinItems(inView, region, {
-      pinCap: MAPKIT_SAFE_PIN_COUNT,
-      stickyPinIds: options.stickyPinIds,
-      bottomCoverFraction: options.bottomCoverFraction,
-      topCoverFraction: options.topCoverFraction,
-    });
     return {
       clustering: false,
       inViewCount: inView.length,
-      items,
+      items: pickStablePinItems(inView, region, pinOpts),
+      hierarchy: { ...hierarchy, mode: 'pins' },
     };
   }
 
   const useCity = shouldUseCityBuckets(latDelta);
   let cell = useCity ? CITY_FALLBACK_CELL_DEG : clusterCellForDelta(latDelta, options.mapHeightPx);
   let items = useCity ? bucketizeByCity(inView, cell) : bucketizeByGeo(inView, cell);
-  // Collapse Sofia/София (+ orphan geo cells) into one city bubble on wide zoom.
-  // Radius grows with zoom-out so a metro (~0.3°) still merges as one place.
   const mergeRadius = useCity
     ? Math.max(0.4, Math.min(1.2, latDelta * 0.08), cell * 0.9)
     : 0;
@@ -341,8 +586,14 @@ export function buildDiscoveryMapMarkerItems(shops, region, options = {}) {
       )
       : bucketizeByGeo(inView, cell);
   }
+  items = tagClusterLevel(items, useCity ? 'city' : 'geo');
 
-  return { clustering: true, inViewCount: inView.length, items };
+  return {
+    clustering: true,
+    inViewCount: inView.length,
+    items,
+    hierarchy: { ...hierarchy, mode: useCity ? 'city' : 'geo' },
+  };
 }
 
 /**
@@ -404,6 +655,29 @@ function bucketizeByGeo(inView, geoCell) {
     bucket.sumLon += row.coord.longitude;
   }
   return bucketsToItems(buckets);
+}
+
+function bucketizeByCountry(inView) {
+  const buckets = new Map();
+  for (const row of inView) {
+    const countryKey = normalizeCountryKey(row.shop) || geoFallbackKey(row.coord, 4);
+    const id = countryKey.startsWith('geo:') ? countryKey : `country:${countryKey}`;
+    let bucket = buckets.get(id);
+    if (!bucket) {
+      bucket = { id, shops: [], sumLat: 0, sumLon: 0, countryKey };
+      buckets.set(id, bucket);
+    }
+    bucket.shops.push(row.shop);
+    bucket.sumLat += row.coord.latitude;
+    bucket.sumLon += row.coord.longitude;
+  }
+  return bucketsToItems(buckets).map((item) => ({
+    ...item,
+    level: 'country',
+    countryKey: String(item.id || '')
+      .replace(/^cluster-/, '')
+      .replace(/^country:/, ''),
+  }));
 }
 
 function bucketizeByCity(inView, geoCell = CITY_FALLBACK_CELL_DEG) {
@@ -598,19 +872,21 @@ export function trimCoordinateOutliers(coords, maxDistDeg = 0.36) {
 }
 
 /**
- * Camera region that expands a cluster into individual pins.
- * Always ZOOM IN to a metro frame below CLUSTER_EXIT_DELTA — never widen
- * past that (fitToCoordinates over every child + one bad geocode used to
- * zoom the user back out to country/Europe).
+ * Camera region that expands a cluster.
+ * - country → country frame (city bubbles next)
+ * - city → metro frame below CLUSTER_EXIT_DELTA (pins next)
+ * Never widen past the level max (one bad geocode must not yank to Europe).
  */
-export function regionForClusterShops(shops, fallback) {
+export function regionForClusterShops(shops, fallback, { level = 'city' } = {}) {
   const coords = [];
   for (const shop of shops || []) {
     const coord = shopMapCoordinate(shop);
     if (coord) coords.push(coord);
   }
   if (!coords.length) return fallback || null;
-  const use = trimCoordinateOutliers(coords);
+  const use = level === 'country'
+    ? trimCoordinateOutliers(coords, 4.5)
+    : trimCoordinateOutliers(coords);
   const lats = use.map((c) => c.latitude).sort((a, b) => a - b);
   const lons = use.map((c) => c.longitude).sort((a, b) => a - b);
   const minLat = lats[0];
@@ -624,6 +900,19 @@ export function regionForClusterShops(shops, fallback) {
   const lonCenter = use.length % 2
     ? lons[mid]
     : (lons[mid - 1] + lons[mid]) / 2;
+
+  if (level === 'country') {
+    const spanLat = Math.max((maxLat - minLat) * 1.25, 1.6);
+    const spanLon = Math.max((maxLon - minLon) * 1.25, 1.8);
+    const maxDelta = COUNTRY_ENTER_DELTA - 0.15;
+    return {
+      latitude: latCenter,
+      longitude: lonCenter,
+      latitudeDelta: Math.min(spanLat, maxDelta),
+      longitudeDelta: Math.min(spanLon, maxDelta),
+    };
+  }
+
   // Neighborhood padding under PIN_MODE_MAX_DELTA (pins, not city overview).
   const spanLat = Math.max((maxLat - minLat) * 1.35, 0.12);
   const spanLon = Math.max((maxLon - minLon) * 1.35, 0.14);

@@ -150,6 +150,7 @@ export default function ServiceCenterListCard({
         <VeversalScoreBadge score={shop.versal_score} compact />
         {onClose ? (
           <Pressable
+            testID="discovery-deselect-shop"
             onPress={(e) => {
               e?.stopPropagation?.();
               onClose();

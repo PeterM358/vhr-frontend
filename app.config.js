@@ -23,7 +23,7 @@ export default {
     slug: "vhr-frontend",
     // Primary deep-link scheme is veversal://. Keep service1001 for older installs.
     scheme: ["veversal", "service1001"],
-    version: "1.0.7",
+    version: "1.0.8",
     orientation: "portrait",
     icon: "./src/assets/icons/icon.png",
     userInterfaceStyle: "light",
@@ -57,7 +57,7 @@ export default {
     ios: {
       supportsTablet: true,
       bundleIdentifier: "com.mihailovv.vhrfrontend",
-      buildNumber: "3",
+      buildNumber: "30",
       usesAppleSignIn: true,
       // Exempt encryption (HTTPS only) — skips App Store Connect compliance prompt each build.
       // Home-screen label (ASC name can differ; CFBundleDisplayName is what users see under the icon).
@@ -77,10 +77,14 @@ export default {
         "applinks:app.veversal.com",
       ],
       ...(iosGoogleServicesFile ? { googleServicesFile: iosGoogleServicesFile } : {}),
+      // Enables react-native-google-maps + GMSServices on iOS (PROVIDER_GOOGLE).
+      config: {
+        googleMapsApiKey: process.env.GOOGLE_MAPS_API_KEY,
+      },
     },
     android: {
       package: "com.mihailovv.vhrfrontend",
-      versionCode: 6,
+      versionCode: 7,
       adaptiveIcon: {
         foregroundImage: "./src/assets/icons/adaptive-icon.png",
         backgroundColor: "#ffffff"

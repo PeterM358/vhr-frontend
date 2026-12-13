@@ -34,6 +34,10 @@ target 'vhrfrontend' do
   use_frameworks! :linkage => podfile_properties['ios.useFrameworks'].to_sym if podfile_properties['ios.useFrameworks']
   use_frameworks! :linkage => ENV['USE_FRAMEWORKS'].to_sym if ENV['USE_FRAMEWORKS']
 
+  # @generated begin react-native-maps - expo config plugin
+  pod 'react-native-google-maps', path: File.dirname(`node --print "require.resolve('react-native-maps/package.json')"`)
+  # @generated end react-native-maps
+
   use_react_native!(
     :path => config[:reactNativePath],
     :hermes_enabled => podfile_properties['expo.jsEngine'] == nil || podfile_properties['expo.jsEngine'] == 'hermes',
@@ -49,6 +53,41 @@ target 'vhrfrontend' do
       :mac_catalyst_enabled => false,
       :ccache_enabled => podfile_properties['apple.ccacheEnabled'] == 'true',
     )
+
+    # Xcode 27+ only supports deployment targets >= 15.0. Pods often ship 9–13.
+    min_ios = '15.1'
+    installer.pods_project.targets.each do |target|
+      target.build_configurations.each do |config|
+        current = config.build_settings['IPHONEOS_DEPLOYMENT_TARGET']
+        if current.nil? || Gem::Version.new(current.to_s) < Gem::Version.new(min_ios)
+          config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = min_ios
+        end
+        # Xcode 27 clang: fmt consteval breaks (FMT_STRING not a constant expression).
+        if target.name == 'fmt'
+          defs = config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] || ['$(inherited)']
+          defs = [defs] unless defs.is_a?(Array)
+          defs << 'FMT_USE_CONSTEVAL=0' unless defs.any? { |d| d.to_s.include?('FMT_USE_CONSTEVAL') }
+          config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] = defs
+        end
+      end
+    end
+
+    # fmt's base.h re-#defines FMT_USE_CONSTEVAL=1 unless wrapped in ifndef.
+    fmt_base = File.join(__dir__, 'Pods/fmt/include/fmt/base.h')
+    if File.exist?(fmt_base)
+      text = File.read(fmt_base)
+      unless text.include?('VEVERSAL_FMT_CONSTEVAL_PATCH')
+        text.sub!(
+          "// Detect consteval, C++20 constexpr extensions and std::is_constant_evaluated.\n",
+          "// Detect consteval, C++20 constexpr extensions and std::is_constant_evaluated.\n// VEVERSAL_FMT_CONSTEVAL_PATCH: honor -DFMT_USE_CONSTEVAL=0 (Xcode 27 clang).\n#ifndef FMT_USE_CONSTEVAL\n"
+        )
+        text.sub!(
+          "#  define FMT_USE_CONSTEVAL 0\n#endif\n#if FMT_USE_CONSTEVAL\n#  define FMT_CONSTEVAL consteval",
+          "#  define FMT_USE_CONSTEVAL 0\n#endif\n#endif // !defined(FMT_USE_CONSTEVAL)\n#if FMT_USE_CONSTEVAL\n#  define FMT_CONSTEVAL consteval"
+        )
+        File.write(fmt_base, text)
+      end
+    end
 
     # This is necessary for Xcode 14, because it signs resource bundles by default
     # when building for devices.

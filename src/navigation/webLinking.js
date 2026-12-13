@@ -1903,7 +1903,8 @@ function parseRepairIdFromSearch(search) {
 }
 
 function legacyRepairDetailNavigationState() {
-  if (typeof window === 'undefined') return null;
+  // RN / Hermes often has `window` but no `location` — guard before .pathname.
+  if (typeof window === 'undefined' || !window.location) return null;
   const pathname = window.location.pathname || '';
   if (pathname !== '/RepairDetail' && !pathname.startsWith('/RepairDetail/')) {
     return null;
@@ -1917,7 +1918,7 @@ function legacyRepairDetailNavigationState() {
 }
 
 function legacyCreateOrUpdateOfferNavigationState() {
-  if (typeof window === 'undefined') return null;
+  if (typeof window === 'undefined' || !window.location) return null;
   const pathname = window.location.pathname || '';
   if (pathname !== '/CreateOrUpdateOffer' && !pathname.startsWith('/CreateOrUpdateOffer/')) {
     return null;
@@ -1971,7 +1972,7 @@ function parseShopIdFromSearch(search) {
 }
 
 function legacyShopDetailNavigationState() {
-  if (typeof window === 'undefined') return null;
+  if (typeof window === 'undefined' || !window.location) return null;
   const pathname = window.location.pathname || '';
   if (pathname !== '/ShopDetail' && !pathname.startsWith('/ShopDetail/')) {
     return null;
@@ -1988,7 +1989,7 @@ function legacyShopDetailNavigationState() {
 }
 
 function legacyShopProfileNavigationState() {
-  if (typeof window === 'undefined') return null;
+  if (typeof window === 'undefined' || !window.location) return null;
   const pathname = window.location.pathname || '';
   if (pathname !== '/ShopProfile' && !pathname.startsWith('/ShopProfile/')) {
     return null;
