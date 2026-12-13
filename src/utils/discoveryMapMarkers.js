@@ -360,7 +360,11 @@ export function pickStablePinItems(inView, region, options = {}) {
       row.coord.longitude - centerLon
     );
   };
+  const selectedId = options.selectedListId != null ? String(options.selectedListId) : '';
   const byDistThenSticky = (a, b) => {
+    const aSel = shopRowId(a) === selectedId ? 0 : 1;
+    const bSel = shopRowId(b) === selectedId ? 0 : 1;
+    if (aSel !== bSel) return aSel - bSel;
     const da = dist(a);
     const db = dist(b);
     if (da !== db) return da - db;
@@ -374,14 +378,27 @@ export function pickStablePinItems(inView, region, options = {}) {
     topCoverFraction: options.topCoverFraction,
   });
   const onScreen = visibleBounds
-    ? rows.filter((row) => inBounds(row.coord, visibleBounds))
+    ? rows.filter((row) => {
+      const id = shopRowId(row);
+      if (selectedId && id === selectedId) return true;
+      return inBounds(row.coord, visibleBounds);
+    })
     : rows;
 
-  return onScreen
+  const picked = onScreen
     .slice()
     .sort(byDistThenSticky)
     .slice(0, pinCap)
     .map(({ shop }) => ({ type: 'shop', shop }));
+
+  if (selectedId && !picked.some((item) => shopRowId({ shop: item.shop }) === selectedId)) {
+    const selectedRow = rows.find((row) => shopRowId(row) === selectedId);
+    if (selectedRow) {
+      picked.unshift({ type: 'shop', shop: selectedRow.shop });
+      if (picked.length > pinCap) picked.pop();
+    }
+  }
+  return picked;
 }
 
 /**
@@ -449,6 +466,7 @@ export function buildDiscoveryMapMarkerItems(shops, region, options = {}) {
   const pinOpts = {
     pinCap,
     stickyPinIds: options.stickyPinIds,
+    selectedListId: options.selectedListId,
     bottomCoverFraction: options.bottomCoverFraction,
     topCoverFraction: options.topCoverFraction,
   };
@@ -925,15 +943,23 @@ export function regionForClusterShops(shops, fallback, { level = 'city' } = {}) 
   };
 }
 
-/** Street-ish frame for a selected shop (pin stays above the sheet). */
-export function regionForSelectedShop(shop, fallbackDelta = 0.035) {
+/**
+ * Street-ish frame for a selected shop.
+ * Camera is shifted south so the pin sits in the map face *above* the preview
+ * sheet — centering on the shop puts the icon under the card (looks “gone”).
+ */
+export function regionForSelectedShop(shop, fallbackDelta = 0.035, { sheetCoverFraction = 0.34 } = {}) {
   const coord = shopMapCoordinate(shop);
   if (!coord) return null;
-  const delta = Number.isFinite(fallbackDelta) && fallbackDelta > 0 ? fallbackDelta : 0.035;
+  const delta = Math.min(Math.max(
+    Number.isFinite(fallbackDelta) && fallbackDelta > 0 ? fallbackDelta : 0.035,
+    0.02
+  ), 0.12);
+  const cover = Math.min(0.55, Math.max(0, Number(sheetCoverFraction) || 0));
   return {
-    latitude: coord.latitude,
+    latitude: coord.latitude - delta * cover * 0.5,
     longitude: coord.longitude,
-    latitudeDelta: Math.min(Math.max(delta, 0.02), 0.12),
-    longitudeDelta: Math.min(Math.max(delta, 0.02), 0.12),
+    latitudeDelta: delta,
+    longitudeDelta: delta,
   };
 }

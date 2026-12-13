@@ -67,7 +67,6 @@ import DiscoveryMapCanvas from '../components/maps/DiscoveryMapCanvas';
 import DiscoveryMapTypeChips from '../components/maps/DiscoveryMapTypeChips';
 import UserLocationMarker from '../components/maps/UserLocationMarker';
 import {
-  SimpleDiscoveryClusterPinMemo,
   SimpleDiscoveryShopPinMemo,
   buildSimpleShopMarkerKey,
 } from '../components/maps/SimpleDiscoveryMapMarkers';
@@ -385,9 +384,11 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
   const mapMarkerItems = useMemo(() => {
     const built = buildDiscoveryMapMarkerItems(markerSourceShops, viewportRegion, {
       clustering: clusteringModeRef.current,
-      forcePins: discoveryMapPlatform.forcePins,
+      // Small category filter (e.g. 11 inspections) stays pins at any zoom.
+      forcePins: discoveryMapPlatform.forcePins || markerSourceShops.length <= 48,
       pinCap: discoveryMapPlatform.pinCap,
       stickyPinIds: stickyPinIdsRef.current,
+      selectedListId,
       expandedCountryKey,
       focusedCityKey,
       // Platform-specific chrome cull — Android must not wipe country zoom to m0P.
@@ -571,9 +572,14 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
         const result = await resolveDiscoveryUserLocation({ preferGps: true });
         if (cancelled) return;
         if (!result.coords) {
-          if (result.permissionDenied) {
-            setGeoHint(t('serviceCenters.geoPermissionDenied'));
-          }
+          // Keep a visible you-are-here disc even when GPS/IP fail (simulator).
+          setUserLocation([SOFIA_FALLBACK_COORD.latitude, SOFIA_FALLBACK_COORD.longitude]);
+          setUserLocatedExplicitly(false);
+          setGeoHint(
+            result.permissionDenied
+              ? t('serviceCenters.geoPermissionDenied')
+              : t('serviceCenters.geoError'),
+          );
           return;
         }
         setUserLocation(result.coords);
@@ -621,7 +627,12 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
         // Refetch with resolved coords (GPS also flips userLocatedExplicitly for distance UI).
         await discovery.fetchShops({ mode: 'nearby' });
       } catch {
-        if (!cancelled) setGeoHint(t('serviceCenters.geoError'));
+        if (!cancelled) {
+          setUserLocation((prev) =>
+            prev || [SOFIA_FALLBACK_COORD.latitude, SOFIA_FALLBACK_COORD.longitude]
+          );
+          setGeoHint(t('serviceCenters.geoError'));
+        }
       } finally {
         if (!cancelled) setLocating(false);
       }
@@ -746,10 +757,22 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
     try {
       const result = await resolveDiscoveryUserLocation({ preferGps: true });
       if (!result.coords) {
+        const fallback = userLocation
+          || [SOFIA_FALLBACK_COORD.latitude, SOFIA_FALLBACK_COORD.longitude];
+        setUserLocation(fallback);
+        setUserLocatedExplicitly(false);
         setGeoHint(
           result.permissionDenied
             ? t('serviceCenters.geoPermissionDenied')
             : t('serviceCenters.geoError'),
+        );
+        autoFitRegionRef.current = false;
+        applyMapRegion(
+          sanitizeMapRegion({
+            latitude: fallback[0],
+            longitude: fallback[1],
+            ...regionDeltaForRadiusKm(LOCATE_ME_RADIUS_KM, fallback[0]),
+          }),
         );
         return;
       }
@@ -951,11 +974,13 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
       const delta = Number(viewportRegion?.latitudeDelta) || 0;
       const needsStreetFocus = !isReselect || delta >= 0.2;
       if (coord && needsStreetFocus) {
-        const region = regionForSelectedShop(shop, 0.08);
+        const region = regionForSelectedShop(shop, 0.05, { sheetCoverFraction: 0.36 });
         if (region) {
           clusteringModeRef.current = false;
           autoFitRegionRef.current = false;
-          shouldFitPinsRef.current = true;
+          // Do not fitToCoordinates after select — that pans the chosen pin
+          // under the sheet and MapKit drops it on remount.
+          shouldFitPinsRef.current = false;
           applyMapRegion(region);
         }
       }
@@ -1046,6 +1071,14 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
     if (pinShops.length < 2 || pinShops.length > 12) return;
     const coords = pinShops.map((shop) => shopMapCoordinate(shop)).filter(Boolean);
     if (coords.length < 2) return;
+    if (
+      userLocatedExplicitly
+      && userLocation
+      && Number.isFinite(userLocation[0])
+      && Number.isFinite(userLocation[1])
+    ) {
+      coords.push({ latitude: userLocation[0], longitude: userLocation[1] });
+    }
     shouldFitPinsRef.current = false;
     const bottomPad = Math.round(SCREEN_H * COLLAPSED_SHEET_FRACTION) + 56;
     InteractionManager.runAfterInteractions(() => {
@@ -1054,21 +1087,12 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
         animated: true,
       });
     });
-  }, [mapMarkerItems]);
+  }, [mapMarkerItems, userLocatedExplicitly, userLocation]);
 
   const mapMarkers = useMemo(
     () =>
       mapMarkerItems.map((item) => {
         if (item.type === 'cluster') {
-          if (discoveryMapPlatform.useSystemClusterPins) {
-            return (
-              <SimpleDiscoveryClusterPinMemo
-                key={item.id}
-                cluster={item}
-                onPress={handleClusterPress}
-              />
-            );
-          }
           return (
             <DiscoveryClusterMarker
               key={item.id}
@@ -1083,7 +1107,7 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
         if (discoveryMapPlatform.useCategoryPins) {
           return (
             <ServiceCenterMapMarker
-              key={`${buildServiceCenterMarkerKey(shop)}-${isSelected ? 's' : 'n'}`}
+              key={buildServiceCenterMarkerKey(shop)}
               shop={shop}
               selected={isSelected}
               youLabel={youLabel}
@@ -1146,7 +1170,9 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
     }`
     : t('serviceCenters.resultsCountInArea', { count: visibleShops.length });
 
-  const mapBottomPadding = Math.round(SCREEN_H * COLLAPSED_SHEET_FRACTION) + 24;
+  const mapBottomPadding = selectedListId
+    ? Math.round(SCREEN_H * 0.36) + 24
+    : Math.round(SCREEN_H * COLLAPSED_SHEET_FRACTION) + 24;
 
   const screenTitle = authorizeMode
     ? t('serviceCenters.authorizeTitle')
@@ -1181,19 +1207,17 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
             left: 16,
           }}
         >
+          <UserLocationMarker
+            latitude={(userLocation || [SOFIA_FALLBACK_COORD.latitude, SOFIA_FALLBACK_COORD.longitude])[0]}
+            longitude={(userLocation || [SOFIA_FALLBACK_COORD.latitude, SOFIA_FALLBACK_COORD.longitude])[1]}
+            title={youLabel}
+            description={
+              userLocatedExplicitly
+                ? t('serviceCenters.youAreHere', null, 'You are here')
+                : t('serviceCenters.youAreHereApproxGeneric', null, 'Approximate location')
+            }
+          />
           {mapMarkers}
-          {userLocation ? (
-            <UserLocationMarker
-              latitude={userLocation[0]}
-              longitude={userLocation[1]}
-              title={youLabel}
-              description={
-                userLocatedExplicitly
-                  ? t('serviceCenters.youAreHere', null, 'You are here')
-                  : t('serviceCenters.youAreHereApproxGeneric', null, 'Approximate location')
-              }
-            />
-          ) : null}
         </DiscoveryMapCanvas>
 
         <MapPinLegend

@@ -26,10 +26,10 @@ export const discoveryMapPlatform = {
    */
   forcePins: false,
   /**
-   * Android custom cluster Views often blank/clip on Google Maps — use system
-   * purple pins for cluster bubbles. iOS keeps DiscoveryClusterMarker.
+   * Cluster paint is split: DiscoveryClusterMarker.ios.js (V + badge View) vs
+   * .android.js (count PNG via Marker image — Google Maps blank custom Views).
    */
-  useSystemClusterPins: !IS_IOS,
+  useSystemClusterPins: false,
   /** Max Marker views in the focused camera frame (pins only). */
   pinCap: IS_IOS ? 120 : 180,
   /**

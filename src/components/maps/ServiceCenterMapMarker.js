@@ -30,12 +30,12 @@ function ServiceCenterMapMarker({ shop, selected, onPress, youLabel = 'You' }) {
 
   if (lat == null || lon == null) return null;
 
-  const size = selected ? MAP_PIN_IMAGE_DP + 6 : MAP_PIN_IMAGE_DP;
-  const pinSource = resolveAndroidMapPinSource(shop, selected);
+  // iOS: never swap PNG/size on select — MapKit blanks the annotation.
+  const pinSource = resolveAndroidMapPinSource(shop, Platform.OS === 'android' && selected);
   const shared = {
     coordinate: { latitude: lat, longitude: lon },
     anchor: { x: 0.5, y: 0.5 },
-    zIndex: isMyShop ? 20 : selected ? 12 : 8,
+    zIndex: isMyShop ? 40 : selected ? 30 : 8,
     tappable: true,
     onPress: (event) => {
       event?.stopPropagation?.();
@@ -44,8 +44,6 @@ function ServiceCenterMapMarker({ shop, selected, onPress, youLabel = 'You' }) {
     title: isMyShop ? youLabel : undefined,
   };
 
-  // Android: `image` prop paints reliably; custom children often blank/clip.
-  // iOS: Image child with explicit dp (MapKit + tracksViewChanges false).
   if (Platform.OS === 'android') {
     return (
       <Marker
@@ -59,11 +57,11 @@ function ServiceCenterMapMarker({ shop, selected, onPress, youLabel = 'You' }) {
   return (
     <Marker
       {...shared}
-      tracksViewChanges={Boolean(selected)}
+      tracksViewChanges={false}
     >
       <Image
         source={pinSource}
-        style={[styles.pin, { width: size, height: size }]}
+        style={styles.pin}
         resizeMode="contain"
       />
     </Marker>
@@ -72,12 +70,12 @@ function ServiceCenterMapMarker({ shop, selected, onPress, youLabel = 'You' }) {
 
 export default memo(ServiceCenterMapMarker);
 
-export function buildServiceCenterMarkerKey(shop, selected = false) {
+export function buildServiceCenterMarkerKey(shop) {
   const base = shop.list_id || `shop-${shop.id}`;
   const category = resolveShopMapPinKey(shop);
   const mine = shop?.isMyShop ? 'me' : 'other';
   const verified = shop?.is_verified ? 'v' : 'u';
-  return `${base}-${category}-${mine}-${verified}-${selected ? 'sel' : 'nom'}`;
+  return `${base}-${category}-${mine}-${verified}`;
 }
 
 const styles = StyleSheet.create({

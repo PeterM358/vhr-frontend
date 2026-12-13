@@ -1,11 +1,10 @@
 /**
- * Industry-style cluster bubble: logo + visible count (Map UI Patterns / Google).
- * Size grows slightly with count. Custom children OK for ≤~72 clusters; shop pins
- * stay PNG `image` Markers (Android density + MapKit remount safety).
+ * iOS MapKit cluster: white disc + Veversal V + count badge (View child).
+ * Do not change this when tuning Android — Google Maps cannot paint this View.
  */
 
 import React, { memo } from 'react';
-import { View, Text, Image, StyleSheet, Platform } from 'react-native';
+import { View, Text, Image, StyleSheet } from 'react-native';
 import { Marker } from 'react-native-maps';
 
 import { COLORS } from '../../styles/colors';
@@ -17,8 +16,7 @@ function DiscoveryClusterMarker({ cluster, onPress }) {
     return null;
   }
   const label = cluster.count > 999 ? '999+' : String(cluster.count);
-  // Touch target ≥44pt; count badge grows slightly with density.
-  const base = Platform.OS === 'android' ? 44 : 48;
+  const base = 48;
   const outer = cluster.count >= 100 ? base + 10 : cluster.count >= 20 ? base + 6 : base;
   const logo = Math.round(outer * 0.58);
 
@@ -31,6 +29,7 @@ function DiscoveryClusterMarker({ cluster, onPress }) {
       tappable
       title={label}
       description={`${label} services`}
+      identifier={String(cluster.id || `cluster-${cluster.latitude},${cluster.longitude}`)}
       onPress={(event) => {
         event?.stopPropagation?.();
         onPress?.(cluster);
@@ -73,10 +72,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: '#0F172A',
-    shadowOpacity: Platform.OS === 'ios' ? 0.22 : 0,
+    shadowOpacity: 0.22,
     shadowRadius: 3,
     shadowOffset: { width: 0, height: 1 },
-    elevation: Platform.OS === 'android' ? 3 : 0,
   },
   badge: {
     position: 'absolute',

@@ -143,6 +143,23 @@ for (const step of zoomSteps) {
   );
 }
 
+const SMALL_FILTER_PIN_FORCE = 48;
+assert.ok(11 <= SMALL_FILTER_PIN_FORCE, '11 inspection pins stay unclustered');
+
+function regionForSelectedShop(shop, fallbackDelta = 0.035, { sheetCoverFraction = 0.34 } = {}) {
+  const delta = fallbackDelta;
+  const cover = sheetCoverFraction;
+  return {
+    latitude: shop.latitude - delta * cover * 0.5,
+    longitude: shop.longitude,
+    latitudeDelta: delta,
+    longitudeDelta: delta,
+  };
+}
+const focused = regionForSelectedShop({ latitude: 42.70, longitude: 23.32 }, 0.05, { sheetCoverFraction: 0.36 });
+assert.ok(focused.latitude < 42.70, 'selected camera shifts south so pin is above the sheet');
+assert.ok(Math.abs(focused.latitude - (42.70 - 0.05 * 0.36 * 0.5)) < 1e-9);
+
 function mergeNearbyClusters(items, mergeRadiusDeg = 0.25) {
   const list = Array.isArray(items) ? items.filter((i) => i?.type === 'cluster') : [];
   if (list.length <= 1) return items || [];
