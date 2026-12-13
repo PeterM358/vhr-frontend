@@ -65,6 +65,7 @@ import {
 import DiscoveryClusterMarker from '../components/maps/DiscoveryClusterMarker';
 import DiscoveryMapCanvas from '../components/maps/DiscoveryMapCanvas';
 import DiscoveryMapTypeChips from '../components/maps/DiscoveryMapTypeChips';
+import UserLocationMarker from '../components/maps/UserLocationMarker';
 import {
   SimpleDiscoveryClusterPinMemo,
   SimpleDiscoveryShopPinMemo,
@@ -74,6 +75,7 @@ import { discoveryMapPlatform } from '../utils/discoveryMapPlatform';
 import { resolveShopMapPinKey } from '../utils/resolveShopMapPin';
 import { openShopInMaps } from '../utils/shopMapsLink';
 import { resolveDiscoveryUserLocation } from '../utils/discoveryUserLocation';
+import { reverseGeocodeLatLon } from '../utils/reverseGeocodeLocation';
 import { fetchApproxGeoFromIp } from '../utils/approxClientGeo';
 import ServiceCenterMapMarker, {
   buildServiceCenterMarkerKey,
@@ -754,12 +756,13 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
       setUserLocation(result.coords);
       if (result.source === 'gps') {
         setUserLocatedExplicitly(true);
+        setGeoHint(t('serviceCenters.youAreHere', null, 'You are here'));
       } else {
         setUserLocatedExplicitly(false);
         const place = result.city || result.countryCode || '';
         setGeoHint(
           place
-            ? t('serviceCenters.geoApproxIp', { place })
+            ? t('serviceCenters.youAreHereApprox', { place })
             : t('serviceCenters.geoApproxIpGeneric'),
         );
       }
@@ -778,6 +781,17 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
           ...regionDeltaForRadiusKm(LOCATE_ME_RADIUS_KM, result.coords[0]),
         }),
       );
+      reverseGeocodeLatLon(result.coords[0], result.coords[1])
+        .then((geo) => {
+          const place = [geo?.street, geo?.cityName].filter(Boolean).join(', ');
+          if (!place) return;
+          if (result.source === 'gps') {
+            setGeoHint(t('serviceCenters.youAreHereAt', { place }));
+          } else {
+            setGeoHint(t('serviceCenters.youAreHereApprox', { place }));
+          }
+        })
+        .catch(() => {});
       await discovery.fetchShops({ mode: 'nearby' });
     } catch {
       setGeoHint(t('serviceCenters.geoError'));
@@ -1168,21 +1182,17 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
           }}
         >
           {mapMarkers}
-          {userLocatedExplicitly && userLocation ? (
-            <Marker
-              coordinate={{ latitude: userLocation[0], longitude: userLocation[1] }}
-              anchor={{ x: 0.5, y: 0.5 }}
-              zIndex={999}
-              tracksViewChanges={false}
+          {userLocation ? (
+            <UserLocationMarker
+              latitude={userLocation[0]}
+              longitude={userLocation[1]}
               title={youLabel}
-              tappable={false}
-            >
-              <View collapsable={false} style={styles.userMarkerHalo}>
-                <View style={styles.userMarkerOuter}>
-                  <View style={styles.userMarkerInner} />
-                </View>
-              </View>
-            </Marker>
+              description={
+                userLocatedExplicitly
+                  ? t('serviceCenters.youAreHere', null, 'You are here')
+                  : t('serviceCenters.youAreHereApproxGeneric', null, 'Approximate location')
+              }
+            />
           ) : null}
         </DiscoveryMapCanvas>
 
@@ -1629,30 +1639,6 @@ const styles = StyleSheet.create({
     ...DISCOVERY_MOBILE.shadow.card,
   },
   locateBtnDisabled: { opacity: 0.75 },
-  userMarkerHalo: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: 'rgba(63,169,245,0.22)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  userMarkerOuter: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    backgroundColor: COLORS.accent,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 3,
-    borderColor: '#fff',
-  },
-  userMarkerInner: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: '#fff',
-  },
   emptyState: { paddingVertical: 20, paddingHorizontal: 8, alignItems: 'center' },
   emptyTitle: { color: '#64748b', textAlign: 'center', marginBottom: 14, fontSize: 15 },
   emptyButton: {
