@@ -2,6 +2,7 @@
  * Android discovery map — Google Maps (default Android provider).
  * System pins + hierarchical cluster bubbles; keep paint budget in
  * discoveryMapPlatform.js (do not share iOS MapKit caps/cull).
+ * showsUserLocation = Google’s blue pulse after Locate / GPS grant.
  */
 import React, { forwardRef } from 'react';
 import MapView from 'react-native-maps';
@@ -14,6 +15,7 @@ const DiscoveryMapCanvas = forwardRef(function DiscoveryMapCanvas(
     onRegionChangeComplete,
     onPress,
     mapPadding,
+    showsUserLocation = false,
     children,
   },
   ref
@@ -28,7 +30,7 @@ const DiscoveryMapCanvas = forwardRef(function DiscoveryMapCanvas(
       onPress={onPress}
       mapPadding={mapPadding}
       loadingEnabled
-      showsUserLocation={false}
+      showsUserLocation={Boolean(showsUserLocation)}
       showsMyLocationButton={false}
     >
       {children}

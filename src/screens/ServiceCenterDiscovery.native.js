@@ -1200,6 +1200,7 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
           onMapReady={handleMapReady}
           onRegionChangeComplete={handleRegionChangeComplete}
           onPress={dismissSearchKeyboard}
+          showsUserLocation={userLocatedExplicitly}
           mapPadding={{
             top: insets.top + 120,
             right: 16,
@@ -1207,17 +1208,20 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
             left: 16,
           }}
         >
-          <UserLocationMarker
-            latitude={(userLocation || [SOFIA_FALLBACK_COORD.latitude, SOFIA_FALLBACK_COORD.longitude])[0]}
-            longitude={(userLocation || [SOFIA_FALLBACK_COORD.latitude, SOFIA_FALLBACK_COORD.longitude])[1]}
-            title={youLabel}
-            description={
-              userLocatedExplicitly
-                ? t('serviceCenters.youAreHere', null, 'You are here')
-                : t('serviceCenters.youAreHereApproxGeneric', null, 'Approximate location')
-            }
-          />
           {mapMarkers}
+          {/* GPS → native blue pulse (showsUserLocation). Approx/IP → custom disc. */}
+          {!userLocatedExplicitly ? (
+            <UserLocationMarker
+              latitude={(userLocation || [SOFIA_FALLBACK_COORD.latitude, SOFIA_FALLBACK_COORD.longitude])[0]}
+              longitude={(userLocation || [SOFIA_FALLBACK_COORD.latitude, SOFIA_FALLBACK_COORD.longitude])[1]}
+              title={youLabel}
+              description={t(
+                'serviceCenters.youAreHereApproxGeneric',
+                null,
+                'Approximate location'
+              )}
+            />
+          ) : null}
         </DiscoveryMapCanvas>
 
         <MapPinLegend

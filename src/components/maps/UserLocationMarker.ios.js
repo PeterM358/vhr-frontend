@@ -1,14 +1,14 @@
 /**
- * iOS MapKit “you are here” — Image child (same pattern as category pins).
- * Marker `image` often paints blank on MapKit; do not share Android PNG image path.
+ * iOS approx / fallback “you are here” (IP or Sofia seed).
+ * Real GPS uses MapKit showsUserLocation instead — custom Image often blanks.
  */
 
-import React, { memo } from 'react';
-import { Image, StyleSheet } from 'react-native';
+import React, { memo, useEffect, useState } from 'react';
+import { Image, StyleSheet, View } from 'react-native';
 import { Marker } from 'react-native-maps';
 
 const USER_LOCATION_PNG = require('../../assets/map-pins/user_location.png');
-const SIZE_DP = 44;
+const SIZE_DP = 48;
 
 function UserLocationMarker({
   latitude,
@@ -18,6 +18,14 @@ function UserLocationMarker({
 }) {
   const lat = Number(latitude);
   const lon = Number(longitude);
+  const [tracksViewChanges, setTracksViewChanges] = useState(true);
+
+  useEffect(() => {
+    setTracksViewChanges(true);
+    const timer = setTimeout(() => setTracksViewChanges(false), 800);
+    return () => clearTimeout(timer);
+  }, [lat, lon]);
+
   if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
 
   return (
@@ -25,17 +33,19 @@ function UserLocationMarker({
       coordinate={{ latitude: lat, longitude: lon }}
       title={title}
       description={description}
-      zIndex={999}
+      zIndex={9999}
       tappable
       identifier="user-location"
-      tracksViewChanges={false}
+      tracksViewChanges={tracksViewChanges}
       anchor={{ x: 0.5, y: 0.5 }}
     >
-      <Image
-        source={USER_LOCATION_PNG}
-        style={styles.pin}
-        resizeMode="contain"
-      />
+      <View collapsable={false} style={styles.wrap}>
+        <Image
+          source={USER_LOCATION_PNG}
+          style={styles.pin}
+          resizeMode="contain"
+        />
+      </View>
     </Marker>
   );
 }
@@ -43,6 +53,12 @@ function UserLocationMarker({
 export default memo(UserLocationMarker);
 
 const styles = StyleSheet.create({
+  wrap: {
+    width: SIZE_DP,
+    height: SIZE_DP,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   pin: {
     width: SIZE_DP,
     height: SIZE_DP,

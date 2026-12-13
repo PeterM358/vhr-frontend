@@ -1,6 +1,7 @@
 /**
  * iOS discovery map — Apple MapKit (default provider).
  * Do not set PROVIDER_GOOGLE here; iOS Google tiles need a separate Maps SDK key.
+ * showsUserLocation = Apple's native blue pulse (reliable after Locate / GPS).
  */
 import React, { forwardRef } from 'react';
 import MapView from 'react-native-maps';
@@ -13,6 +14,7 @@ const DiscoveryMapCanvas = forwardRef(function DiscoveryMapCanvas(
     onRegionChangeComplete,
     onPress,
     mapPadding,
+    showsUserLocation = false,
     children,
   },
   ref
@@ -27,7 +29,7 @@ const DiscoveryMapCanvas = forwardRef(function DiscoveryMapCanvas(
       onPress={onPress}
       mapPadding={mapPadding}
       loadingEnabled
-      showsUserLocation={false}
+      showsUserLocation={Boolean(showsUserLocation)}
       showsMyLocationButton={false}
     >
       {children}
