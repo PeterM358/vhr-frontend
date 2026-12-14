@@ -800,12 +800,16 @@ export default function ShopDetailScreen({ route, navigation }) {
           iconOnlyBack={canGoBack || Boolean(returnTo)}
           variant="transparent"
           scrolled={scrolled}
+          // Web paints language in the bar; native needs rightAction (web default is true).
+          showLanguageSelector={Platform.OS === 'web'}
           rightAction={
-            <CompactLanguageSelector
-              variant="dark"
-              compact
-              presentation="modal"
-            />
+            Platform.OS === 'web' ? null : (
+              <CompactLanguageSelector
+                variant="dark"
+                compact
+                presentation="modal"
+              />
+            )
           }
         />
       )}
@@ -1054,12 +1058,8 @@ export default function ShopDetailScreen({ route, navigation }) {
           </FloatingCard>
         ) : null}
 
-        {shop.is_claimed === false || shop.registration_origin === 'owner_reported' ? (
-          <FloatingCard style={styles.unclaimedBanner}>
-            <Text style={styles.unclaimedTitle}>{t('serviceCenters.profile.unclaimedTitle')}</Text>
-            <Text style={styles.unclaimedBody}>{t('serviceCenters.profile.unclaimedBody')}</Text>
-          </FloatingCard>
-        ) : null}
+        {/* Unclaimed / owner-reported banner: keep i18n keys for later outreach.
+            Hidden for now — live GTM should look “everything is fine”. */}
 
         <SectionHeading title={t('serviceCenters.profile.photos')} />
         {imagesList.length > 0 ? (
