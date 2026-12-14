@@ -24,6 +24,27 @@
         margin: 0 auto;
         padding: 32px 20px 64px;
       }
+      .lang-switch {
+        display: flex;
+        gap: 8px;
+        margin: 0 0 20px;
+      }
+      .lang-switch button {
+        appearance: none;
+        border: 1px solid #cbd5e1;
+        background: #fff;
+        color: #334155;
+        border-radius: 8px;
+        padding: 6px 12px;
+        font: inherit;
+        font-size: 0.9rem;
+        cursor: pointer;
+      }
+      .lang-switch button[aria-pressed="true"] {
+        border-color: #1d4ed8;
+        color: #1d4ed8;
+        background: #eff6ff;
+      }
       h1 {
         font-size: 1.75rem;
         margin: 0 0 8px;
@@ -43,68 +64,154 @@
         color: #64748b;
         font-size: 0.95rem;
       }
+      [hidden] {
+        display: none !important;
+      }
     </style>
   </head>
   <body>
     <main>
-      <h1>Account deletion — Veversal</h1>
-      <p class="meta">
-        App name: <strong>Veversal</strong> (Google Play, App Store, and veversal.com).<br />
-        Developer / data controller: <strong>Veversal EOOD (ВИВЪРСАЛ ЕООД)</strong>, Sofia,
-        ul. Zlaten Klas 623, 20, Bulgaria.<br />
-        Contact: <a href="mailto:contact@veversal.com">contact@veversal.com</a>
-      </p>
+      <div class="lang-switch" role="group" aria-label="Language">
+        <button type="button" data-lang="en" aria-pressed="true">EN</button>
+        <button type="button" data-lang="bg" aria-pressed="false">BG</button>
+      </div>
 
-      <h2>Delete your account in the app (recommended)</h2>
-      <ol>
-        <li>Open <strong>Veversal</strong> and sign in.</li>
-        <li>Go to Personal home → profile (account icon).</li>
-        <li>Scroll to <strong>Delete account</strong>.</li>
-        <li>Type the confirmation word shown on screen and confirm.</li>
-        <li>
-          Partner / shop or organization closure that cannot be completed in-app: email
-          <a href="mailto:contact@veversal.com">contact@veversal.com</a> from the account address.
-        </li>
-      </ol>
+      <section id="content-en" lang="en">
+        <h1>Account deletion — Veversal</h1>
+        <p class="meta">
+          App name: <strong>Veversal</strong> (Google Play, App Store, and veversal.com).<br />
+          Developer / data controller: <strong>Veversal EOOD (ВИВЪРСАЛ ЕООД)</strong>, Sofia,
+          ul. Zlaten Klas 623, 20, Bulgaria.<br />
+          Contact: <a href="mailto:contact@veversal.com">contact@veversal.com</a>
+        </p>
 
-      <h2>Request deletion by email</h2>
-      <p>
-        Email <a href="mailto:contact@veversal.com">contact@veversal.com</a> with subject
-        “Account deletion” and the email or phone used for the account. We may ask for a short
-        identity check before completing the request.
-      </p>
+        <h2>Delete your account in the app (recommended)</h2>
+        <ol>
+          <li>Open <strong>Veversal</strong> and sign in.</li>
+          <li>Go to Personal home → profile (account icon).</li>
+          <li>Scroll to <strong>Delete account</strong>.</li>
+          <li>Type the confirmation word shown on screen and confirm.</li>
+          <li>
+            Partner / shop or organization closure that cannot be completed in-app: email
+            <a href="mailto:contact@veversal.com">contact@veversal.com</a> from the account address.
+          </li>
+        </ol>
 
-      <h2>What happens after deletion</h2>
-      <p>
-        Client account deletion anonymises the user record, clears client profile personal data
-        where applicable, disables tokens and notifications, and revokes vehicle grants. Vehicle
-        identifiers and service history needed for repair integrity, plus invoices, tax records,
-        and security logs, may be retained where law or legitimate interest requires — as described
-        in the
-        <a href="https://www.veversal.com/en/privacy">Privacy Policy</a>.
-      </p>
+        <h2>Request deletion by email</h2>
+        <p>
+          Email <a href="mailto:contact@veversal.com">contact@veversal.com</a> with subject
+          “Account deletion” and the email or phone used for the account. We may ask for a short
+          identity check before completing the request.
+        </p>
 
-      <h2>Related</h2>
-      <p>
-        <a href="https://www.veversal.com/en/privacy">Privacy Policy</a> ·
-        <a href="https://www.veversal.com/en/terms">Terms of Use</a> ·
-        <a href="https://www.veversal.com/en/support">Support</a> ·
-        <a href="https://www.veversal.com/en/account-deletion">Interactive policy page</a>
-      </p>
+        <h2>What happens after deletion</h2>
+        <p>
+          Client account deletion anonymises the user record, clears client profile personal data
+          where applicable, disables tokens and notifications, and revokes vehicle grants. Vehicle
+          identifiers and service history needed for repair integrity, plus invoices, tax records,
+          and security logs, may be retained where law or legitimate interest requires — as described
+          in the
+          <a href="https://www.veversal.com/en/privacy">Privacy Policy</a>.
+        </p>
 
-      <hr />
-      <h2 lang="bg">Изтриване на акаунт — Veversal</h2>
-      <p lang="bg" class="meta">
-        Приложение: <strong>Veversal</strong>. Администратор:
-        <strong>Veversal EOOD (ВИВЪРСАЛ ЕООД)</strong>. Контакт:
-        <a href="mailto:contact@veversal.com">contact@veversal.com</a>.
-      </p>
-      <ol lang="bg">
-        <li>Отворете Veversal и влезте.</li>
-        <li>Личен начален екран → профил (икона на акаунт).</li>
-        <li>Скролнете до <strong>Изтриване на акаунт</strong> и потвърдете.</li>
-        <li>Или пишете на contact@veversal.com с тема „Изтриване на акаунт“.</li>
-      </ol>
+        <h2>Related</h2>
+        <p>
+          <a href="https://www.veversal.com/en/privacy">Privacy Policy</a> ·
+          <a href="https://www.veversal.com/en/terms">Terms of Use</a> ·
+          <a href="https://www.veversal.com/en/support">Support</a> ·
+          <a href="https://www.veversal.com/en/account-deletion">Interactive policy page</a>
+        </p>
+      </section>
+
+      <section id="content-bg" lang="bg" hidden>
+        <h1>Изтриване на акаунт — Veversal</h1>
+        <p class="meta">
+          Приложение: <strong>Veversal</strong> (Google Play, App Store и veversal.com).<br />
+          Администратор на данни: <strong>Veversal EOOD (ВИВЪРСАЛ ЕООД)</strong>, София,
+          ул. Златен клас 623, 20, България.<br />
+          Контакт: <a href="mailto:contact@veversal.com">contact@veversal.com</a>
+        </p>
+
+        <h2>Изтриване през приложението (препоръчително)</h2>
+        <ol>
+          <li>Отворете <strong>Veversal</strong> и влезте.</li>
+          <li>Личен начален екран → профил (икона на акаунт).</li>
+          <li>Скролнете до <strong>Изтриване на акаунт</strong>.</li>
+          <li>Въведете потвърждаващата дума от екрана и потвърдете.</li>
+          <li>
+            Затваряне на партньорски магазин / организация, което не може през приложението: пишете на
+            <a href="mailto:contact@veversal.com">contact@veversal.com</a> от имейла на акаунта.
+          </li>
+        </ol>
+
+        <h2>Заявка по имейл</h2>
+        <p>
+          Пишете на <a href="mailto:contact@veversal.com">contact@veversal.com</a> с тема
+          „Изтриване на акаунт“ и имейла или телефона на акаунта. Може да поискаме кратка проверка
+          на самоличността преди изпълнение.
+        </p>
+
+        <h2>Какво се случва след изтриване</h2>
+        <p>
+          Изтриването на клиентски акаунт анонимизира потребителския запис, изчиства личните данни
+          в клиентския профил където е приложимо, деактивира токени и известия и отнема достъпите
+          до превозни средства. Идентификатори на превозни средства и сервизна история, нужни за
+          целостта на ремонтите, както и фактури, данъчни записи и логове за сигурност, може да се
+          запазят когато законът или легитимният интерес го изискват — както е описано в
+          <a href="https://www.veversal.com/bg/privacy">Политиката за поверителност</a>.
+        </p>
+
+        <h2>Свързани</h2>
+        <p>
+          <a href="https://www.veversal.com/bg/privacy">Политика за поверителност</a> ·
+          <a href="https://www.veversal.com/bg/terms">Условия за ползване</a> ·
+          <a href="https://www.veversal.com/bg/support">Поддръжка</a> ·
+          <a href="https://www.veversal.com/bg/account-deletion">Интерактивна страница</a>
+        </p>
+      </section>
     </main>
+    <script>
+      (function () {
+        var STORAGE_KEY = "veversal-account-deletion-lang";
+        var en = document.getElementById("content-en");
+        var bg = document.getElementById("content-bg");
+        var buttons = document.querySelectorAll(".lang-switch button[data-lang]");
+        var titles = {
+          en: "Account deletion — Veversal",
+          bg: "Изтриване на акаунт — Veversal",
+        };
+
+        function preferredLang() {
+          try {
+            var saved = localStorage.getItem(STORAGE_KEY);
+            if (saved === "en" || saved === "bg") return saved;
+          } catch (e) {}
+          var nav = (navigator.language || "en").toLowerCase();
+          return nav.indexOf("bg") === 0 ? "bg" : "en";
+        }
+
+        function setLang(lang) {
+          var isBg = lang === "bg";
+          en.hidden = isBg;
+          bg.hidden = !isBg;
+          document.documentElement.lang = lang;
+          document.title = titles[lang];
+          buttons.forEach(function (btn) {
+            btn.setAttribute("aria-pressed", btn.getAttribute("data-lang") === lang ? "true" : "false");
+          });
+          try {
+            localStorage.setItem(STORAGE_KEY, lang);
+          } catch (e) {}
+        }
+
+        buttons.forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            setLang(btn.getAttribute("data-lang"));
+          });
+        });
+
+        setLang(preferredLang());
+      })();
+    </script>
   </body>
 </html>
