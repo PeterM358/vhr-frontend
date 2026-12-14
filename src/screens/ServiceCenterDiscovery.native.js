@@ -211,6 +211,8 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
   const stickyPinIdsRef = useRef([]);
   /** After select/expand, fit ≤12 pins into the chrome-free map face once. */
   const shouldFitPinsRef = useRef(false);
+  /** Booking-style: swap pin membership only after zoom/pan settles. */
+  const regionDebounceRef = useRef(null);
   const selectShopOnMapRef = useRef(null);
   const { isAuthenticated } = useContext(AuthContext);
 
@@ -648,29 +650,31 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
     // swallowed the first zoom-out after select and culled neighbors.
     skipNextRegionSyncRef.current = false;
     autoFitRegionRef.current = false;
-    // Update markers ONLY after the gesture ends + JS is idle.
-    // Synchronous remount of dozens of annotations mid-frame still crashes MapKit.
+    // Debounce ~280ms after settle — mid-pinch remount blanks MapKit pins.
     const sanitized = sanitizeMapRegion(region);
     const delta = sanitized.latitudeDelta;
-    InteractionManager.runAfterInteractions(() => {
-      if (delta >= COUNTRY_COLLAPSE_DELTA) {
-        setExpandedCountryKey(null);
-        setFocusedCityKey(null);
-      } else if (delta >= CITY_PIN_EXIT_DELTA) {
-        setFocusedCityKey(null);
-      } else {
-        // Re-seed city pins if sticky was wiped but camera is still metro
-        // (Android FIRST_OPEN padding race → empty Browse until SOF).
-        const inferred = inferDiscoveryHierarchy(
-          [sanitized.latitude, sanitized.longitude],
-          null,
-          null,
-        );
-        setFocusedCityKey((prev) => prev || inferred.cityKey || prev);
-        setExpandedCountryKey((prev) => prev || inferred.countryKey || prev);
-      }
-      setViewportRegion(sanitized);
-    });
+    if (regionDebounceRef.current) clearTimeout(regionDebounceRef.current);
+    regionDebounceRef.current = setTimeout(() => {
+      InteractionManager.runAfterInteractions(() => {
+        if (delta >= COUNTRY_COLLAPSE_DELTA) {
+          setExpandedCountryKey(null);
+          setFocusedCityKey(null);
+        } else if (delta >= CITY_PIN_EXIT_DELTA) {
+          setFocusedCityKey(null);
+        } else {
+          // Re-seed city pins if sticky was wiped but camera is still metro
+          // (Android FIRST_OPEN padding race → empty Browse until SOF).
+          const inferred = inferDiscoveryHierarchy(
+            [sanitized.latitude, sanitized.longitude],
+            null,
+            null,
+          );
+          setFocusedCityKey((prev) => prev || inferred.cityKey || prev);
+          setExpandedCountryKey((prev) => prev || inferred.countryKey || prev);
+        }
+        setViewportRegion(sanitized);
+      });
+    }, 280);
   }, []);
 
   const activeAdvancedFilterCount = [
@@ -1200,7 +1204,7 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
           onMapReady={handleMapReady}
           onRegionChangeComplete={handleRegionChangeComplete}
           onPress={dismissSearchKeyboard}
-          showsUserLocation={userLocatedExplicitly}
+          showsUserLocation
           mapPadding={{
             top: insets.top + 120,
             right: 16,
