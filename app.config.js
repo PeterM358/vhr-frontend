@@ -57,7 +57,7 @@ export default {
     ios: {
       supportsTablet: true,
       bundleIdentifier: "com.mihailovv.vhrfrontend",
-      buildNumber: "34",
+      buildNumber: "35",
       usesAppleSignIn: true,
       // Exempt encryption (HTTPS only) — skips App Store Connect compliance prompt each build.
       // Home-screen label (ASC name can differ; CFBundleDisplayName is what users see under the icon).
@@ -84,7 +84,7 @@ export default {
     },
     android: {
       package: "com.mihailovv.vhrfrontend",
-      versionCode: 11,
+      versionCode: 12,
       adaptiveIcon: {
         foregroundImage: "./src/assets/icons/adaptive-icon.png",
         backgroundColor: "#ffffff"

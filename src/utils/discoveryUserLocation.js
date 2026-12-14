@@ -146,6 +146,22 @@ export async function resolveDiscoveryUserLocation({ preferGps = true } = {}) {
 
   const approx = await fetchApproxGeoFromIp();
   if (approx?.coords) {
+    // VPN / simulator IP (e.g. PL) must not yank discovery to an empty country.
+    // Launch markets around BG only — otherwise caller keeps Sofia.
+    const cc = String(approx.countryCode || '').toUpperCase();
+    const trustedCamera = !cc || ['BG', 'RO', 'GR', 'TR', 'MK', 'RS', 'AL', 'XK'].includes(cc);
+    if (!trustedCamera) {
+      if (__DEV__) {
+        console.log('[geo] ignore IP camera outside launch markets', cc);
+      }
+      return {
+        coords: null,
+        source: null,
+        city: approx.city,
+        countryCode: approx.countryCode,
+        permissionDenied,
+      };
+    }
     return {
       coords: approx.coords,
       source: 'ip',

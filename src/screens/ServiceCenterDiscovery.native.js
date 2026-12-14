@@ -799,8 +799,10 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
         result.city,
         result.countryCode,
       );
-      setExpandedCountryKey(inferred.countryKey);
-      setFocusedCityKey(inferred.cityKey);
+      // Local metro (~25 km): city pins around you, not a lone street dot.
+      setExpandedCountryKey(inferred.countryKey || 'bg');
+      setFocusedCityKey(inferred.cityKey || 'sofia');
+      setSelectedMapPinKey(null);
       applyMapRegion(
         sanitizeMapRegion({
           latitude: result.coords[0],

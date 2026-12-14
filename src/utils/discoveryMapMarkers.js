@@ -471,8 +471,23 @@ export function buildDiscoveryMapMarkerItems(shops, region, options = {}) {
     topCoverFraction: options.topCoverFraction,
   };
 
-  // forcePins: Sofia-era look — category PNG pins only, never count clusters.
+  // forcePins: category PNG pins only, never count clusters.
+  // Small filters (Гуми 32 / Преглед 11): mount every pin — viewport cull
+  // remounts blanked MapKit icons on every zoom/pan.
   if (options.forcePins) {
+    if (list.length <= pinCap) {
+      const items = [];
+      for (const shop of list) {
+        if (!shopMapCoordinate(shop)) continue;
+        items.push({ type: 'shop', shop });
+      }
+      return {
+        clustering: false,
+        inViewCount: items.length,
+        items,
+        hierarchy: { mode: 'pins', countryKey: null, cityKey: null },
+      };
+    }
     return {
       clustering: false,
       inViewCount: inView.length,
