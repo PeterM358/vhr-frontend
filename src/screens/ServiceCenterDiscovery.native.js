@@ -41,7 +41,6 @@ import {
   FIRST_OPEN_RADIUS_KM,
   LOCATE_ME_RADIUS_KM,
   regionDeltaForRadiusKm,
-  regionForNearbyShopChoice,
   SOFIA_FALLBACK_COORD,
   resolveCityMapRegion,
 } from '../utils/mapMarkerSpread';
@@ -66,6 +65,7 @@ import {
 import DiscoveryClusterMarker from '../components/maps/DiscoveryClusterMarker';
 import DiscoveryMapCanvas from '../components/maps/DiscoveryMapCanvas';
 import DiscoveryMapTypeChips from '../components/maps/DiscoveryMapTypeChips';
+import UserLocationMarker from '../components/maps/UserLocationMarker';
 import UserLocationHud from '../components/maps/UserLocationHud';
 import {
   SimpleDiscoveryShopPinMemo,
@@ -234,6 +234,8 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
   const [locating, setLocating] = useState(false);
   const [geoHint, setGeoHint] = useState('');
   const [viewportRegion, setViewportRegion] = useState(DEFAULT_REGION);
+  /** Android only — project HUD “Ти си тук” into map view box. */
+  const [mapLayout, setMapLayout] = useState({ width: 0, height: 0 });
   const [currentShopId, setCurrentShopId] = useState(null);
   /**
    * Sticky hierarchy: tap country → cities; tap city → pins.
@@ -243,9 +245,6 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
   const [focusedCityKey, setFocusedCityKey] = useState('sofia');
   /** Client-side type chips (category PNG filter) — not the sheet category slug. */
   const [selectedMapPinKey, setSelectedMapPinKey] = useState(null);
-  /** Bumps after Locate so the you-are-here Marker remounts above shop pins. */
-  const [userBeaconTick, setUserBeaconTick] = useState(0);
-  const [mapLayout, setMapLayout] = useState({ width: 0, height: 0 });
 
   const {
     shops,
@@ -357,14 +356,13 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
 
   const mapShops = useMemo(
     () =>
-      // Always nudge shops off the user coord — otherwise 100+ pins bury the beacon.
       spreadShopMarkersForMap(
         mappableShops,
-        userLocation
+        userLocatedExplicitly && userLocation
           ? { latitude: userLocation[0], longitude: userLocation[1] }
           : null
       ),
-    [mappableShops, userLocation]
+    [mappableShops, userLocation, userLocatedExplicitly]
   );
 
   const markerSourceShops = useMemo(() => {
@@ -384,29 +382,16 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
   );
 
   const visibleShops = useMemo(
-    () =>
-      filterShopsInMapViewport(
-        selectedMapPinKey ? markerSourceShops : shops,
-        viewportRegion,
-        mapChromeInsets
-      ),
-    [shops, markerSourceShops, selectedMapPinKey, viewportRegion, mapChromeInsets]
+    () => filterShopsInMapViewport(shops, viewportRegion, mapChromeInsets),
+    [shops, viewportRegion, mapChromeInsets]
   );
-
-  // Type chip (Гуми / …): never hierarchical clusters — icons were vanishing on pan.
-  const forceCategoryPins = Boolean(selectedMapPinKey);
 
   const mapMarkerItems = useMemo(() => {
     const built = buildDiscoveryMapMarkerItems(markerSourceShops, viewportRegion, {
       clustering: clusteringModeRef.current,
-      // Category chip OR small set → category PNG pins only (no city/country bubbles).
-      forcePins:
-        forceCategoryPins
-        || discoveryMapPlatform.forcePins
-        || markerSourceShops.length <= 48,
-      pinCap: forceCategoryPins
-        ? Math.max(discoveryMapPlatform.pinCap, 160)
-        : discoveryMapPlatform.pinCap,
+      // Small category filter (e.g. 11 inspections) stays pins at any zoom.
+      forcePins: discoveryMapPlatform.forcePins || markerSourceShops.length <= 48,
+      pinCap: discoveryMapPlatform.pinCap,
       stickyPinIds: stickyPinIdsRef.current,
       selectedListId,
       expandedCountryKey,
@@ -468,7 +453,6 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
     mapChromeInsets,
     expandedCountryKey,
     focusedCityKey,
-    forceCategoryPins,
   ]);
 
   const visibleMapShops = useMemo(
@@ -478,22 +462,6 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
         .map((item) => item.shop),
     [mapMarkerItems]
   );
-
-  // Type chip counts stay local (~locate radius), not nation-wide totals.
-  const typeChipShops = useMemo(() => {
-    if (!userLocation) return mapShops;
-    const [ulat, ulon] = userLocation;
-    const latPad = (LOCATE_ME_RADIUS_KM * 1.4) / 111;
-    const lonPad = latPad / Math.max(0.2, Math.cos((ulat * Math.PI) / 180));
-    return mapShops.filter((shop) => {
-      const coord = shopMapCoordinate(shop);
-      if (!coord) return false;
-      return (
-        Math.abs(coord.latitude - ulat) <= latPad
-        && Math.abs(coord.longitude - ulon) <= lonPad
-      );
-    });
-  }, [mapShops, userLocation]);
 
   const hasOwnShopOnMap = useMemo(
     () => mapShops.some((shop) => shop.isMyShop),
@@ -609,25 +577,13 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
         const result = await resolveDiscoveryUserLocation({ preferGps: true });
         if (cancelled) return;
         if (!result.coords) {
-          // Simulator / VPN IP (e.g. PL) → stay on Sofia, do not scream “failed”
-          // unless the user denied permission.
-          const fallback = [SOFIA_FALLBACK_COORD.latitude, SOFIA_FALLBACK_COORD.longitude];
-          setUserLocation(fallback);
+          // Keep a visible you-are-here disc even when GPS/IP fail (simulator).
+          setUserLocation([SOFIA_FALLBACK_COORD.latitude, SOFIA_FALLBACK_COORD.longitude]);
           setUserLocatedExplicitly(false);
-          setExpandedCountryKey('bg');
-          setFocusedCityKey('sofia');
-          autoFitRegionRef.current = false;
-          applyMapRegion(
-            sanitizeMapRegion({
-              latitude: fallback[0],
-              longitude: fallback[1],
-              ...regionDeltaForRadiusKm(FIRST_OPEN_RADIUS_KM, fallback[0]),
-            }),
-          );
           setGeoHint(
             result.permissionDenied
               ? t('serviceCenters.geoPermissionDenied')
-              : t('serviceCenters.geoApproxIpGeneric'),
+              : t('serviceCenters.geoError'),
           );
           return;
         }
@@ -802,100 +758,73 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
 
   const cityLabel = matchedCity?.name || 'Sofia';
 
-  const frameNearbyShops = useCallback(
-    (coords, shopList) => {
-      const region = regionForNearbyShopChoice(shopList, coords, {
-        maxShops: 50,
-        maxRadiusKm: LOCATE_ME_RADIUS_KM,
-        maxDelta: 0.28,
-        minDelta: 0.12,
-      });
-      if (!region) return;
-      autoFitRegionRef.current = false;
-      shouldFitPinsRef.current = false;
-      applyMapRegion(sanitizeMapRegion(region));
-    },
-    [applyMapRegion]
-  );
-
-  const handleSelectMapPinKey = useCallback(
-    (key) => {
-      setSelectedMapPinKey(key);
-      setSelectedListId(null);
-      lastSelectedListIdRef.current = null;
-      if (!key) return;
-      const coords = userLocation || [
-        SOFIA_FALLBACK_COORD.latitude,
-        SOFIA_FALLBACK_COORD.longitude,
-      ];
-      const matching = mapShops.filter(
-        (shop) => resolveShopMapPinKey(shop) === key
-      );
-      const inferred = inferDiscoveryHierarchy(coords, null, null);
-      setExpandedCountryKey(inferred.countryKey || 'bg');
-      setFocusedCityKey(inferred.cityKey || 'sofia');
-      frameNearbyShops(coords, matching);
-    },
-    [frameNearbyShops, mapShops, userLocation]
-  );
-
   const handleLocateMe = async () => {
     setLocating(true);
     setGeoHint('');
     try {
       const result = await resolveDiscoveryUserLocation({ preferGps: true });
-      const coords = result.coords || [
-        SOFIA_FALLBACK_COORD.latitude,
-        SOFIA_FALLBACK_COORD.longitude,
-      ];
       if (!result.coords) {
-        setUserLocation(coords);
+        const fallback = userLocation
+          || [SOFIA_FALLBACK_COORD.latitude, SOFIA_FALLBACK_COORD.longitude];
+        setUserLocation(fallback);
         setUserLocatedExplicitly(false);
-        setExpandedCountryKey('bg');
-        setFocusedCityKey('sofia');
         setGeoHint(
           result.permissionDenied
             ? t('serviceCenters.geoPermissionDenied')
+            : t('serviceCenters.geoError'),
+        );
+        autoFitRegionRef.current = false;
+        applyMapRegion(
+          sanitizeMapRegion({
+            latitude: fallback[0],
+            longitude: fallback[1],
+            ...regionDeltaForRadiusKm(LOCATE_ME_RADIUS_KM, fallback[0]),
+          }),
+        );
+        return;
+      }
+      setUserLocation(result.coords);
+      if (result.source === 'gps') {
+        setUserLocatedExplicitly(true);
+        setGeoHint(t('serviceCenters.youAreHere', null, 'You are here'));
+      } else {
+        setUserLocatedExplicitly(false);
+        const place = result.city || result.countryCode || '';
+        setGeoHint(
+          place
+            ? t('serviceCenters.youAreHereApprox', { place })
             : t('serviceCenters.geoApproxIpGeneric'),
         );
-      } else {
-        setUserLocation(coords);
-        if (result.source === 'gps') {
-          setUserLocatedExplicitly(true);
-          setGeoHint(t('serviceCenters.youAreHere', null, 'You are here'));
-        } else {
-          setUserLocatedExplicitly(false);
-          const place = result.city || result.countryCode || '';
-          setGeoHint(
-            place
-              ? t('serviceCenters.youAreHereApprox', { place })
-              : t('serviceCenters.geoApproxIpGeneric'),
-          );
-        }
-        reverseGeocodeLatLon(coords[0], coords[1])
-          .then((geo) => {
-            const place = [geo?.street, geo?.cityName].filter(Boolean).join(', ');
-            if (!place) return;
-            if (result.source === 'gps') {
-              setGeoHint(t('serviceCenters.youAreHereAt', { place }));
-            } else {
-              setGeoHint(t('serviceCenters.youAreHereApprox', { place }));
-            }
-          })
-          .catch(() => {});
       }
-      const inferred = inferDiscoveryHierarchy(coords, result.city, result.countryCode);
+      autoFitRegionRef.current = false;
+      const inferred = inferDiscoveryHierarchy(
+        result.coords,
+        result.city,
+        result.countryCode,
+      );
+      // Local metro (~25 km): city pins around you, not a lone street dot.
       setExpandedCountryKey(inferred.countryKey || 'bg');
       setFocusedCityKey(inferred.cityKey || 'sofia');
       setSelectedMapPinKey(null);
-      setSelectedListId(null);
-      lastSelectedListIdRef.current = null;
-      // Remount beacon above shop pins before framing (MapKit paint order).
-      setUserBeaconTick((n) => n + 1);
-      const nextShops = (await discovery.fetchShops({ mode: 'nearby' })) || [];
-      frameNearbyShops(coords, nextShops);
-      // Second bump after pins settle so the chip is not blanked under remounts.
-      setTimeout(() => setUserBeaconTick((n) => n + 1), 450);
+      applyMapRegion(
+        sanitizeMapRegion({
+          latitude: result.coords[0],
+          longitude: result.coords[1],
+          ...regionDeltaForRadiusKm(LOCATE_ME_RADIUS_KM, result.coords[0]),
+        }),
+      );
+      reverseGeocodeLatLon(result.coords[0], result.coords[1])
+        .then((geo) => {
+          const place = [geo?.street, geo?.cityName].filter(Boolean).join(', ');
+          if (!place) return;
+          if (result.source === 'gps') {
+            setGeoHint(t('serviceCenters.youAreHereAt', { place }));
+          } else {
+            setGeoHint(t('serviceCenters.youAreHereApprox', { place }));
+          }
+        })
+        .catch(() => {});
+      await discovery.fetchShops({ mode: 'nearby' });
     } catch {
       setGeoHint(t('serviceCenters.geoError'));
     } finally {
@@ -1270,19 +1199,24 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
     );
   }
 
+  const isAndroid = Platform.OS === 'android';
   const userCoord = userLocation || [
     SOFIA_FALLBACK_COORD.latitude,
     SOFIA_FALLBACK_COORD.longitude,
   ];
-  const userHudLabel = userLocatedExplicitly
-    ? t('serviceCenters.youAreHere', null, 'You are here')
-    : t('serviceCenters.youAreHereApproxGeneric', null, 'Approximate location');
   const mapChromePadding = {
     top: insets.top + 120,
     right: 16,
     bottom: mapBottomPadding,
     left: 16,
   };
+  // Android Google Maps buries Marker / showsUserLocation under shop pin soup.
+  // Screen HUD stays above. iOS MapKit keeps native pulse + approx marker.
+  const androidHudLabel = userLocation
+    ? (userLocatedExplicitly
+      ? t('serviceCenters.youAreHere', null, 'You are here')
+      : t('serviceCenters.youAreHereApproxGeneric', null, 'Approximate location'))
+    : null;
 
   return (
     <ScreenBackground safeArea={false}>
@@ -1290,6 +1224,7 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
         <View
           style={styles.map}
           onLayout={(e) => {
+            if (!isAndroid) return;
             const { width, height } = e.nativeEvent.layout;
             setMapLayout((prev) =>
               prev.width === width && prev.height === height ? prev : { width, height }
@@ -1303,24 +1238,34 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
             onMapReady={handleMapReady}
             onRegionChangeComplete={handleRegionChangeComplete}
             onPress={dismissSearchKeyboard}
-            // No Apple puck — blank without GPS, and doubles our HUD when GPS works.
-            showsUserLocation={false}
+            showsUserLocation={!isAndroid}
             mapPadding={mapChromePadding}
           >
             {mapMarkers}
+            {/* iOS only: approx disc when no GPS pulse. Android uses UserLocationHud. */}
+            {!isAndroid && !userLocatedExplicitly ? (
+              <UserLocationMarker
+                latitude={userCoord[0]}
+                longitude={userCoord[1]}
+                title={youLabel}
+                description={t(
+                  'serviceCenters.youAreHereApproxGeneric',
+                  null,
+                  'Approximate location'
+                )}
+              />
+            ) : null}
           </DiscoveryMapCanvas>
         </View>
 
-        {/* Screen overlay: chip + blue DOT (GPS + approx). Not a map Marker — those vanish under pins. */}
-        {userLocation ? (
+        {isAndroid && androidHudLabel ? (
           <UserLocationHud
-            key={`user-hud-${userBeaconTick}`}
             latitude={userCoord[0]}
             longitude={userCoord[1]}
             region={viewportRegion}
             layout={mapLayout}
             mapPadding={mapChromePadding}
-            label={userHudLabel}
+            label={androidHudLabel}
           />
         ) : null}
 
@@ -1534,9 +1479,9 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
           </View>
 
           <DiscoveryMapTypeChips
-            shops={typeChipShops}
+            shops={visibleMapShops.length ? visibleMapShops : markerSourceShops}
             selectedKey={selectedMapPinKey}
-            onSelect={handleSelectMapPinKey}
+            onSelect={setSelectedMapPinKey}
           />
 
           {authorizeMode ? (
@@ -1553,8 +1498,6 @@ export default function ServiceCenterDiscovery({ navigation, route, partnerMode 
         </View>
 
         <Pressable
-          testID="discovery-locate-me"
-          accessibilityLabel="discovery-locate-me"
           style={[
             styles.locateBtn,
             { bottom: mapBottomPadding + Math.max(insets.bottom, 8) },

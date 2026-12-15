@@ -1,7 +1,5 @@
-/** ~9 m per step — separates overlapping shop pins. */
+/** ~9 m per step — separates overlapping shop pins and user location. */
 const OFFSET_STEP = 0.00008;
-/** Keep shop pins off the you-are-here beacon (~130 m). */
-const USER_CLEAR_DEG = 0.0012;
 
 /**
  * Data soft-radius when fetching nearby shops (not the camera frame).
@@ -15,10 +13,8 @@ export const DEFAULT_NEARBY_RADIUS_KM = 200;
  */
 export const FIRST_OPEN_RADIUS_KM = 35;
 
-/** Locate: search nearest shops within this radius, then fit camera to ~50 of them. */
-export const LOCATE_ME_RADIUS_KM = 30;
-/** How many nearby pins Locate / category chips try to frame. */
-export const LOCATE_ME_TARGET_SHOPS = 50;
+/** Camera zoom when user taps Locate — local choice (~25 km), not street-only. */
+export const LOCATE_ME_RADIUS_KM = 25;
 
 /** Regional fallback when no user/city/shop anchor is available (Sofia, not global). */
 export const SOFIA_FALLBACK_COORD = { latitude: 42.6977, longitude: 23.3219 };
@@ -130,31 +126,19 @@ export function spreadShopMarkersForMap(shops, userLocation) {
     let lat = base.latitude;
     let lon = base.longitude;
     let n = 0;
-    const onUserBeacon = () => {
-      if (!userLocation) return false;
-      return (
-        Math.abs(lat - userLocation.latitude) < USER_CLEAR_DEG
-        && Math.abs(lon - userLocation.longitude) < USER_CLEAR_DEG
-      );
-    };
     const collides = () => {
-      if (onUserBeacon()) return true;
+      if (
+        userLocation
+        && nearlySame(lat, lon, userLocation.latitude, userLocation.longitude)
+      ) {
+        return true;
+      }
       return placed.some((p) => nearlySame(lat, lon, p.lat, p.lon));
     };
-    while (collides() && n < 24) {
+    while (collides() && n < 12) {
       n += 1;
-      // Push radially away from the user so the HUD chip stays readable.
-      if (userLocation && onUserBeacon()) {
-        const dLat = base.latitude - userLocation.latitude;
-        const dLon = base.longitude - userLocation.longitude;
-        const len = Math.hypot(dLat, dLon) || 1e-6;
-        const push = USER_CLEAR_DEG * (1.05 + n * 0.08);
-        lat = userLocation.latitude + (dLat / len) * push;
-        lon = userLocation.longitude + (dLon / len) * push;
-      } else {
-        lat = base.latitude + n * OFFSET_STEP;
-        lon = base.longitude + n * OFFSET_STEP * 0.65;
-      }
+      lat = base.latitude + n * OFFSET_STEP;
+      lon = base.longitude + n * OFFSET_STEP * 0.65;
     }
     placed.push({ lat, lon });
     spread.push({ ...shop, displayLatitude: lat, displayLongitude: lon });
@@ -183,75 +167,6 @@ export function regionForMapPoints(points, { userLocation = null } = {}) {
     longitude: (Math.min(...lons) + Math.max(...lons)) / 2,
     latitudeDelta: clampRegionDelta(latSpan + 0.04),
     longitudeDelta: clampRegionDelta(lonSpan + 0.04),
-  };
-}
-
-function haversineKmSimple(lat1, lon1, lat2, lon2) {
-  const R = 6371;
-  const dLat = ((lat2 - lat1) * Math.PI) / 180;
-  const dLon = ((lon2 - lon1) * Math.PI) / 180;
-  const a =
-    Math.sin(dLat / 2) ** 2
-    + Math.cos((lat1 * Math.PI) / 180)
-      * Math.cos((lat2 * Math.PI) / 180)
-      * Math.sin(dLon / 2) ** 2;
-  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-}
-
-/**
- * Frame the user + up to `maxShops` nearest shops (Locate / category chips).
- * Caps zoom so we zoom *in* toward the user, not out to Pernik/EU.
- */
-export function regionForNearbyShopChoice(
-  shops,
-  userLocation,
-  {
-    maxShops = LOCATE_ME_TARGET_SHOPS,
-    maxRadiusKm = LOCATE_ME_RADIUS_KM,
-    maxDelta = 0.22,
-    minDelta = 0.06,
-  } = {}
-) {
-  const userLat = parseShopCoordinate(
-    Array.isArray(userLocation) ? userLocation[0] : userLocation?.latitude
-  );
-  const userLon = parseShopCoordinate(
-    Array.isArray(userLocation) ? userLocation[1] : userLocation?.longitude
-  );
-  if (userLat == null || userLon == null) return null;
-
-  const scored = [];
-  for (const shop of shops || []) {
-    const coord = shopMapCoordinate(shop);
-    if (!coord) continue;
-    const km = haversineKmSimple(userLat, userLon, coord.latitude, coord.longitude);
-    if (km > maxRadiusKm) continue;
-    scored.push({ shop, km });
-  }
-  scored.sort((a, b) => a.km - b.km);
-  const picked = scored.slice(0, Math.max(1, maxShops));
-
-  if (!picked.length) {
-    return {
-      latitude: userLat,
-      longitude: userLon,
-      ...regionDeltaForRadiusKm(Math.min(12, maxRadiusKm), userLat),
-    };
-  }
-
-  // Frame by the Nth nearest shop distance (not tight bbox) so ~50 pins stay
-  // on screen — dense Sofia seed used to collapse Locate to a street strip.
-  const farthestKm = picked[picked.length - 1].km;
-  const radiusKm = Math.min(
-    maxRadiusKm,
-    Math.max(12, farthestKm * 1.2)
-  );
-  const deltas = regionDeltaForRadiusKm(radiusKm, userLat);
-  return {
-    latitude: userLat,
-    longitude: userLon,
-    latitudeDelta: Math.min(maxDelta, Math.max(minDelta, deltas.latitudeDelta)),
-    longitudeDelta: Math.min(maxDelta, Math.max(minDelta, deltas.longitudeDelta)),
   };
 }
 

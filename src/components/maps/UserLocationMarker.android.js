@@ -1,5 +1,6 @@
 /**
- * Android “you are here” — Marker image, always mounted above shop pins.
+ * Android Google Maps “you are here” — Marker `image` PNG.
+ * Custom View children blank on Google Maps (same as shop pins).
  */
 
 import React, { memo } from 'react';
@@ -7,7 +8,7 @@ import { Image } from 'react-native';
 import { Marker } from 'react-native-maps';
 
 const USER_LOCATION_PNG = require('../../assets/map-pins/user_location.png');
-const SIZE_DP = 52;
+const SIZE_DP = 40;
 
 const USER_LOCATION_IMAGE = (() => {
   const resolved = Image.resolveAssetSource(USER_LOCATION_PNG);
@@ -25,9 +26,6 @@ function UserLocationMarker({
   longitude,
   title,
   description,
-  // iOS-only chip; kept so the shared call site stays identical.
-  badgeLabel: _badgeLabel,
-  paintNonce: _paintNonce,
 }) {
   const lat = Number(latitude);
   const lon = Number(longitude);
@@ -38,7 +36,7 @@ function UserLocationMarker({
       coordinate={{ latitude: lat, longitude: lon }}
       title={title}
       description={description}
-      zIndex={100000}
+      zIndex={999}
       tappable
       identifier="user-location"
       tracksViewChanges={false}
