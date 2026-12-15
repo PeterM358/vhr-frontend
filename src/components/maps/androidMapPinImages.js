@@ -2,7 +2,7 @@
  * Pre-rendered PNG pins for shop Markers (iOS MapKit + Android Google Maps).
  *
  * Android Google Maps Marker `image` paints the bitmap's pixel size as screen
- * pixels and IGNORES JS width/height/scale — so Android loads 36×36 assets from
+ * pixels and IGNORES JS width/height/scale — so Android loads 14×14 (~36 screen px after density) assets from
  * `map-pins/android-sm/` (see scripts/generate-android-sm-pins.sh). iOS still
  * uses 120×120 + <Image style={MAP_PIN_IMAGE_DP}>.
  */

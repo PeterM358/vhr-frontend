@@ -84,7 +84,7 @@ export default {
     },
     android: {
       package: "com.mihailovv.vhrfrontend",
-      versionCode: 26,
+      versionCode: 27,
       adaptiveIcon: {
         foregroundImage: "./src/assets/icons/adaptive-icon.png",
         backgroundColor: "#ffffff"
