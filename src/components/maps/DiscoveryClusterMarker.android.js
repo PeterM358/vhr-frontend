@@ -4,24 +4,13 @@
  */
 
 import React, { memo } from 'react';
-import { Image } from 'react-native';
 import { Marker } from 'react-native-maps';
 
 import { resolveAndroidClusterBubbleImage } from './androidClusterBubbleImages.generated';
 
-/** Sized next to ~10dp category pins (was 56 when pins were 28). */
-const ANDROID_CLUSTER_DP = 20;
-
+/** Google Maps ignores JS size — use 48×48 clusters-android-sm bitmaps. */
 function clusterImage(count) {
-  const moduleId = resolveAndroidClusterBubbleImage(count);
-  const resolved = Image.resolveAssetSource(moduleId);
-  if (!resolved?.uri) return moduleId;
-  return {
-    uri: resolved.uri,
-    width: ANDROID_CLUSTER_DP,
-    height: ANDROID_CLUSTER_DP,
-    scale: 1,
-  };
+  return resolveAndroidClusterBubbleImage(count);
 }
 
 function DiscoveryClusterMarker({ cluster, onPress }) {
