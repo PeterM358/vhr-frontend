@@ -23,7 +23,7 @@ export default {
     slug: "vhr-frontend",
     // Primary deep-link scheme is veversal://. Keep service1001 for older installs.
     scheme: ["veversal", "service1001"],
-    version: "1.0.8",
+    version: "1.0.9",
     orientation: "portrait",
     icon: "./src/assets/icons/icon.png",
     userInterfaceStyle: "light",
@@ -84,7 +84,7 @@ export default {
     },
     android: {
       package: "com.mihailovv.vhrfrontend",
-      versionCode: 12,
+      versionCode: 24,
       adaptiveIcon: {
         foregroundImage: "./src/assets/icons/adaptive-icon.png",
         backgroundColor: "#ffffff"

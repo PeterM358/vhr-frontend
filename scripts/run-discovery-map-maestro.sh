@@ -104,10 +104,20 @@ if is_android_target; then
 else
   echo "Target: iOS Simulator"
   launch_ios
+  # Prefer booted iPhone when Android emulator is also attached (maestro
+  # otherwise picks Pixel and flakes EU-cluster asserts).
+  if [[ ${#DEVICE_ARG[@]} -eq 0 ]]; then
+    IOS_UDID="$(xcrun simctl list devices booted 2>/dev/null | sed -n 's/.*(\([A-F0-9-]\{36\}\)).*(Booted).*/\1/p' | head -1)"
+    if [[ -n "${IOS_UDID:-}" ]]; then
+      DEVICE_ARG=(--device "$IOS_UDID")
+      echo "Using iOS device $IOS_UDID"
+    fi
+  fi
 fi
 
 export MAESTRO_CLI_NO_ANALYTICS=1
 export MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED=true
+export MAESTRO_DISABLE_UPDATE_CHECK=true
 
 echo "Running $FLOW ${DEVICE_ARG[*]:-}"
 if [[ ${#DEVICE_ARG[@]} -gt 0 ]]; then

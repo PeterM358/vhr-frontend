@@ -343,7 +343,7 @@ export function useServiceCenterDiscovery({
 
       const headers = hadValidToken ? { Authorization: `Bearer ${token}` } : {};
       const payload = await getServiceCenters(filters, { headers });
-      if (gen !== fetchGenRef.current) return;
+      if (gen !== fetchGenRef.current) return [];
 
       const shopsArray = payload.results || [];
       // Ownership (isMyShop) is applied in the shops memo via resolvedOwnShopId —
@@ -366,8 +366,9 @@ export function useServiceCenterDiscovery({
         limit: payload.limit,
         scope: payload.scope,
       });
+      return uniqueShops;
     } catch (error) {
-      if (gen !== fetchGenRef.current) return;
+      if (gen !== fetchGenRef.current) return [];
       const status = error.response?.status;
       console.error('Error fetching shops:', error);
       setAllShops([]);
@@ -385,6 +386,7 @@ export function useServiceCenterDiscovery({
       } else {
         setLoadError(error.message || 'Could not load service centers');
       }
+      return [];
     } finally {
       if (gen === fetchGenRef.current) setLoading(false);
     }

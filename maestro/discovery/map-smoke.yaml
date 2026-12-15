@@ -101,3 +101,47 @@ appId: com.mihailovv.vhrfrontend
     optional: true
 - waitForAnimationToEnd:
     timeout: 2500
+
+# --- LOCATE ME — metro around user (dozens of pins), not EU / not street card ---
+- tapOn:
+    id: "discovery-deselect-shop"
+    optional: true
+- tapOn:
+    text: ".*(Всички|All).*"
+    optional: true
+- swipe:
+    start: "50%,78%"
+    end: "50%,94%"
+    duration: 250
+- tapOn:
+    id: "dev-map-sofia"
+- waitForAnimationToEnd:
+    timeout: 3500
+- tapOn:
+    id: "discovery-deselect-shop"
+    optional: true
+- tapOn:
+    id: "discovery-locate-me"
+- waitForAnimationToEnd:
+    timeout: 8000
+- takeScreenshot: 07-locate-me-nearby
+- assertVisible: ".*(Филтри|Filters).*"
+- extendedWaitUntil:
+    visible: ".*· m([3-9][0-9]|[1-9][0-9]{2,})P.*"
+    timeout: 12000
+- assertVisible: ".*([2-9][0-9]|[1-9][0-9]{2,}) в тази зона.*"
+
+# --- ГУМИ / tire chip — force pins around user (no vanish into clusters) ---
+- tapOn:
+    text: ".*Гуми.*"
+    optional: true
+- tapOn:
+    text: ".*Tire.*"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 08-tires-around-me
+- assertVisible: ".*(Филтри|Filters).*"
+- extendedWaitUntil:
+    visible: ".*· m[0-9]+P.*"
+    timeout: 10000
