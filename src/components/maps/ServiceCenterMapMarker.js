@@ -11,6 +11,7 @@ import { Marker } from 'react-native-maps';
 
 import {
   MAP_PIN_IMAGE_DP,
+  resolveAndroidMapPinImage,
   resolveAndroidMapPinSource,
 } from './androidMapPinImages';
 import { resolveShopMapPinKey } from '../../utils/resolveShopMapPin';
@@ -31,7 +32,9 @@ function ServiceCenterMapMarker({ shop, selected, onPress, youLabel = 'You' }) {
   if (lat == null || lon == null) return null;
 
   // iOS: never swap PNG/size on select — MapKit blanks the annotation.
-  const pinSource = resolveAndroidMapPinSource(shop, Platform.OS === 'android' && selected);
+  // Android: sized image source (width/height) — raw require paints 120px blobs.
+  const androidImage = resolveAndroidMapPinImage(shop, selected);
+  const iosSource = resolveAndroidMapPinSource(shop, false);
   const shared = {
     coordinate: { latitude: lat, longitude: lon },
     anchor: { x: 0.5, y: 0.5 },
@@ -48,7 +51,7 @@ function ServiceCenterMapMarker({ shop, selected, onPress, youLabel = 'You' }) {
     return (
       <Marker
         {...shared}
-        image={pinSource}
+        image={androidImage}
         tracksViewChanges={false}
       />
     );
@@ -60,7 +63,7 @@ function ServiceCenterMapMarker({ shop, selected, onPress, youLabel = 'You' }) {
       tracksViewChanges={false}
     >
       <Image
-        source={pinSource}
+        source={iosSource}
         style={styles.pin}
         resizeMode="contain"
       />

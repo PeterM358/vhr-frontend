@@ -13,14 +13,14 @@ import { resolveShopMapPinKey } from '../../utils/resolveShopMapPin';
 
 /**
  * Category / shop pin draw size (dp).
- * Assets are 120×120; display mid-size so edges stay sharp (72 stretched 40px = blur).
- * Android stays under the old ~72dp release “blob” range.
+ * Assets are 120×120 — Android Marker `image` MUST get explicit width/height
+ * or Google Maps paints the full bitmap (huge blobs). Force scale:1.
  */
 export const MAP_PIN_IMAGE_DP = Platform.select({
   // iOS MapKit — readable next to Apple POIs, still OK at ~120 pin cap.
   ios: 36,
-  // Android Google Maps — denser Sofia stack; keep smaller than iOS.
-  android: 28,
+  // Android Google Maps — ~⅓ of the old 28dp target; dense Sofia stack.
+  android: 10,
   default: 36,
 });
 
@@ -30,7 +30,7 @@ export const ANDROID_MAP_PIN_IMAGE_DP = MAP_PIN_IMAGE_DP;
 /** Fallback PNG cluster size if a caller still uses image clusters. */
 export const MAP_CLUSTER_IMAGE_DP = Platform.select({
   ios: 64,
-  android: 48,
+  android: 18,
   default: 56,
 });
 
@@ -46,7 +46,8 @@ function asMarkerImage(moduleId, sizeDp = MAP_PIN_IMAGE_DP) {
     uri: resolved.uri,
     width: sizeDp,
     height: sizeDp,
-    scale: resolved.scale || 1,
+    // RN asset scale multiplies on Google Maps — always 1 with explicit dp.
+    scale: 1,
   };
 }
 

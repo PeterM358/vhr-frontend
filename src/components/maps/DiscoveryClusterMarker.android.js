@@ -9,8 +9,8 @@ import { Marker } from 'react-native-maps';
 
 import { resolveAndroidClusterBubbleImage } from './androidClusterBubbleImages.generated';
 
-/** Large enough to read the count next to 28dp category pins; under blob range. */
-const ANDROID_CLUSTER_DP = 56;
+/** Sized next to ~10dp category pins (was 56 when pins were 28). */
+const ANDROID_CLUSTER_DP = 20;
 
 function clusterImage(count) {
   const moduleId = resolveAndroidClusterBubbleImage(count);
@@ -20,7 +20,7 @@ function clusterImage(count) {
     uri: resolved.uri,
     width: ANDROID_CLUSTER_DP,
     height: ANDROID_CLUSTER_DP,
-    scale: resolved.scale || 1,
+    scale: 1,
   };
 }
 
