@@ -1,5 +1,5 @@
 /**
- * Android Google Maps pin PNG tables (14×14 (~36 screen px after density) screen px — Marker image ignores JS width/height).
+ * Android Google Maps pin PNG tables (28×28 (~36 screen px after density) screen px — Marker image ignores JS width/height).
  * @generated-adjacent — keep keys in sync with android twin.
  */
 const PIN_IMAGES = {
