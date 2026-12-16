@@ -90,7 +90,10 @@ export async function getRepairs(token, filtersOrStatus = null, options = {}) {
   const request = (async () => {
     const response = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
     if (!response.ok) throw new Error('Failed to fetch repairs');
-    const data = await response.json();
+    const raw = await response.json();
+    // Always return a row array — paginated `{ results }` or accidental objects
+    // must not reach FlatList / dashboard counters as empty-looking junk.
+    const data = Array.isArray(raw) ? raw : Array.isArray(raw?.results) ? raw.results : [];
     repairsListCache.set(cacheKey, { data, fetchedAt: Date.now() });
     return data;
   })().finally(() => {

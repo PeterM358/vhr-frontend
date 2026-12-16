@@ -316,7 +316,11 @@ export default function HomeScreen({ navigation }) {
   };
   const goRepairs = () => {
     const root = navigation.getParent?.() || navigation;
-    navigateToRepairRequests(root);
+    // Tile mixes open requests + pending offers. Opening the default "Заявки"
+    // tab is empty when the badge is only from offers — route to Offers then.
+    const tab =
+      openRequestsCount === 0 && pendingOffersCount > 0 ? 'offers' : undefined;
+    navigateToRepairRequests(root, tab ? { tab } : {});
   };
   const goDocuments = () => {
     const root = navigation.getParent?.() || navigation;
@@ -387,7 +391,8 @@ export default function HomeScreen({ navigation }) {
       { key: 'vehicles', value: vehicles.length, label: t('dashboard.summary.vehicles'), onPress: goVehicles },
       {
         key: 'requests',
-        value: Math.max(openRequestsCount, pendingOffersCount),
+        // Open marketplace requests + unbooked offers that need a look.
+        value: openRequestsCount + pendingOffersCount,
         label: t('dashboard.summary.openRequests'),
         onPress: goRepairs,
       },
