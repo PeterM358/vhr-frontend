@@ -616,7 +616,20 @@ export default function CreateOrUpdateOfferScreen({ route, navigation }) {
   };
 
   const commitBring = (date) => {
-    setBringAt(new Date(date.getTime()));
+    const nextBring = new Date(date.getTime());
+    setBringAt(nextBring);
+    // Same-day end by default when pickup is empty or before the new bring time.
+    setPickupAt((prev) => {
+      if (prev && !Number.isNaN(prev.getTime()) && prev.getTime() > nextBring.getTime()) {
+        return prev;
+      }
+      const sameDay = mergeDateWithTimeOf(nextBring, nextBring);
+      const candidate =
+        pickupFromBringShortcut(nextBring, 'plus4h') ||
+        new Date(nextBring.getTime() + 4 * 3600000);
+      // Prefer same calendar day; ensurePickupAfterBring bumps to a later slot if needed.
+      return ensurePickupAfterBring(nextBring, mergeDateWithTimeOf(sameDay, candidate));
+    });
     resetPickerUi();
   };
 
@@ -886,8 +899,11 @@ export default function CreateOrUpdateOfferScreen({ route, navigation }) {
       hydratedAvailabilityOfferIdRef.current = null;
     }
 
-    if (existingOffer?.phone_call_allowed != null) setPhoneCallAllowed(Boolean(existingOffer.phone_call_allowed));
-  }, [route.params]);
+    if (existingOffer?.phone_call_allowed != null) {
+      setPhoneCallAllowed(Boolean(existingOffer.phone_call_allowed));
+    }
+    // Re-run when offer arrives async via offerId (route.params alone never changes).
+  }, [route.params, existingOffer, selectedOfferParts, repairId, description, price, availableFrom]);
 
   // Prefill bring/pickup from the client's preferred visit on the request.
   // Shop can still change only that slot before sending the offer.
