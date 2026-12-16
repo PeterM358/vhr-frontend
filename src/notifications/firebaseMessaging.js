@@ -104,14 +104,29 @@ async function ensureAndroidChannels() {
     await Notifications.setNotificationChannelAsync('default', {
       name: 'General',
       importance: Notifications.AndroidImportance.DEFAULT,
+      showBadge: true,
     });
     await Notifications.setNotificationChannelAsync('urgent', {
       name: 'Urgent alerts',
       importance: Notifications.AndroidImportance.HIGH,
+      showBadge: true,
     });
     devLog('[notification] Android channels ensured (runtime — no rebuild required)');
   } catch (err) {
     safeWarn('Android notification channels setup skipped', err);
+  }
+}
+
+async function syncLauncherBadgeFromMessage(remoteMessage) {
+  const raw = remoteMessage?.data?.unread_count;
+  if (raw == null || raw === '') return;
+  const count = Number(raw);
+  if (!Number.isFinite(count) || count < 0) return;
+  try {
+    const Notifications = require('expo-notifications');
+    await Notifications.setBadgeCountAsync(Math.max(0, Math.floor(count)));
+  } catch (err) {
+    safeWarn('Launcher badge sync from push failed', err);
   }
 }
 
@@ -133,6 +148,7 @@ export function registerBackgroundMessageHandler() {
       if (notificationId != null || eventKey) {
         markNotificationSeen(notificationId, eventKey);
       }
+      await syncLauncherBadgeFromMessage(remoteMessage);
     });
     backgroundHandlerRegistered = true;
   } catch (err) {
@@ -216,6 +232,7 @@ function attachForegroundListener(messaging) {
     if (notificationId != null || eventKey) {
       markNotificationSeen(notificationId, eventKey);
     }
+    await syncLauncherBadgeFromMessage(remoteMessage);
     if (shouldSuppressForegroundAlert(remoteMessage)) {
       return;
     }
