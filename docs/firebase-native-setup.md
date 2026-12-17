@@ -4,7 +4,9 @@ Native push uses **FCM via `@react-native-firebase/messaging`** — not Expo Pus
 
 ## Official Firebase project: `veversal-app`
 
-All client configs and the backend Admin SDK must use **`veversal-app`**. The legacy project **`service-1001-beta`** must not appear in local configs.
+All client configs and the backend Admin SDK must use **`veversal-app`**. The legacy project **`service-1001-beta`** must not appear in local configs, `.env.local`, or EAS `GOOGLE_SERVICES_*` secrets.
+
+**Incident (2026-12-17):** `mihailov88@abv.bg` Android 1.0.9 registered FCM tokens that beta rejected with **`SenderIdMismatchError`**. Server Admin SDK was correctly `veversal-app`; the phone tokens were from **`service-1001-beta`** (stale `GOOGLE_SERVICES_JSON` / `.env.local` BASE64). Fix: rewrite EAS `GOOGLE_SERVICES_JSON_BASE64` from `android/app/google-services.json` (`project_id=veversal-app`, number `499708431703`) and ship a new Android build — clear-data alone cannot fix SenderId mismatch.
 
 ## Identifiers (source of truth)
 
