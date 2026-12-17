@@ -33,7 +33,6 @@ import { buildRecommendedActions } from '../utils/dashboardFormatters';
 import { useScrollContentBottomPadding } from '../utils/mobileWebInsets';
 import { useFabBottomOffset } from '../components/common/StickyFormFooter';
 import {
-  navigateToDocuments,
   navigateToNotifications,
   navigateToProfile,
   navigateToRepairRequests,
@@ -43,6 +42,7 @@ import {
   navigateToVehicleList,
   navigateToVehicleServiceRecordNew,
 } from '../navigation/webNavigation';
+import { showMessage } from '../utils/crossPlatformAlert';
 import { API_BASE_URL } from '../api/config';
 import { openServiceCenters } from '../navigation/serviceCentersNavigation';
 import { resetToPublicHome } from '../navigation/authNavigation';
@@ -352,8 +352,11 @@ export default function HomeScreen({ navigation }) {
     navigateToRepairRequests(root, tab ? { tab } : {});
   };
   const goDocuments = () => {
-    const root = navigation.getParent?.() || navigation;
-    navigateToDocuments(root);
+    showMessage(
+      t('dashboard.actions.documentsComingSoonTitle'),
+      t('dashboard.actions.documentsComingSoonBody'),
+      { variant: 'info' },
+    );
   };
   const goNotificationCenter = () => {
     const root = navigation.getParent?.() || navigation;

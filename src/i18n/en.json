@@ -1974,7 +1974,9 @@
       "findCentersTitle": "Find Service Centers",
       "findCentersSubtitle": "Book trusted repairs",
       "documentsTitle": "Documents",
-      "documentsSubtitle": "Invoices, warranties & records"
+      "documentsSubtitle": "Coming soon — open from each repair",
+      "documentsComingSoonTitle": "Documents hub — coming soon",
+      "documentsComingSoonBody": "A single inbox for every invoice and warranty is next. For now open the repair: shop invoices, uploaded files, and warranty months live on that job — for personal clients and company (Bitulait) jobs alike."
     },
     "dismissGreeting": "Dismiss greeting",
     "fab": {

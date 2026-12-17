@@ -1974,7 +1974,9 @@
       "findCentersTitle": "Намери сервиз",
       "findCentersSubtitle": "Запиши се при проверен сервиз",
       "documentsTitle": "Документи",
-      "documentsSubtitle": "Фактури, гаранции и записи"
+      "documentsSubtitle": "Скоро — отваряй ги от ремонта",
+      "documentsComingSoonTitle": "Документи — скоро",
+      "documentsComingSoonBody": "Общ списък с всички фактури и гаранции е следваща стъпка. Засега отвори ремонта: фактури от сервиза, качени файлове и гаранция (месеци) са към тази заявка — и за личен клиент, и за фирмен (Bitulait)."
     },
     "dismissGreeting": "Скрий поздрава",
     "fab": {
