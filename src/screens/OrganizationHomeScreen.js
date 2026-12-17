@@ -694,28 +694,35 @@ export default function OrganizationHomeScreen() {
       >
         {isDriver ? (
           <DashboardCard style={styles.switcherCard}>
-            <Text style={styles.switcherLabel}>{t('org.mode.label', null, 'Mode')}</Text>
-            <View style={styles.switcherList}>
-              <Pressable
-                style={[styles.switcherChip, styles.switcherChipActive]}
-                accessibilityRole="button"
-              >
-                <Text style={[styles.switcherChipText, styles.switcherChipTextActive]}>
-                  {t('org.mode.working', null, 'Working')}
-                </Text>
-              </Pressable>
-              <Pressable
-                onPress={switchToPersonal}
-                style={({ pressed }) => [
-                  styles.switcherChip,
-                  pressed && styles.switcherChipPressed,
-                ]}
-                accessibilityRole="button"
-              >
-                <Text style={styles.switcherChipText}>
-                  {t('org.mode.personal', null, 'Personal')}
-                </Text>
-              </Pressable>
+            <View style={styles.modeSwitcherRow}>
+              <Text style={styles.modeSwitcherLabel}>{t('org.mode.label', null, 'Mode')}</Text>
+              <View style={styles.modeSwitcherList}>
+                <Pressable
+                  style={[styles.switcherChip, styles.switcherChipActive, styles.modeSwitcherChip]}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: true }}
+                >
+                  <Text
+                    style={[styles.switcherChipText, styles.switcherChipTextActive]}
+                    numberOfLines={1}
+                  >
+                    {t('org.mode.working', null, 'Working')}
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={switchToPersonal}
+                  style={({ pressed }) => [
+                    styles.switcherChip,
+                    styles.modeSwitcherChip,
+                    pressed && styles.switcherChipPressed,
+                  ]}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.switcherChipText} numberOfLines={1}>
+                    {t('org.mode.personal', null, 'Personal')}
+                  </Text>
+                </Pressable>
+              </View>
             </View>
           </DashboardCard>
         ) : null}
@@ -1180,6 +1187,30 @@ const styles = StyleSheet.create({
     marginBottom: 10,
     textTransform: 'uppercase',
     letterSpacing: 0.3,
+  },
+  modeSwitcherRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  modeSwitcherLabel: {
+    color: 'rgba(255,255,255,0.7)',
+    fontSize: 12,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    letterSpacing: 0.3,
+    flexShrink: 0,
+  },
+  modeSwitcherList: {
+    flex: 1,
+    flexDirection: 'row',
+    flexWrap: 'nowrap',
+    gap: 8,
+    minWidth: 0,
+  },
+  modeSwitcherChip: {
+    flex: 1,
+    alignItems: 'center',
   },
   switcherList: {
     flexDirection: 'row',
