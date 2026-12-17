@@ -145,6 +145,7 @@ export default function AppNavigationBar({
                   <Text
                     style={[styles.title, compact && styles.titleCompact, styles.titlePressable, { color: theme.titleColor }]}
                     numberOfLines={1}
+                    ellipsizeMode="tail"
                   >
                     {title}
                   </Text>
@@ -159,7 +160,11 @@ export default function AppNavigationBar({
                 </Pressable>
               ) : (
                 <>
-                  <Text style={[styles.title, compact && styles.titleCompact, { color: theme.titleColor }]} numberOfLines={1}>
+                  <Text
+                    style={[styles.title, compact && styles.titleCompact, { color: theme.titleColor }]}
+                    numberOfLines={1}
+                    ellipsizeMode="tail"
+                  >
                     {title}
                   </Text>
                   {subtitle ? (

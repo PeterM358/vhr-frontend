@@ -2,9 +2,11 @@
  * Org workspace chrome: menu + calendar + notifications + profile + logout
  * (mirrors client/partner headers).
  *
- * Layout rule (match Bitulait home professionalism):
- * - Dashboard: hamburger + language on the left; action icons on the right — one row.
- * - Nested/detail: back on the left; language + action icons in one right cluster — no wrap/stack.
+ * Layout rule:
+ * - Dashboard: hamburger left; language + action icons on the right — one row.
+ * - Nested/detail: back + menu left; language + actions right — no wrap/stack.
+ * - Title (org name): wide/web only. Compact/mobile hides it (long names belong in
+ *   body / company account). When shown, ellipsis + soft char cap.
  */
 
 import React, { useCallback, useContext } from 'react';
@@ -49,8 +51,8 @@ export default function OrgAppHeader({
   const isDashboard = mode === 'dashboard';
   const isCompactChrome = useIsCompactChrome();
   const effectiveIconOnlyBack = useEffectiveIconOnlyBack(iconOnlyBack);
-  // Same rule as PartnerAppHeader: hide truncated titles on compact / native.
-  const chromeTitle = isCompactChrome ? undefined : title;
+  // Wide web/desktop: show org name. Phones / narrow: hide (avoids crush vs icons).
+  const chromeTitle = isCompactChrome ? undefined : truncateChromeTitle(title);
   const chromeSubtitle = isCompactChrome ? undefined : subtitle;
   const chrome = useOrgHeaderChrome({
     loadCalendarBadge: showCalendar && loadCalendarBadge,
@@ -122,19 +124,21 @@ export default function OrgAppHeader({
         showLanguageSelector={false}
         style={style}
         leftAction={
-          <View style={styles.leftRow}>
-            <View style={styles.iconWrap}>
-              <GlassNavIconButton
-                icon="menu"
-                onPress={chrome.openMenu}
-                accessibilityLabel={t('common.menu', null, 'Open menu')}
-              />
-              {chrome.menuBadge > 0 ? <Badge style={styles.badge}>{chrome.menuBadge}</Badge> : null}
-            </View>
-            {languageSelector}
+          <View style={styles.iconWrap}>
+            <GlassNavIconButton
+              icon="menu"
+              onPress={chrome.openMenu}
+              accessibilityLabel={t('common.menu', null, 'Open menu')}
+            />
+            {chrome.menuBadge > 0 ? <Badge style={styles.badge}>{chrome.menuBadge}</Badge> : null}
           </View>
         }
-        rightAction={<View style={styles.rightRow}>{iconActions}</View>}
+        rightAction={
+          <View style={styles.rightRow}>
+            {languageSelector}
+            {iconActions}
+          </View>
+        }
       />
     );
   }
@@ -183,6 +187,14 @@ export default function OrgAppHeader({
       }
     />
   );
+}
+
+/** Soft cap so a long legal company name cannot dominate the glass pill. */
+function truncateChromeTitle(value, maxChars = 28) {
+  const raw = String(value || '').trim();
+  if (!raw) return undefined;
+  if (raw.length <= maxChars) return raw;
+  return `${raw.slice(0, Math.max(1, maxChars - 1)).trimEnd()}…`;
 }
 
 const styles = StyleSheet.create({
