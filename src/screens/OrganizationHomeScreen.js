@@ -530,11 +530,11 @@ export default function OrganizationHomeScreen() {
         {
           key: 'fleet',
           icon: 'truck',
-          title: t('org.home.actions.fleetSecondary', null, 'Fleet (optional)'),
+          title: t('org.home.actions.fleetSecondary', null, 'Assigned vehicles'),
           subtitle: t(
             'org.home.actions.fleetSecondarySubtitle',
             null,
-            'Vehicles usually come with your tasks — open fleet only if you need it.',
+            'See the vehicles linked to your tasks.',
           ),
           onPress: () => navigateToOrgFleet(navigation, { orgId: org?.id }),
         },
