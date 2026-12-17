@@ -469,15 +469,12 @@ export default function HomeScreen({ navigation }) {
     );
   }
 
-  let username = userEmailOrPhone?.trim() || 'User';
-  if (username.includes('@')) username = username.split('@')[0];
   const firstName = extractFirstName(userEmailOrPhone);
   const heroName = firstName || toDisplayName(userEmailOrPhone);
 
   return (
     <ScreenBackground safeArea={false}>
       <GlobalNavigationBar
-        title={username}
         unreadNotifications={unreadNotifications}
         onMenuPress={() => navigation.openDrawer()}
         onNotificationsPress={goNotificationCenter}

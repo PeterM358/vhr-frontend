@@ -556,7 +556,7 @@ export const googleLogin = async (idToken) => {
     (response.data.phone && String(response.data.phone).trim()) ||
     '';
   await storeLoginData(response.data, identifier);
-  await syncPushDeviceToken(response.data.access);
+  await syncPushDeviceToken(response.data.access, { forceRefresh: true });
   return response.data;
 };
 
@@ -572,6 +572,6 @@ export const appleLogin = async ({ identityToken, email } = {}) => {
     (email && String(email).trim()) ||
     '';
   await storeLoginData(response.data, identifier);
-  await syncPushDeviceToken(response.data.access);
+  await syncPushDeviceToken(response.data.access, { forceRefresh: true });
   return response.data;
 };

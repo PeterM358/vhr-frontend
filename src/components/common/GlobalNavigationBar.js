@@ -1,5 +1,6 @@
 /**
- * Client drawer home — floating glass nav with menu, title, notifications, profile, logout.
+ * Client drawer home — floating glass nav with menu, language, notifications, profile, logout.
+ * No account name/email in the chrome title (greeting lives in the hero; profile owns identity).
  */
 
 import React from 'react';
@@ -30,27 +31,25 @@ export default function GlobalNavigationBar({
       scrolled={scrolled}
       showLanguageSelector={false}
       leftAction={
-        <View style={styles.leftRow}>
-          <View style={styles.bellWrap}>
-            <GlassNavIconButton
-              icon="menu"
-              onPress={onMenuPress}
-              accessibilityLabel={t('common.menu', null, 'Open menu')}
-            />
-            {menuBadge > 0 ? (
-              <Badge style={styles.notificationBadge}>{menuBadge}</Badge>
-            ) : null}
-          </View>
+        <View style={styles.bellWrap}>
+          <GlassNavIconButton
+            icon="menu"
+            onPress={onMenuPress}
+            accessibilityLabel={t('common.menu', null, 'Open menu')}
+          />
+          {menuBadge > 0 ? (
+            <Badge style={styles.notificationBadge}>{menuBadge}</Badge>
+          ) : null}
+        </View>
+      }
+      rightAction={
+        <View style={styles.rightRow}>
           <CompactLanguageSelector
             variant="dark"
             compact
             presentation={Platform.OS === 'web' ? 'portalDropdown' : 'modal'}
             style={styles.languageSelector}
           />
-        </View>
-      }
-      rightAction={
-        <View style={styles.rightRow}>
           <View style={styles.bellWrap}>
             <GlassNavIconButton
               icon="bell-outline"
@@ -80,18 +79,13 @@ export default function GlobalNavigationBar({
 }
 
 const styles = StyleSheet.create({
-  leftRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    flexWrap: 'wrap',
-  },
   languageSelector: {
     maxWidth: 92,
   },
   rightRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexShrink: 0,
     gap: 6,
   },
   bellWrap: {
