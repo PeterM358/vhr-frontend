@@ -309,13 +309,13 @@ export function cleanupNativePushNotifications() {
   listenersInitialized = false;
 }
 
-export async function getFirebaseToken() {
+export async function getFirebaseToken({ forceRefresh = false } = {}) {
   const messaging = getNativeMessaging();
   if (!messaging) {
     return null;
   }
   try {
-    const { getToken, registerDeviceForRemoteMessages } = loadMessagingModular();
+    const { deleteToken, getToken, registerDeviceForRemoteMessages } = loadMessagingModular();
     if (Platform.OS === 'ios' && typeof registerDeviceForRemoteMessages === 'function') {
       try {
         await registerDeviceForRemoteMessages(messaging);
@@ -323,9 +323,19 @@ export async function getFirebaseToken() {
         safeWarn('registerDeviceForRemoteMessages before getToken failed', err);
       }
     }
+    // Logout/deactivate leaves an Unregistered FCM id on the device; getToken() can
+    // keep returning it forever. Force a new registration after login.
+    if (forceRefresh && typeof deleteToken === 'function') {
+      try {
+        await deleteToken(messaging);
+        devLog('[push-token] deleted cached FCM token before refresh');
+      } catch (err) {
+        safeWarn('FCM deleteToken before refresh failed', err);
+      }
+    }
     const token = await getToken(messaging);
     if (token) {
-      devLog('[push-token] obtained');
+      devLog('[push-token] obtained', forceRefresh ? '(forced refresh)' : '');
     }
     return token || null;
   } catch (err) {

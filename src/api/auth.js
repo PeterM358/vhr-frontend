@@ -365,7 +365,7 @@ export const register = async (emailOrPhone, password, isClient, isShop, languag
 
     const storedId = raw.includes('@') ? raw.toLowerCase() : phone;
     await storeLoginData(loginResponse.data, storedId);
-    await syncPushDeviceToken(loginResponse.data.access);
+    await syncPushDeviceToken(loginResponse.data.access, { forceRefresh: true });
 
     return loginResponse.data;
   } catch (error) {
@@ -398,7 +398,7 @@ export const login = async (emailOrPhone, password) => {
     const response = await axios.post(`${API_BASE_URL}/api/token/`, body);
 
     await storeLoginData(response.data, emailOrPhone.trim());
-    await syncPushDeviceToken(response.data.access);
+    await syncPushDeviceToken(response.data.access, { forceRefresh: true });
 
     return response.data;
   } catch (error) {
@@ -516,7 +516,7 @@ export const confirmEmailVerification = async (uid, token) => {
         (data.phone && String(data.phone).trim()) ||
         '';
       await storeLoginData(data, identifier);
-      await syncPushDeviceToken(data.access);
+      await syncPushDeviceToken(data.access, { forceRefresh: true });
     }
     return data;
   } catch (error) {
@@ -537,7 +537,7 @@ export const confirmPasswordReset = async (uid, token, newPassword) => {
     if (data?.access) {
       const identifier = (data.email && String(data.email).trim()) || (data.phone && String(data.phone).trim()) || '';
       await storeLoginData(data, identifier);
-      await syncPushDeviceToken(data.access);
+      await syncPushDeviceToken(data.access, { forceRefresh: true });
     }
     return data;
   } catch (error) {

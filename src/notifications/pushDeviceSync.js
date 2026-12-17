@@ -12,6 +12,8 @@ import {
 import { devLog, safeWarn } from '../utils/logger';
 
 export const FCM_TOKEN_STORAGE_KEY = '@fcm_device_token';
+/** Set on logout so the next sync mints a fresh FCM id (Unregistered tokens stick otherwise). */
+export const FCM_FORCE_REFRESH_KEY = '@fcm_force_refresh';
 
 export function getPushPlatform() {
   if (Platform.OS === 'ios') return 'ios';
@@ -54,8 +56,16 @@ async function postTokenToBackend(authToken, token) {
 /**
  * Request permission (native), obtain FCM token, POST to /api/notifications/device-tokens/.
  * Safe no-op on web / simulator / missing Firebase.
+ *
+ * @param {string} authToken
+ * @param {{ isAuthenticated?: boolean, forceRefresh?: boolean }} [options]
+ *   forceRefresh — delete cached FCM id then mint a new one (use after login;
+ *   fixes Unregistered tokens that survive logout/login).
  */
-export async function syncPushDeviceToken(authToken, { isAuthenticated = true } = {}) {
+export async function syncPushDeviceToken(
+  authToken,
+  { isAuthenticated = true, forceRefresh = false } = {},
+) {
   if (!authToken) {
     return;
   }
@@ -84,11 +94,16 @@ export async function syncPushDeviceToken(authToken, { isAuthenticated = true } 
       pushInitDone = true;
     }
 
-    const token = await getFirebaseToken();
+    const pendingRefresh = (await AsyncStorage.getItem(FCM_FORCE_REFRESH_KEY)) === '1';
+    const shouldForce = forceRefresh || pendingRefresh;
+    const token = await getFirebaseToken({ forceRefresh: shouldForce });
     if (!token) {
       return;
     }
     await postTokenToBackend(authToken, token);
+    if (shouldForce) {
+      await AsyncStorage.removeItem(FCM_FORCE_REFRESH_KEY);
+    }
   } catch (err) {
     safeWarn('Push device token sync skipped', err);
   }
@@ -100,6 +115,7 @@ export async function deactivatePushDeviceToken(authToken) {
     return;
   }
   try {
+    await AsyncStorage.setItem(FCM_FORCE_REFRESH_KEY, '1');
     const token = await AsyncStorage.getItem(FCM_TOKEN_STORAGE_KEY);
     if (!token) {
       return;
