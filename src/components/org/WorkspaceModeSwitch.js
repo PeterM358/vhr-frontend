@@ -75,7 +75,9 @@ const styles = StyleSheet.create({
   wrap: {
     marginHorizontal: 16,
     marginBottom: 14,
-    gap: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
   },
   label: {
     fontSize: 12,
@@ -83,15 +85,17 @@ const styles = StyleSheet.create({
     letterSpacing: 0.6,
     textTransform: 'uppercase',
     color: DRAWER_TINT.title,
-    marginLeft: 4,
+    flexShrink: 0,
   },
   row: {
+    flex: 1,
     flexDirection: 'row',
     gap: 8,
+    minWidth: 0,
   },
   chip: {
     flex: 1,
-    minHeight: 40,
+    minHeight: 36,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.18)',

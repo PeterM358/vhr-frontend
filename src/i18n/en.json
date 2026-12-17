@@ -1969,11 +1969,14 @@
       "vehiclesSubtitle": "Manage your garage",
       "serviceHistoryTitle": "Service History",
       "serviceHistorySubtitle": "Repairs & maintenance",
+      "repairRequestsTitle": "Repair requests",
+      "repairRequestsSubtitle": "Open requests & offers",
       "findCentersTitle": "Find Service Centers",
       "findCentersSubtitle": "Book trusted repairs",
       "documentsTitle": "Documents",
       "documentsSubtitle": "Invoices, warranties & records"
     },
+    "dismissGreeting": "Dismiss greeting",
     "fab": {
       "requestService": "Request Service",
       "addVehicle": "Add Vehicle"

@@ -25,7 +25,6 @@ import ScreenBackground from '../components/ScreenBackground';
 import GlobalNavigationBar from '../components/common/GlobalNavigationBar';
 import DashboardSection from '../components/dashboard/DashboardSection';
 import DashboardHeroCard from '../components/dashboard/DashboardHeroCard';
-import DashboardSummaryRow from '../components/dashboard/DashboardSummaryRow';
 import DashboardActionGrid from '../components/dashboard/DashboardActionGrid';
 import DashboardCard from '../components/dashboard/DashboardCard';
 import VehicleHealthSection from '../components/dashboard/VehicleHealthSection';
@@ -39,7 +38,6 @@ import {
   navigateToProfile,
   navigateToRepairRequests,
   navigateToRepairDetail,
-  navigateToServiceHistory,
   navigateToVehicleAdd,
   navigateToVehicleDetail,
   navigateToVehicleList,
@@ -63,6 +61,7 @@ import { toCanonicalAppPath } from '../navigation/localizedRoutes';
 import { COLORS } from '../constants/colors';
 import { useTranslation } from '../i18n';
 
+const HERO_DISMISSED_KEY = '@veversal_client_home_hero_dismissed';
 
 function isPhoneIdentity(rawValue) {
   const raw = String(rawValue || '').trim();
@@ -113,8 +112,26 @@ export default function HomeScreen({ navigation }) {
   const [dashboardLoading, setDashboardLoading] = useState(true);
   const [sessionChecked, setSessionChecked] = useState(false);
   const [driverOrg, setDriverOrg] = useState(null);
+  const [heroDismissed, setHeroDismissed] = useState(false);
   const scrollBottomPadding = useScrollContentBottomPadding(80);
   const fabBottom = useFabBottomOffset(16);
+
+  useFocusEffect(
+    useCallback(() => {
+      let cancelled = false;
+      (async () => {
+        try {
+          const raw = await AsyncStorage.getItem(HERO_DISMISSED_KEY);
+          if (!cancelled) setHeroDismissed(raw === '1');
+        } catch {
+          if (!cancelled) setHeroDismissed(false);
+        }
+      })();
+      return () => {
+        cancelled = true;
+      };
+    }, []),
+  );
 
   useFocusEffect(
     useCallback(() => {
@@ -334,10 +351,15 @@ export default function HomeScreen({ navigation }) {
     const root = navigation.getParent?.() || navigation;
     navigateToProfile(root);
   };
-  const goServiceHistory = () => {
-    const root = navigation.getParent?.() || navigation;
-    navigateToServiceHistory(root);
-  };
+  const dismissHero = useCallback(async () => {
+    setHeroDismissed(true);
+    try {
+      await AsyncStorage.setItem(HERO_DISMISSED_KEY, '1');
+    } catch {
+      // local preference only
+    }
+  }, []);
+
   const goRepairDetail = (repairId) => {
     if (!repairId) return;
     const root = navigation.getParent?.() || navigation;
@@ -386,25 +408,7 @@ export default function HomeScreen({ navigation }) {
     }
   };
 
-  const summaryItems = useMemo(
-    () => [
-      { key: 'vehicles', value: vehicles.length, label: t('dashboard.summary.vehicles'), onPress: goVehicles },
-      {
-        key: 'requests',
-        // Open marketplace requests + unbooked offers that need a look.
-        value: openRequestsCount + pendingOffersCount,
-        label: t('dashboard.summary.openRequests'),
-        onPress: goRepairs,
-      },
-      {
-        key: 'alerts',
-        value: unreadNotifications,
-        label: t('dashboard.summary.unreadAlerts'),
-        onPress: goNotificationCenter,
-      },
-    ],
-    [vehicles.length, openRequestsCount, pendingOffersCount, unreadNotifications, t]
-  );
+  const repairRequestsBadge = openRequestsCount + pendingOffersCount;
 
   const actionTiles = useMemo(
     () => [
@@ -413,14 +417,16 @@ export default function HomeScreen({ navigation }) {
         icon: 'car-multiple',
         title: t('dashboard.actions.vehiclesTitle'),
         subtitle: t('dashboard.actions.vehiclesSubtitle'),
+        count: vehicles.length,
         onPress: goVehicles,
       },
       {
-        key: 'history',
-        icon: 'book-open-page-variant',
-        title: t('dashboard.actions.serviceHistoryTitle'),
-        subtitle: t('dashboard.actions.serviceHistorySubtitle'),
-        onPress: goServiceHistory,
+        key: 'repairs',
+        icon: 'wrench-outline',
+        title: t('dashboard.actions.repairRequestsTitle'),
+        subtitle: t('dashboard.actions.repairRequestsSubtitle'),
+        count: repairRequestsBadge,
+        onPress: goRepairs,
       },
       {
         key: 'centers',
@@ -437,7 +443,7 @@ export default function HomeScreen({ navigation }) {
         onPress: goDocuments,
       },
     ],
-    [t]
+    [t, vehicles.length, repairRequestsBadge]
   );
 
   const recommendedActions = useMemo(
@@ -488,46 +494,52 @@ export default function HomeScreen({ navigation }) {
       >
         {driverOrg ? (
           <DashboardCard style={styles.switcherCard}>
-            <Text style={styles.switcherLabel}>{t('org.mode.label', null, 'Mode')}</Text>
-            <View style={styles.switcherList}>
-              <Pressable
-                onPress={switchToWorking}
-                style={({ pressed }) => [
-                  styles.switcherChip,
-                  pressed && styles.switcherChipPressed,
-                ]}
-                accessibilityRole="button"
-                accessibilityLabel={t('org.mode.switchToWorking', null, 'Working mode')}
-              >
-                <Text style={styles.switcherChipText}>
-                  {t('org.mode.working', null, 'Working')}
-                </Text>
-              </Pressable>
-              <Pressable
-                style={[styles.switcherChip, styles.switcherChipActive]}
-                accessibilityRole="button"
-                accessibilityState={{ selected: true }}
-              >
-                <Text style={[styles.switcherChipText, styles.switcherChipTextActive]}>
-                  {t('org.mode.personal', null, 'Personal')}
-                </Text>
-              </Pressable>
+            <View style={styles.switcherRow}>
+              <Text style={styles.switcherLabel}>{t('org.mode.label', null, 'Mode')}</Text>
+              <View style={styles.switcherList}>
+                <Pressable
+                  onPress={switchToWorking}
+                  style={({ pressed }) => [
+                    styles.switcherChip,
+                    pressed && styles.switcherChipPressed,
+                  ]}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('org.mode.switchToWorking', null, 'Working mode')}
+                >
+                  <Text style={styles.switcherChipText} numberOfLines={1}>
+                    {t('org.mode.working', null, 'Working')}
+                  </Text>
+                </Pressable>
+                <Pressable
+                  style={[styles.switcherChip, styles.switcherChipActive]}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: true }}
+                >
+                  <Text
+                    style={[styles.switcherChipText, styles.switcherChipTextActive]}
+                    numberOfLines={1}
+                  >
+                    {t('org.mode.personal', null, 'Personal')}
+                  </Text>
+                </Pressable>
+              </View>
             </View>
           </DashboardCard>
         ) : null}
 
-        <DashboardHeroCard
-          title={t('dashboard.greeting', { name: heroName })}
-          subtitle={t('dashboard.heroSubtitle')}
-        />
+        {!heroDismissed ? (
+          <DashboardHeroCard
+            title={t('dashboard.greeting', { name: heroName })}
+            subtitle={t('dashboard.heroSubtitle')}
+            onDismiss={dismissHero}
+            dismissAccessibilityLabel={t('dashboard.dismissGreeting')}
+          />
+        ) : null}
 
         {dashboardLoading ? (
           <ActivityIndicator color="#fff" style={styles.gridLoader} />
         ) : (
-          <>
-            <DashboardSummaryRow items={summaryItems} />
-            <DashboardActionGrid tiles={actionTiles} />
-          </>
+          <DashboardActionGrid tiles={actionTiles} />
         )}
 
         <DashboardSection
@@ -586,30 +598,38 @@ const styles = StyleSheet.create({
   },
   switcherCard: {
     marginBottom: 12,
-    paddingVertical: 14,
-    paddingHorizontal: 14,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+  },
+  switcherRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
   },
   switcherLabel: {
     color: 'rgba(255,255,255,0.7)',
     fontSize: 12,
     fontWeight: '700',
-    marginBottom: 10,
     textTransform: 'uppercase',
     letterSpacing: 0.3,
+    flexShrink: 0,
   },
   switcherList: {
+    flex: 1,
     flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexWrap: 'nowrap',
     gap: 8,
+    minWidth: 0,
   },
   switcherChip: {
+    flex: 1,
     borderRadius: 12,
-    paddingHorizontal: 12,
+    paddingHorizontal: 10,
     paddingVertical: 8,
     backgroundColor: 'rgba(255,255,255,0.08)',
     borderWidth: 1,
     borderColor: COLORS.BORDER_SOFT,
-    maxWidth: '100%',
+    alignItems: 'center',
   },
   switcherChipActive: {
     backgroundColor: COLORS.PRIMARY_GLASS,

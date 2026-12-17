@@ -1969,11 +1969,14 @@
       "vehiclesSubtitle": "Управлявай гаража си",
       "serviceHistoryTitle": "Сервизна история",
       "serviceHistorySubtitle": "Ремонти и обслужване",
+      "repairRequestsTitle": "Ремонтни заявки",
+      "repairRequestsSubtitle": "Отворени заявки и оферти",
       "findCentersTitle": "Намери сервиз",
       "findCentersSubtitle": "Запиши се при проверен сервиз",
       "documentsTitle": "Документи",
       "documentsSubtitle": "Фактури, гаранции и записи"
     },
+    "dismissGreeting": "Скрий поздрава",
     "fab": {
       "requestService": "Заяви ремонт",
       "addVehicle": "Добави автомобил"
