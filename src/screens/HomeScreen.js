@@ -27,9 +27,11 @@ import DashboardSection from '../components/dashboard/DashboardSection';
 import DashboardHeroCard from '../components/dashboard/DashboardHeroCard';
 import DashboardActionGrid from '../components/dashboard/DashboardActionGrid';
 import DashboardCard from '../components/dashboard/DashboardCard';
+import ReminderAttentionCard from '../components/dashboard/ReminderAttentionCard';
 import VehicleHealthSection from '../components/dashboard/VehicleHealthSection';
 import RecommendedActionsSection from '../components/dashboard/RecommendedActionsSection';
 import { buildRecommendedActions } from '../utils/dashboardFormatters';
+import { collectReminderAttention } from '../utils/vehicleReminderAttention';
 import { useScrollContentBottomPadding } from '../utils/mobileWebInsets';
 import { useFabBottomOffset } from '../components/common/StickyFormFooter';
 import {
@@ -466,6 +468,8 @@ export default function HomeScreen({ navigation }) {
     [vehicles, activeRepairs, t]
   );
 
+  const reminderAttention = useMemo(() => collectReminderAttention(vehicles), [vehicles]);
+
   const fabConfig = hasVehicles
     ? { label: t('dashboard.fab.requestService'), onPress: () => goRequestService() }
     : { label: t('dashboard.fab.addVehicle'), onPress: goAddVehicle };
@@ -554,7 +558,14 @@ export default function HomeScreen({ navigation }) {
         {dashboardLoading ? (
           <ActivityIndicator color="#fff" style={styles.gridLoader} />
         ) : (
-          <DashboardActionGrid tiles={actionTiles} />
+          <>
+            <ReminderAttentionCard
+              items={reminderAttention}
+              onPressItem={(row) => goVehicleDetail({ id: row.vehicleId })}
+              onPressAll={goVehicles}
+            />
+            <DashboardActionGrid tiles={actionTiles} />
+          </>
         )}
 
         <DashboardSection

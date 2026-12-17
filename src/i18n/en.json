@@ -1979,6 +1979,12 @@
       "documentsComingSoonBody": "A single inbox for every invoice and warranty is next. For now open the repair: shop invoices, uploaded files, and warranty months live on that job — for personal clients and company (Bitulait) jobs alike."
     },
     "dismissGreeting": "Dismiss greeting",
+    "reminderAttention": {
+      "title": "Reminders need attention",
+      "subtitle": "Overdue and due-soon obligations — fix them before they become fines or downtime.",
+      "viewMore": "+{count} more — open vehicles",
+      "openVehicles": "Open vehicles"
+    },
     "fab": {
       "requestService": "Request Service",
       "addVehicle": "Add Vehicle"
@@ -2949,6 +2955,9 @@
       "completed": "Completed",
       "active": "Active",
       "lastCompleted": "Last completed",
+      "validWarranties": "Valid warranties",
+      "noValidWarrantiesTitle": "No active warranties",
+      "noValidWarrantiesBody": "Completed jobs with warranty months still in force will show here. Open service history after a shop finishes work with warranty.",
       "lifetimeSummary": "Lifetime summary",
       "totalSpent": "Total spent",
       "labor": "Labor",

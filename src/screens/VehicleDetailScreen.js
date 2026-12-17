@@ -575,7 +575,7 @@ export default function VehicleDetailScreen({ route, navigation }) {
     requestAnimationFrame(() => {
       setTimeout(() => scrollToY(sectionScrollYs.current.serviceHistory), 80);
     });
-  }, [serviceHistorySorted.length, scrollToY]);
+  }, [serviceHistorySorted.length, scrollToY, t]);
 
   useEffect(() => {
     if (!pendingServiceHistoryScroll || loading) return;
@@ -896,15 +896,39 @@ export default function VehicleDetailScreen({ route, navigation }) {
       .filter(Boolean)
       .sort((a, b) => new Date(b).getTime() - new Date(a).getTime())[0];
 
+    const nowMs = Date.now();
+    const validWarrantiesCount = completedRepairs.filter((r) => {
+      const months = Number(r.warranty_months);
+      if (!Number.isFinite(months) || months <= 0) return false;
+      const startMs = new Date(r.completed_at || r.created_at || 0).getTime();
+      if (!Number.isFinite(startMs) || startMs <= 0) return false;
+      const end = new Date(startMs);
+      end.setMonth(end.getMonth() + months);
+      return end.getTime() > nowMs;
+    }).length;
+
     return {
       completedCount: completedRepairs.length,
       activeCount: activeRepairs.length,
+      validWarrantiesCount,
       totalSpent: hasTotalSpent ? totalSpent : null,
       totalLabor: hasLabor ? totalLabor : null,
       totalParts: hasParts ? totalParts : null,
       lastCompletedDate: lastCompleted,
     };
   }, [repairs, inactiveRepairStatuses]);
+
+  const openValidWarranties = useCallback(() => {
+    if (!localLifetimeSummary.validWarrantiesCount) {
+      showMessage(
+        t('vehicles.detail.noValidWarrantiesTitle'),
+        t('vehicles.detail.noValidWarrantiesBody'),
+        { variant: 'info' }
+      );
+      return;
+    }
+    scrollToServiceHistorySection();
+  }, [localLifetimeSummary.validWarrantiesCount, scrollToServiceHistorySection, t]);
 
   const lifetimeSummary = useMemo(() => {
     const backend = vehicle?.lifetime_summary;
@@ -1207,7 +1231,8 @@ export default function VehicleDetailScreen({ route, navigation }) {
       <ScreenBackground safeArea={false}>
         <AppNavigationBar
           title={t('vehicles.detail.title', null, 'Vehicle')}
-          onBack={handleBack}
+          onBack={onBack}
+          backLabel={backLabel}
           scrolled={false}
         />
         <View style={styles.center}>
@@ -1606,6 +1631,14 @@ export default function VehicleDetailScreen({ route, navigation }) {
                   : '—',
                 {
                   onPress: openLatestCompletedRepair,
+                  showChevron: true,
+                }
+              )}
+              {infoTile(
+                t('vehicles.detail.validWarranties'),
+                String(localLifetimeSummary.validWarrantiesCount || 0),
+                {
+                  onPress: openValidWarranties,
                   showChevron: true,
                 }
               )}
