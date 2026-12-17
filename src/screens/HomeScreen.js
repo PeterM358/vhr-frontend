@@ -250,11 +250,23 @@ export default function HomeScreen({ navigation }) {
           const openRepairRows = nonTerminalRepairs.filter(
             (repair) => normalizeRepairStatus(repair?.status) === 'open'
           );
+          // Match ClientRepairOffers "offers to review": ignore offers on
+          // done/canceled repairs (those inflated the home badge while Lists
+          // → Requests/Offers looked empty and only Completed had rows).
           let offersCount = 0;
           if (offersRes?.ok) {
             const offerRows = await offersRes.json().catch(() => []);
+            const repairById = new Map(safeRepairs.map((row) => [row.id, row]));
             offersCount = Array.isArray(offerRows)
-              ? offerRows.filter((offer) => !offer.is_booked).length
+              ? offerRows.filter((offer) => {
+                  if (offer?.is_booked) return false;
+                  const repairRow = repairById.get(offer.repair);
+                  const status = normalizeRepairStatus(
+                    repairRow?.status || offer.repair_status || offer.repairStatus,
+                  );
+                  if (!status || isTerminalRepairStatus(status)) return false;
+                  return status === 'open' || status === 'ongoing';
+                }).length
               : 0;
           }
           setVehicles(safeVehicles);
